@@ -1524,6 +1524,8 @@ function createView(canvas){
     }
     c.fillStyle='#23232c';c.fillRect(89,409,44,26);c.fillStyle='#ffe6b7';c.fillRect(94,414,34,3);c.fillRect(94,421,23,7);c.restore()
    }
+   c.fillStyle=stripe;c.fillRect(0,0,w,23);
+   c.fillStyle='#e8bd72';c.fillRect(0,18,w,3);
    c.fillStyle='#0404052d' ;for(let y=0;y<512;y+=5)for(let x=y%2*2;x<1024;x+=5)c.fillRect(x,y,2,2);
   })
  }
@@ -1614,7 +1616,7 @@ function createView(canvas){
     q.addScaledVector(a,mask*(gain+mass-1));
     q.x+=s*.008*mask*bell(.24,.45);
     shade=1-(upper?.17*bell(.346,.063)+.23*bell(.982,.16):.17*bell(.075,.135)+.09*bell(.78,.12));
-    shade*=.91+.12*smooth01((a.z+.029)/.068);
+    shade*=.9+.10*smooth01((a.z+.029)/.068);
     shade*=.84+.16*smooth01((ax-.155)/.069)
    }else if(y<-.28){
     const calf=Math.exp(-(((y+.625)/.118)**2));
@@ -1625,6 +1627,8 @@ function createView(canvas){
     q.x*=1+(shoulders-1)*.48
    }
    p.setXYZ(j,q.x,q.y,q.z);
+   // Normalized byte attributes wrap at 256 on bright skin.
+   shade=cap(shade,0,1);
    col.setXYZ(j,col.getX(j)*shade,col.getY(j)*shade,col.getZ(j)*shade)
   }
   geo.setAttribute('knuckles',new T.BufferAttribute(curl,4));geo.setAttribute('facePoint',new T.BufferAttribute(uv,3));geo.computeVertexNormals();
@@ -1701,7 +1705,7 @@ function createView(canvas){
     if(textile.r>textile.b*1.37 && textile.r>.55) diffuseColor.rgb=textile;
    `)
   };
-  const top=form(body,jersey,[[-.078,.244,.165],[-.064,.254,.169],[-.026,.233,.16],[.018,.205,.14],[.039,.21,.145],[.068,.18,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.155,.1],[.532,.098,.082]],36,(p,a,j)=>{
+  const top=form(body,jersey,[[-.078,.244,.165],[-.064,.254,.169],[-.026,.233,.16],[.018,.205,.14],[.039,.21,.145],[.068,.18,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.155,.1],[.532,.098,.082],[.543,.054,.054,.008]],36,(p,a,j)=>{
    const folds=Math.sin(11*a+p.y*4)*.004+Math.cos(16*a-p.y*5)*.003;
    p.x+=Math.sin(a)*folds;p.z+=Math.cos(a)*folds;
    if(j>=10)p.y-=(j-9)*.009*Math.pow(Math.max(0,Math.cos(a)),4);
@@ -1711,28 +1715,35 @@ function createView(canvas){
    p.z+=.008*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
    if(j<7)p.y+=Math.sin(3*a+j*.5)*.009;
   });top.castShadow=top.receiveShadow=true;
-  form(body,trim,[[.513,.145,.117],[.525,.125,.111],[.536,.106,.096],[.541,.079,.081]],32,(p,a)=>p.y-=Math.max(0,Math.cos(a))**4*.052);
   form(body,trim,[[-.154,.143,.11],[-.117,.191,.138],[-.054,.194,.136],[.012,.183,.131]]);
-  form(body,edge,[[.518,.141,.118],[.522,.137,.117]],32,(p,a)=>p.y-=Math.max(0,Math.cos(a))**4*.052);
   const tails=[];
   for(let j=0;j<2;j++){let tail=group(body,.15,.004,-.065);tails.push(tail);box(tail,trim,.02,-.151,-.022,.046,.33,.009);box(tail,cloth,.02,-.289,-.022,.046,.014,.01)}
   const hair=[0x100f12,0x191315,0x211b1a,0x151416][i];
-  // Tapered, swept locks share the clothing draw. Each player has a separate silhouette.
-  form(head,hair,[[-.066,.075,.069,-.039],[-.027,.093,.092,-.025],[.028,.097,.11,-.012],[.08,.098,.116,-.007],[.116,.091,.101,-.006],[.138,.063,.078,-.009],[.149,.002,.002]],28,(p,a,j)=>{
-   if(j<3)p.y+=Math.max(0,Math.cos(a))*.105;
-   if(j>3)p.y+=.004*Math.sin(7*a)
+  // Follow the temples to the nape. Raise the hairline only in front of the ears.
+  const cropped=i===1;
+  form(head,hair,[[-.078,.069,.084,-.036],[-.033,.083,.105,-.022],[.012,.091,.122,-.008],[.055,.096,.121,-.005],[.091,.095,.111,-.005],[.12,.076,.094,-.005],[.143,.051,.064,-.009],[.151,.001,.002,-.01]],44,(p,a,j)=>{
+   const front=smooth01((Math.cos(a)+.25)/.93);
+   p.y+=[.115,.081,.047,.017,0,0,0,0][j]*front;
+   if(j<3)p.z+=front*[.059,.027,.002][j];
+   if(cropped){
+    p.x*=.95;p.y-=Math.max(j-3,0)*.004;p.z*=.983;
+   }
+   if(j>2&&j<7){
+    const ridge=Math.cos(17*a+j*.57)*.0016;
+    p.x+=ridge*Math.sin(a);p.z+=ridge*Math.cos(a);
+    if(!cropped)p.y+=.004*Math.sin(7*a)
+   }
   });
-  const crown=i===1?.012:i===2?.04:i===3?.026:.051;
-  for(let n=0;n<52;n++){
-   const az=n*2.39996,h=n/52,r=Math.sqrt(1-h*h),fwd=Math.cos(az),right=Math.sin(az);
-   const origin=V(.089*r*right,.065+.061*h,.106*r*fwd-.005);
-   const sweep=(i===2?-1:1)*(.024+rand()*.024);
-   const tone=n%7===1?0x342b28:n%3===0?0x211d20:hair;
-   form(head,tone,[[0,.019,.016],[.4,.023,.019],[.77,.012,.011],[1,.0005,.0005]],6,(v)=>{
+  if(!cropped)for(let n=0;n<48;n++){
+   const az=n*2.39996,h=n/48,r=Math.sqrt(1-h*h),fwd=Math.cos(az),right=Math.sin(az);
+   const origin=V(.084*r*right,.073+.058*h,.101*r*fwd-.005);
+   const sweep=(i===2?-1:1)*(.012+rand()*.016);
+   const tone=n%7===1?0x282021:n%3===0?0x211d20:hair;
+   form(head,tone,[[0,.014,.013],[.45,.019,.017],[.79,.012,.011],[1,.002,.002]],6,v=>{
     const u=v.y;
-    v.x+=sweep*u*u+origin.x+right*r*.021*u;
-    v.z+=origin.z+fwd*r*.026*u-(i===3?.066:.025)*u*u;
-    v.y=origin.y+u*(crown*(.56+h*.64)+.013*Math.sin(n*34.6))-.007*u*u
+    v.x+=sweep*u*u+origin.x+right*r*.011*u;
+    v.z+=origin.z+fwd*r*.009*u-(i===3?.043:.024)*u*u;
+    v.y=origin.y+u*((i===0?.047:.038)+.008*Math.sin(n*34.6))
    })
   }
   if(i===3){
@@ -1740,9 +1751,9 @@ function createView(canvas){
    tube(head,trim,V(0,.093,-.099),V(0,.116,-.127),.047)
   }
   if(i!==1){
-   for(let [lo,hi,c] of [[.027,.059,cloth],[.026,.029,trim],[.053,.056,trim]]){
-    form(head,c,[[lo,.103,.122,-.005],[hi,.105,.123,-.006]],32,(p,a)=>p.y+=.004*Math.cos(a*2+.3)+.004*Math.sin(a))
-   }
+   const wrap=(p,a)=>p.y+=.004*Math.cos(a*2+.3)+.004*Math.sin(a);
+   form(head,cloth,[[.024,.095,.121,-.005],[.028,.099,.124,-.005],[.042,.098,.123,-.005],[.053,.101,.125,-.005],[.059,.098,.123,-.006]],40,wrap);
+   form(head,trim,[[.028,.0995,.1245,-.005],[.03,.0995,.1245,-.005]],40,wrap)
   }
   const ribbons=[];
   if(i!==1)for(let s of [-1,1]){
@@ -1778,7 +1789,7 @@ function createView(canvas){
    thigh.limb=.463;thigh.geometry.translate(0,-.5,0);legs.push({s,hip:V(),thigh,foot,knee,sock,ankle});
    const shoulder=group(root);
    // The rounded deltoid closes the sleeveless opening when the shooting arm lifts.
-   oval(shoulder,skin,0,-.015,0,.078*profiles[i][4],.089,.079);
+   oval(shoulder,skin,0,-.021,0,.07*profiles[i][4],.082,.071);
    const wrist=tube(root,s===1?trim:white,V(),up,.042,.034),band=tube(root,cloth,V(),up,.043,.041);
    arms.push({s,shoulder,wrist,band,elbow:group(root),hand:group(root)})
   }
@@ -1954,13 +1965,25 @@ function createView(canvas){
   return {root,shade,pose,gear}
  }
  let camX=0,camZ=0,close=0,zoom=0,prev=null,quality=0,driveView=0,sideView=0;
+ let gallery=false;
+ function studio(active){
+  if(gallery===active)return;
+  gallery=active;
+  pole.visible=hoop.visible=!gallery;
+  scene.fog.density=gallery?.115:.019;
+  scene.fog.color.setHex(gallery?0x101c23:0x37495a);
+  if(gallery)fill.position.set(2,4,9);else fill.position.set(4,7,6);
+  fill.intensity=gallery?2.55:1.85;
+  resize()
+ }
  function resize(){
   let w=W=canvas.clientWidth||1,h=H=canvas.clientHeight||1;camera.aspect=w/h;
-  const ratio=Math.min(devicePixelRatio,mobile?1.35:1.55,Math.sqrt((mobile?820000:1640000)/w/h));
+  const ratio=gallery?Math.min(1.8,Math.sqrt(1440000/w/h)):Math.min(devicePixelRatio,mobile?1.35:1.55,Math.sqrt((mobile?820000:1640000)/w/h));
   renderer.setPixelRatio(ratio*[1,.82,.66][quality]);renderer.setSize(w,h,false);
  }
  // A paused portrait uses the live player rig without changing any match state.
  function portrait(m){
+  studio(false);
   ball.visible=true;
   const player={...m.user,x:1.75,z:5.5,vx:0,vz:0,angle:-.35,lift:0,phase:0,spin:0,down:0,jump:0,shoot:0,stun:0,guard:0,inv:0,twins:0,dash:0,punch:null,windup:null,flash:0,follow:0,pass:0,swipe:0,catchTime:0};
   const stand=Object.assign(Object.create(m),{portrait:true,user:player,owner:player,action:null,fly:null,team:0,charge:null,scale:()=>1,buff:()=>false});
@@ -1977,6 +2000,7 @@ function createView(canvas){
   renderer.render(scene,camera)
  }
  function render(m,dt){
+  studio(m.demo===6);
   circle.visible=ballShade.visible=true;
   if(prev!==m||m.grace>.57&&driveView>.2){prev=m;pulse=0;trigger=false;camX=m.size===2?0:-.84;camZ=1.77;close=driveView=sideView=0;trail.forEach(o=>o.visible=false)}
   while(actors.length<m.players.length)actors.push(makeActor(actors.length));
