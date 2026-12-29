@@ -1456,7 +1456,20 @@ function createView(canvas){
   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
   geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
   geo.setAttribute('color',tint);geo.setIndex(indices);
-  const skin=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.67}));
+  const skin=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.71}));
+  // Fine grain follows the crown in local space instead of shimmering in screen space.
+  skin.material.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 groom;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n groom=position;');
+   shader.fragmentShader='varying vec3 groom;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    #include <roughnessmap_fragment>
+    float frequency=fwidth(groom.x+groom.z*.22+groom.y*.51)*1430.;
+    if(vColor.r<.019 && vColor.g<.012 && vColor.b<.013 && groom.y>.005){
+     float strand=(groom.x+groom.z*.22+groom.y*.51)*1430.+sin(groom.y*54.)*3.;
+     float grain=sin(strand)*max(0.,1.-frequency*.19);
+     roughnessFactor=.84+grain*.052;
+     diffuseColor.rgb*=1.08+.3*grain;
+    }`)
+  };
   skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false;skin.bindMode=T.AttachedBindMode;
   skin.bind(new T.Skeleton(nodes,nodes.map(()=>new T.Matrix4())),new T.Matrix4());
   root.add(skin);
@@ -1524,8 +1537,8 @@ function createView(canvas){
     }
     c.fillStyle='#23232c';c.fillRect(89,409,44,26);c.fillStyle='#ffe6b7';c.fillRect(94,414,34,3);c.fillRect(94,421,23,7);c.restore()
    }
-   c.fillStyle=stripe;c.fillRect(0,0,w,23);
-   c.fillStyle='#e8bd72';c.fillRect(0,18,w,3);
+   c.fillStyle=stripe;c.fillRect(0,0,w,16);
+   c.fillStyle='#e8bd72';c.fillRect(0,13,w,2);
    c.fillStyle='#0404052d' ;for(let y=0;y<512;y+=5)for(let x=y%2*2;x<1024;x+=5)c.fillRect(x,y,2,2);
   })
  }
@@ -1705,13 +1718,17 @@ function createView(canvas){
     if(textile.r>textile.b*1.37 && textile.r>.55) diffuseColor.rgb=textile;
    `)
   };
-  const top=form(body,jersey,[[-.078,.244,.165],[-.064,.254,.169],[-.026,.233,.16],[.018,.205,.14],[.039,.21,.145],[.068,.18,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.155,.1],[.532,.098,.082],[.543,.054,.054,.008]],36,(p,a,j)=>{
-   const folds=Math.sin(11*a+p.y*4)*.004+Math.cos(16*a-p.y*5)*.003;
+  const top=form(body,jersey,[[-.078,.244,.165],[-.064,.254,.169],[-.026,.233,.16],[.018,.205,.14],[.039,.21,.145],[.068,.18,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.148,.103],[.528,.104,.091],[.539,.079,.083],[.542,.056,.053,.006]],52,(p,a,j)=>{
+   const folds=(Math.sin(11*a+p.y*4)*.004+Math.cos(16*a-p.y*5)*.003)*(j>11?.28:1);
    p.x+=Math.sin(a)*folds;p.z+=Math.cos(a)*folds;
-   if(j>=10)p.y-=(j-9)*.009*Math.pow(Math.max(0,Math.cos(a)),4);
+   if(j>=10){
+    const front=Math.max(0,Math.cos(a));
+    p.y-=Math.min(1,(j-9)*.25)*.058*front**2;
+    if(j>12)p.z+=.015*front*front
+   }
    const chest=smooth01((p.y-.17)/.18);
    p.x*=1+chest*(profiles[i][4]-1)*.48;
-   p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*.004;
+   if(j<13)p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*.004;
    p.z+=.008*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
    if(j<7)p.y+=Math.sin(3*a+j*.5)*.009;
   });top.castShadow=top.receiveShadow=true;
@@ -1720,32 +1737,29 @@ function createView(canvas){
   for(let j=0;j<2;j++){let tail=group(body,.15,.004,-.065);tails.push(tail);box(tail,trim,.02,-.151,-.022,.046,.33,.009);box(tail,cloth,.02,-.289,-.022,.046,.014,.01)}
   const hair=[0x100f12,0x191315,0x211b1a,0x151416][i];
   // Follow the temples to the nape. Raise the hairline only in front of the ears.
-  const cropped=i===1;
-  form(head,hair,[[-.078,.069,.084,-.036],[-.033,.083,.105,-.022],[.012,.091,.122,-.008],[.055,.096,.121,-.005],[.091,.095,.111,-.005],[.12,.076,.094,-.005],[.143,.051,.064,-.009],[.151,.001,.002,-.01]],44,(p,a,j)=>{
+  const cropped=i===1,sweep=i===2?-1:1;
+  form(head,hair,[[-.078,.069,.084,-.036],[-.033,.083,.105,-.022],[.012,.091,.122,-.008],[.055,.096,.121,-.005],[.084,.095,.115,-.005],[.103,.09,.108,-.005],[.121,.079,.096,-.005],[.136,.061,.073,-.006],[.145,.039,.046,-.007],[.149,.001,.002,-.007]],84,(p,a,j)=>{
    const front=smooth01((Math.cos(a)+.25)/.93);
-   p.y+=[.115,.081,.047,.017,0,0,0,0][j]*front;
+   if(j<4)p.y+=[.115,.081,.047,.017][j]*front;
    if(j<3)p.z+=front*[.059,.027,.002][j];
+   const t=smooth01((p.y-.055)/.097);
    if(cropped){
-    p.x*=.95;p.y-=Math.max(j-3,0)*.004;p.z*=.983;
+    p.x*=.95;p.y-=t*.015;p.z*=.983;
+    if(j<3)p.y+=front*.008;
+   }else{
+    // Sweep the entire crown, keeping the roots below the headband.
+    const roll=t*(i===0?.023:i===2?.013:.004);
+    p.x+=sweep*roll;
+    p.y+=roll*(.63+.57*Math.cos(a)*Math.sin(t*PI));
+    p.z+=roll*(i===3?-1:.5);
    }
-   if(j>2&&j<7){
-    const ridge=Math.cos(17*a+j*.57)*.0016;
+   if(j>1&&j<9){
+    const angle=a+sweep*t*.82;
+    const ridge=(Math.cos(23*angle)+.42*Math.sin(11*angle))*(cropped?.00055:.0021);
     p.x+=ridge*Math.sin(a);p.z+=ridge*Math.cos(a);
-    if(!cropped)p.y+=.004*Math.sin(7*a)
+    if(!cropped)p.y+=t*(.0024*Math.sin(8*angle)+ridge)
    }
   });
-  if(!cropped)for(let n=0;n<48;n++){
-   const az=n*2.39996,h=n/48,r=Math.sqrt(1-h*h),fwd=Math.cos(az),right=Math.sin(az);
-   const origin=V(.084*r*right,.073+.058*h,.101*r*fwd-.005);
-   const sweep=(i===2?-1:1)*(.012+rand()*.016);
-   const tone=n%7===1?0x282021:n%3===0?0x211d20:hair;
-   form(head,tone,[[0,.014,.013],[.45,.019,.017],[.79,.012,.011],[1,.002,.002]],6,v=>{
-    const u=v.y;
-    v.x+=sweep*u*u+origin.x+right*r*.011*u;
-    v.z+=origin.z+fwd*r*.009*u-(i===3?.043:.024)*u*u;
-    v.y=origin.y+u*((i===0?.047:.038)+.008*Math.sin(n*34.6))
-   })
-  }
   if(i===3){
    oval(head,hair,0,.119,-.119,.062,.054,.051);
    tube(head,trim,V(0,.093,-.099),V(0,.116,-.127),.047)
@@ -1788,8 +1802,8 @@ function createView(canvas){
    const sock=tube(root,white,V(),up,.055,.047),ankle=tube(root,trim,V(),up,.056,.055);
    thigh.limb=.463;thigh.geometry.translate(0,-.5,0);legs.push({s,hip:V(),thigh,foot,knee,sock,ankle});
    const shoulder=group(root);
-   // The rounded deltoid closes the sleeveless opening when the shooting arm lifts.
-   oval(shoulder,skin,0,-.021,0,.07*profiles[i][4],.082,.071);
+   // A small inset closes the underarm, leaving the skinned deltoid exposed.
+   oval(shoulder,skin,-s*.019,-.026,0,.049,.055,.046);
    const wrist=tube(root,s===1?trim:white,V(),up,.042,.034),band=tube(root,cloth,V(),up,.043,.041);
    arms.push({s,shoulder,wrist,band,elbow:group(root),hand:group(root)})
   }
@@ -1934,7 +1948,7 @@ function createView(canvas){
        if(shot)b.lerp(closeShot?V(.565*s,hip+.174,-.18):V(.305,hip+.87,.355),smooth01(closeShot?(progress-.28)/.37:(progress-.57)/.43))
       }
      }else if(s===side){
-      b.set(x+s*.025,Math.max(hip-.05,y+.164),z-.084)
+      b.set(x+s*.025,Math.max(hip-.064,y+.158),z-.052)
      }else b.set(s*.445,hip+.245+.063*Math.sin(t*5),.4)
     }
     if(p.guard)b.set((s<0?.143:.115)*s,hip+(s<0?.69:.599),s<0?.34:.25);
@@ -1954,8 +1968,8 @@ function createView(canvas){
     }
     if(a.distanceTo(b)>.614)b.sub(a).setLength(.614).add(a);
     const elbow=(low||shot||p.follow)&&s===(low?-1:reach)?V(s*(closeShot?.54:.09),-.985,.32):V(s*(hook?1.1:.45),hook?-.19:-.86,-.64);
-    if(dribbling&&s===side)elbow.set(s*.715,-.23,-.97);
-    const mid=hinge(a,b,elbow,.311);
+    if(dribbling&&s===side)elbow.set(s*.33,-.58,-1);
+    const mid=hinge(a,b,elbow,dribbling&&s===side?.291:.311);
     l.shoulder.position.copy(a);l.elbow.position.copy(mid);l.hand.position.copy(b);
     l.hand.quaternion.setFromUnitVectors(up,b.clone().sub(mid).normalize());
     span(l.wrist,mid.clone().lerp(b,.626),b);span(l.band,mid.clone().lerp(b,.66),mid.clone().lerp(b,.74))
@@ -2017,7 +2031,7 @@ function createView(canvas){
    const wide=m.fullBody;
    camera.clearViewOffset();camera.fov=wide?36:29;
    camera.position.set(0,wide?1.05:1.62,wide?8.24:5.66);
-   camera.lookAt(0,wide?.795:1.543,4.2);camera.updateProjectionMatrix();
+   camera.lookAt(0,wide?.795:1.566,4.2);camera.updateProjectionMatrix();
    renderer.render(scene,camera);return
   }
   let p=m.user,b=m.ball;
