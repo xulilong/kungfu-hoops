@@ -120,7 +120,7 @@ h2{font-size:1.85em;letter-spacing:.08em;font-style:italic;margin:0 0 .6em;color
 #panel.result .more{margin:.65em auto 0;font-size:1.07em;min-height:2.9em;padding-inline:2em;color:#d9e6f8;background:none;border:none;transform:none}
 .numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:.84em;font-weight:700;color:#b7c8e3;margin-bottom:1.5em}
 .numbers strong{display:block;font:900 1.83em/1.65 Arial;color:white}
-@media(max-height:560px) and (orientation:landscape){#actions{bottom:max(6%,36px)}#actions button{font-size:.99em}}
+@media(max-height:560px) and (orientation:landscape){#actions{bottom:max(6%,env(safe-area-inset-bottom))}#actions button{font-size:.99em}}
 /* The touch zone is larger than the painted joystick and follows the first thumb. */
 #pad{position:absolute;left:0;bottom:0;width:44%;height:77%}
 #stick{pointer-events:none;width:11.45em;height:11.45em;background:#0d182658;opacity:.86;bottom:6%;border-color:#fff9}
@@ -202,6 +202,18 @@ h2{font-size:1.85em;letter-spacing:.08em;font-style:italic;margin:0 0 .6em;color
 @media(max-aspect-ratio:1.32/1) and (orientation:landscape),(min-aspect-ratio:.76/1) and (orientation:portrait){
  #home{background-size:130% 100%}#entry{width:31%;left:7%}
 }
+
+/* Match the two secondary screens to the ticket when changing mode or checking a player. */
+#overlay.inspect .inspection button,.inspection button{background:#142920;color:var(--paper);border:1px solid #e7d3a086;border-radius:0;transform:none}
+#overlay.inspect .inspection .gold{background:#b52b16;color:#fff1c9;border:none;box-shadow:none}
+#overlay:not(.showKit):not(.inspect) #panel:not(.result):not(:has(.book)){
+ background:linear-gradient(130deg,#142d26,#101e1b);border-color:#e9cf9473;border-top:.22em solid #dfb761;border-radius:.12em
+}
+#panel:not(.result) .row button,#panel:not(.result):not(:has(.locker)) footer button{
+ transform:none;background:#fff5ce0a;border:1px solid #ead19b6b;border-radius:.12em;color:#ffedc9
+}
+#panel:not(.result) .row .chosen{background:#e5cd94;color:#17261b;border-color:#ffefc3}
+#panel:not(.result):not(:has(.locker)) footer button.gold{background:#b52b16;border-color:#bf422d;box-shadow:none;color:#fff0d5}
 </style><!--
 The MIT License
 
@@ -282,7 +294,7 @@ class Match {
  reset(team){
   for(const p of this.players){
    let off=team===p.team,side=p.i<2?-1:1;
-   Object.assign(p,{x:side*(p.i<2?(off?1.55:.32):(off?4.4:3.1)),z:p.i<2?(off?6.64:4.05):(off?3.6:2.1),vx:0,vz:0,angle:off?Math.PI:0,dash:0,cd:0,jump:0,swipe:0,lock:0,shoot:0,pass:0,stun:0,lift:0,beat:.27,side:-1,oldSide:-1,idleBeats:0,catchTime:0,follow:0})
+   Object.assign(p,{x:side*(p.i<2?(off?1.55:.32):(off?3.86:2.73)),z:p.i<2?(off?6.64:4.05):(off?3.12:1.9),vx:0,vz:0,angle:off?Math.PI:0,dash:0,cd:0,jump:0,swipe:0,lock:0,shoot:0,pass:0,stun:0,lift:0,beat:.27,side:-1,oldSide:-1,idleBeats:0,catchTime:0,follow:0})
   }
   this.user=this.players[0];this.fly=null;this.dead=0;this.action=null;this.own(this.players[team]);this.grace=.65;this.hand();
  }
@@ -478,7 +490,11 @@ class Match {
     else if(this.aiTime>this.aiAim||d<1.66&&this.aiTime>.85||this.clock<1)this.shoot(p,false,.58+Math.random()*.32)
    }
   }else if(this.fly?.target===p){return [0,0]}else if(this.team===p.team){
-   tx=(o?o.x:b.x)>0?-4.65:4.65;tz=3.75+1.6*Math.sin(this.elapsed*1.4);
+   // Open a passing lane. Cut toward the rim, then flare out opposite the handler.
+   const wing=(o?o.x:b.x)>0?-1:1,cut=.5-.5*Math.cos(this.elapsed*1.79);
+   const inside=dist(o||b)<2.8;
+   tx=wing*(inside?4.55:3.9-.92*cut);
+   tz=inside?4.23:3.19-1.7*cut;
   }else{
    const target=this.size===1||p.i===(this.user.i^1)&&p.team?this.user:opp;
    let d=dist(target)||1;
@@ -1046,7 +1062,7 @@ function createView(canvas){
  for(const s of [-1,1]){
   for(let i=0;i<4;i++){
    const x=s*(i?9.47:7.94),z=i?i*3.3-5:-3.38;
-   const pot=lathe(props,i%2?0x6e3925:0x504638,[[0,.16],[.13,.24],[.35,.25],[.44,.22],[.49,.24],[.51,.19]]);
+   const pot=lathe(props,i%2?0x77422c:0x514438,[[0,.16],[.13,.24],[.35,.25],[.44,.22],[.49,.24],[.51,.19]]);
    pot.position.set(x,0,z);
    for(let j=0;j<10;j++){
     const a=j*2.4,r=.18+rand()*.37;
@@ -1117,6 +1133,9 @@ function createView(canvas){
    circle.position.set(p.x,.044,p.z);
    circle.scale.setScalar((1+Math.max(0,flash-m.elapsed)*.62)*Math.max(.88,m.scale(p)));
    if(!marker)return;
+   // Keep the gold floor ring. Clear the sightline from wrist to rim.
+   marker.hidden=!!(p.shoot||p.jump||p.follow||m.action?.p===p);
+   if(marker.hidden)return;
    camera.updateMatrixWorld();
    anchor.set(p.x,(p.down?.95:1.98)*m.scale(p)+p.lift,p.z).project(camera);
    const X=cap((anchor.x+1)*W*.5,22,W-22),Y=cap((1-anchor.y)*H*.5,H*.098,H*.91);
@@ -1625,7 +1644,7 @@ function createView(canvas){
  }
  function render(m,dt){
   circle.visible=ballShade.visible=true;
-  if(prev!==m){prev=m;pulse=0;trigger=false;camX=-.84;camZ=1.77;close=0;trail.forEach(o=>o.visible=false)}
+  if(prev!==m){prev=m;pulse=0;trigger=false;camX=m.size===2?0:-.84;camZ=1.77;close=0;trail.forEach(o=>o.visible=false)}
   while(actors.length<m.players.length)actors.push(makeActor(actors.length));
   actors.forEach((o,i)=>{o.root.visible=o.shade.visible=!!m.players[i];if(!m.players[i])o.gear.bar.visible=false;if(m.players[i])o.pose(m.players[i],m)});
   let p=m.user,b=m.ball;
@@ -1657,16 +1676,19 @@ function createView(canvas){
 
   for(let j=trail.length-1;j>=0;j--){let o=trail[j];o.visible=!!(power||m.fly?.type==='shot'||m.owner?.dash);let src=j?trail[j-1]:ball;
    if(!src.visible||o.position.distanceTo(src.position)>1.4)o.position.copy(ball.position);else o.position.lerp(src.position,Math.min(1,dt*58));
-   o.material.opacity=(power?.95:.42)*(1-j/trail.length);o.material.color.setHex(ballColors[m.fly?.orb]||(power?0xffb31d:0xff9341))
+   o.material.opacity=(power?.95:.19)*(1-j/trail.length);o.material.color.setHex(ballColors[m.fly?.orb]||(power?0xffb31d:0xff9341))
   }
   net.scale.y=1+Math.sin(m.net*19)*m.net*.58;net.rotation.z=m.net*Math.cos(m.net*23)*.3;hoop.rotation.x=m.net*Math.sin(m.net*27)*.17;
   const k=1-Math.exp(-dt*5.8),far=zoom?2.56:0;
   const passing=m.fly?.type==='pass',shotView=!!(m.action||m.fly?.type==='shot');
-  const aim=cap(passing?p.x*.35+b.x*.52:p.x*.65+b.x*.085,-5.1,5.1);
+  const partner=m.size===2?m.mate(p):null;
+  // Include the far wing while keeping the controlled player clear of both thumbs.
+  const shift=partner?cap((partner.x-p.x)*.24,-1.42,1.42)*cap(1.36-Math.abs(p.x)*.23,0,1):0;
+  const aim=cap(passing?p.x*.34+b.x*.59:p.x*.65+b.x*.085+shift,-5.1,5.1);
   close+=((shotView?1:0)-close)*(1-Math.exp(-dt*6));
   camX+=(aim-camX)*k;
   camZ+=(Math.max(0,p.z-5.35)*1.16-camZ)*k;
-  const depth=Math.max(camZ,(p.z-5.55)*1.23,0);
+  const depth=Math.max(camZ,(p.z-5.55)*1.23,0)+(partner?.28:0);
   camera.clearViewOffset();camera.position.set(camX*1.13,3.37+depth*.34+far*.62,11.12+depth+far);
   camera.fov=45+Math.max(0,1.75-camera.aspect)*22;
   camera.lookAt(camX*.77,1.38+close*.42,3.25+depth*.41);
