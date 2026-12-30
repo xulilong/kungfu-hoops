@@ -425,38 +425,61 @@ function goHome(){
 function pause(page){
  if(!['play','pause'].includes(state))return;
  if(state==='play')selectedGear=-1;
- state='pause';clear();cancelAnimationFrame(film);
+ state='pause';hideCoach();clear();cancelAnimationFrame(film);
  if(!courtLost)view.render(match,0);
  locker(page==='bag'?page:'main')
 }
 function resume(){
  if(courtLost)return;
  if(drill){drill.release(true);drill=null}
+ slow=sampleN=sampleSum=steady=0;
  if(state==='pause')view.render(match,0);state='play';overlay.hidden=true;hud.hidden=false;last=performance.now();cancelAnimationFrame(film);film=requestAnimationFrame(frame)
 }
 // First possession only. Hints follow the live button labels. They never
 // pause a clock, inject a move, change the opponent or block a touch.
-let firstRun=false,usingKeys=keysMode;
+let firstRun=false,usingKeys=keysMode,highlighted='';
+function highlight(action){
+ if(highlighted!==action){
+  highlighted=action;
+  $('actions').setAttribute?.('data-hint',action)
+ }
+}
+function hideCoach(){$('firstPlay').hidden=true;highlight('')}
+function showMeter(power,charging){
+ const bar=$('meter');
+ bar.hidden=!charging;
+ if(charging)bar.lastElementChild.style.left=100*power+'%';
+ bar.classList.toggle('inZone',charging&&power>=.58&&power<=.82)
+}
 function firstPlay(m,p,moving){
  const ui=$('firstPlay');
- if(!firstRun||m.elapsed>23||m.dead||m.finished||m.action||m.fly||p.down||p.stun||m.elapsed<notice){
-  ui.hidden=true;return
+ if(!firstRun||m.elapsed>23||m.dead||m.finished||m.action||m.fly||p.down||p.stun||p.dash||p.jump||p.shoot||m.elapsed<notice){
+  hideCoach();return
  }
  const key=keyLabels(),press=(action,name)=>usingKeys?'按 '+key[action]:'点「'+name+'」';
- let line='';
- if(m.charge!==null)line='白线进绿区就松手';
+ let line='',hint='';
+ if(m.charge!==null){
+  line=m.power>.82?'等白线回到绿区':m.power>=.58?(usingKeys?'松开 '+key.shot+'！':'现在松手！'):'白线进绿区就松手';
+  hint='shot'
+ }
  else if(m.owner===p){
   const type=m.finishType(p);
-  if(type!=='jump')line=press('shot',type==='dunk'?'扣篮':'上篮')+'，直接攻筐';
+  if(type!=='jump')hint='shot',line=press('shot',type==='dunk'?'扣篮':'上篮')+'，直接攻筐';
   else if(m.elapsed<3.8&&!moving&&!p.cd&&!m.stats.shots)
-   line=usingKeys?'方向键移动　'+key.move+' 突破　'+key.shot+' 投篮':'左手拖动　右手点「突破」';
+   hint='move',line=usingKeys?'方向键移动　'+key.move+' 突破　'+key.shot+' 投篮':'左手拖动　右手点「突破」';
   else if(dist(m.enemy(p),p)<1.58&&!p.punch&&!p.fightCD)
-   line=press('fight','出招')+'打出空当';
-  else if(!m.stats.shots&&!p.dash)line=(usingKeys?'按住 '+key.shot:'按住「投篮」')+'，进绿区松手';
-  else if(m.size>1&&m.stats.shots===1&&!p.dash)line=press('pass','传球')+'，换队友进攻'
+   hint='fight',line=press('fight','出招')+'打出空当';
+  else if(!m.stats.shots&&!p.dash)hint='shot',line=(usingKeys?'按住 '+key.shot:'按住「投篮」')+'，进绿区松手';
+  else if(m.size>1&&m.stats.shots===1&&!p.dash)hint='pass',line=press('pass','传球')+'，换队友进攻'
  }else if(m.team&&m.owner&&m.elapsed<17&&!p.cd&&!m.stats.steals){
-  line=dist(p,m.owner)>1.38?'贴近持球人，准备抢断':(moving?'松开方向，':'')+press('move','抢断')
+  if(dist(p,m.owner)>=1.38)line='贴近持球人，准备抢断';
+  else if(!m.owner.dash&&m.grace<=0){
+   if(moving)line=usingKeys?'松开方向键，再按 '+key.move+' 抢断':'先松开摇杆，再点抢断';
+   else if(m.canCounter(p))hint='move',line=press('move','反抢');
+   else hint='move',line=press('move','抢断')
+  }
  }
+ highlight(hint);
  if(line&&ui.textContent!==line)ui.textContent=line;
  ui.hidden=!line
 }
@@ -487,7 +510,7 @@ function start(trial=-1,stage=-1){
  $('roadTag').hidden=stage<0&&!match.fixture?.team;
  if(stage>=0)$('roadTag').textContent=opponent(match.stage)+'　·　'+match.goal+' 分制';
  firstRun=trial===-1&&!match.hard&&match.size<=2&&
-  (stage===0&&!hero.runs[0].games||stage<0&&!prefs.played&&!hero?.played);
+  (stage===0&&hero.rank===0&&hero.runs[0].games<2||stage<0&&prefs.played<2&&!prefs.win&&!hero?.played);
  lastGear="";known=0;lastTip=null;notice=0;round=0;slow=0;
  $('actions').classList.toggle('compact',!prefs.classic);$('pass').hidden=match.size===1;$('actions').classList.toggle('solo',match.size===1);$('super').hidden=!!match.apprentice;
  $('notice').textContent='';lastHud=-1;slow=0;sampleN=0;sampleSum=0;
@@ -514,15 +537,15 @@ function stats(){
  const m=match,s=m.stats;
  show('<h2>战报</h2><div class="numbers">'+[['投中',s.hits+'/'+s.shots],['上篮',s.layups],['暴扣',s.dunks],['抢断',s.steals],['盖帽',s.blocks],['拾取',s.loot],['命中对手',s.hitsLanded],['三连击',s.combos],['击倒',s.knocks]].map(([key,n])=>'<div><strong>'+n+'</strong>'+key+'</div>').join('')+'</div><p>'+(m.practice>=0?'试装局 · 不计战绩':'本局收集 '+m.found.size+' 种　图鉴 '+prefs.seen.length+' / '+codex.length)+'</p><footer>'+btn('result','返回')+btn('start',m.practice>=0?'正式比赛':'再来一场','gold')+'</footer>')
 }
-let lastHud=-1,sampleN=0,sampleSum=0;
+let lastHud=-1,sampleN=0,sampleSum=0,steady=0;
 function update(){
  const m=match,p=m.user,sec=Math.ceil(m.time),off=m.team===0;
  // The label belongs to the shirt under the cursor, even on the first frame after a catch.
  const shirt=m.uniform?.[p.i];
  txt($('me'),m.size===1?'我':m.stage?shirt.name.slice(0,3):'#'+(shirt?.no||(p.i?'23':'1')));
  function txt(el,str){if(el.textContent!==String(str))el.textContent=str}
- $('meter').hidden=m.charge===null;
- if(m.charge!==null)$('meter').lastElementChild.style.left=100*m.power+'%';
+ showMeter(m.power,m.charge!==null);
+ if(firstRun&&(m.charge!==null||m.action&&highlighted==='shot'))firstPlay(m,p,false);
  if(lastHud>=0&&m.elapsed-lastHud<.048&&!m.finished&&known===m.found.size)return;
  lastHud=m.elapsed;
  txt($('us'),m.score[0]);txt($('them'),m.score[1]);txt($('clock'),m.golden?'金球':('0'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')));
@@ -555,7 +578,7 @@ function update(){
   const lesson=coach&&m.elapsed<4.2&&off?coach:m.rule==='relay'&&off?'传球　'+Math.min(2,m.passes)+' / 2':m.rule==='breakaway'&&off&&m.clock>18?'快攻　'+Math.ceil(m.clock-18)+' 秒':'';
   txt($('roadTag'),lesson||(m.full?(off?'进攻　→':'←　回防'):m.fixture.quick?'3V3 半场　·　21 分制':opponent(m.stage)+'　·　'+m.goal+' 分制'));
  }
- firstPlay(m,p,moving);
+ if(m.charge===null||!firstRun)firstPlay(m,p,moving);
  panelGear(m,p,txt)
 }
 function axis(){
@@ -569,7 +592,11 @@ function frame(t){
  if(match.elapsed>1&&raw>0&&raw<.5){
   sampleN++;sampleSum+=raw;if(raw>.025)slow++;
   if(sampleN===32){
-   if(slow>16&&sampleSum>.834)view.reduce();
+   // Require five healthy windows before restoring a single quality step.
+   if(slow>16&&sampleSum>.834){view.reduce();steady=0}
+   else if(slow<=2&&sampleSum<.608){
+    if(++steady>=5){view.recover?.();steady=0}
+   }else steady=0;
    slow=sampleN=sampleSum=0
   }
  }
@@ -738,7 +765,7 @@ $('court').addEventListener('webglcontextrestored',()=>{
   }catch{offerReload()}
  })
 });
-try{window.tap?.onHide?.(hide);window.tap?.onShow?.(foreground)}catch{}
+try{window.tap?.onHide?.(hide)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
 const demoIds=['bounce','combo','jumper','fingerRoll','slam','face'];
 let demoIndex=0,demoFrame=0,playRate=.65;
@@ -942,15 +969,17 @@ function renameCard(value=''){
 }
 function hub(tab='rank',active=0){
  platformPage=tab;const data=totals(),isRank=tab==='rank',online=bridge.allowed();
+ const supported=isRank?bridge.hasBoards():bridge.hasBadges();
  const tabBar='<header>'+btn('t-back',backIcon+'大厅')+'<nav>'+btn('t-rank','排行榜',isRank?'current':'')+btn('t-badges','成就',isRank?'':'current')+'</nav>'+
- (bridge.available()?btn('t-terms',online?'已开启同步':'连接 TapTap','switchTap'):'<small>本机战绩</small>')+'</header>';
+ (supported||online?btn('t-terms',online?'已开启同步':'连接 TapTap','switchTap'):'<small>本机战绩</small>')+'</header>';
  const badge=League.badges[active],has=id=>data.won.includes(id),value=data.values;
  const ranks=League.boards.map(([id,title,rule,unit],i)=>'<div class="ranking">'+crest(i?6:3)+'<div><strong>'+title+'</strong><small>'+rule+'</small></div><div class="rankValue"><b>'+ (value[i]||'—')+'</b>'+unit+'</div>'+
- (bridge.available()?btn('t-open',online?'查看榜单':'开启同步','gold',i):'')+'</div>').join('');
+ (bridge.hasBoards()?btn('t-open',online?'查看榜单':'开启同步','gold',i):'')+'</div>').join('');
  const tiles=League.badges.map(([id,label],i)=>btn('t-badges',crest(i)+'<span>'+label+'</span>',(i===active?'current ':'')+(has(id)?'earned':'dim'),i)).join('');
  const medals='<div class="trophyRoom"><div class="tiles">'+tiles+'</div><div class="badgeInfo">'+crest(active)+'<strong>'+badge[1]+'</strong><span>'+badge[2]+'</span><b>'+(has(badge[0])?'已解锁':'待挑战')+'　·　'+data.won.length+' / 9</b>'+
- (bridge.available()?btn('t-show',online?'TapTap 成就':'开启同步','gold'):'')+'</div></div>';
- const tip=online?'TapTap　·　上榜和解锁状态以平台为准':bridge.available()?'可开启同步，提交本机最佳成绩与成就':'进入 TapTap 小游戏后，可查看平台排行榜和成就';
+ (bridge.hasBadges()?btn('t-show',online?'TapTap 成就':'开启同步','gold'):'')+'</div></div>';
+ const tip=!supported?(inClient?'当前客户端暂不支持此功能，已显示本机记录':'进入 TapTap 小游戏后，可查看平台排行榜和成就'):
+  online?'TapTap　·　上榜和解锁状态以平台为准':isRank?'开启同步后可提交本机最佳成绩':'开启同步后可提交本机成就';
  show('<div class="hall">'+tabBar+'<div class="case">'+(isRank?ranks:medals)+'</div><div class="hallHint">'+tip+'</div></div>');
  if(online)bridge.sync(data)
 }
@@ -996,9 +1025,19 @@ function shirt(u){
 const stamp=n=>String(n).padStart(2,'0');
 const caption=()=>rehearsal?'预览 · 不存档':!writeOK||saves.status()==='error'?'存档异常 · 请勿关闭':
  saves.status()==='pending'?'正在存档…':saves.status()==='web'?'仅网页存档 · 重进可能丢失':'本机自动存档';
+const savedDetail=()=>writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption();
+function refreshSaving(){
+ $('roadSave').textContent=caption();
+ const note=panel.querySelector?.('[data-save-state]');
+ if(note)note.textContent=note.dataset.saveState==='short'?savedDetail():caption();
+ const bonus=panel.querySelector?.('.bonusXP[data-waiting]');
+ if(bonus&&saves.status()==='ok'&&match&&canOfferBonus(match)){
+  bonus.hidden=false;bonus.removeAttribute('data-waiting')
+ }
+}
 saves.onStatus(status=>{
  if(!hero)return;
- $('roadSave').textContent=caption();
+ refreshSaving();
  if(status==='web'||status==='error')flash('未能确认平台存档，请勿关闭游戏')
 });
 const titleTag=()=>hero?'继续生涯':'江湖生涯';
@@ -1011,7 +1050,7 @@ function persist(completed){
  else if(hero&&!rehearsal&&saves.status()==='web'&&!warnedStore){
   warnedStore=true;flash('仅保存到网页，平台存档暂不可用')
  }
- $('beginText').textContent=titleTag();$('roadSave').textContent=caption()
+ $('beginText').textContent=titleTag();refreshSaving()
 }
 $('beginText').textContent=titleTag();
 function openCareer(){
@@ -1316,8 +1355,7 @@ function walk(t){
  }
  const note=!writeOK||rehearsal?caption():yard.rewardTime>yard.age?'修为 +100':yard.path>=0?'前往'+stops[yard.path].label:'';
  if($('roadSave').textContent!==note)$('roadSave').textContent=note;
- $('meter').hidden=yard.charge===null;
- if(yard.charge!==null)$('meter').lastElementChild.style.left=100*yard.power+'%';
+ showMeter(yard.power,yard.charge!==null);
  view.render(yard,dt);film=requestAnimationFrame(walk)
 }
 stops.forEach((spot,i)=>on('stop'+i,()=>travel(i)));
@@ -1466,7 +1504,7 @@ function archive(detail=0){
  const id='<div class="caseId">'+name+'<span>'+Road.badges(hero)+'</span></div>';
  const links='<div class="caseLinks">'+cb('bio','我的故事'+arrow,1)+
   (bridge.available()?btn('t-rename','使用 TapTap 昵称','restyle'):'')+'</div>';
- sheet('archive',7,caption(),title,(detail?log:id+record+trail+links),
+ sheet('archive',7,'<span data-save-state>'+caption()+'</span>',title,(detail?log:id+record+trail+links),
   foot(cb('profile','修炼'),cb('map','江湖路'+arrow,0,'gold')))
 }
 function champion(confirm=false){
@@ -1476,8 +1514,8 @@ function champion(confirm=false){
   foot(cb(confirm?'map':'yard',confirm?'回顾赛程':'回院里开灯'),cb(confirm?'newSeason':'confirm',confirm?'确认新赛季':'宗师赛季',0,'gold')))
 }
 // Keep the match award, stars and story independent of the optional video.
-function canOfferBonus(m){
- return writeOK&&video.available()&&VictoryVideo.eligible(hero,m,performance.now()-sessionStart,Date.now())
+function canOfferBonus(m,waiting=false){
+ return writeOK&&(saves.status()==='ok'||waiting&&saves.status()==='pending')&&video.available()&&VictoryVideo.eligible(hero,m,performance.now()-sessionStart,Date.now())
 }
 function watchBonus(button){
  const game=match,player=hero;
@@ -1502,7 +1540,8 @@ function watchBonus(button){
 }
 function seasonResult(){
  const m=match,s=m.stage,r=m.reward,avatar=r.joined?s.join:r.won?7:s.rival;
- const extra=canOfferBonus(m)?btn('bonus',svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>')+'看完广告 · 额外 +'+VictoryVideo.amount+' 修为','bonusXP'):'';
+ let extra=canOfferBonus(m,true)?btn('bonus',svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>')+'看完广告 · 额外 +'+VictoryVideo.amount+' 修为','bonusXP'):'';
+ if(extra&&saves.status()==='pending')extra=extra.replace('<button ','<button hidden data-waiting ');
  const line=s.team?m.players.filter(p=>!p.team).map(p=>m.uniform[p.i].name.slice(0,3)+' '+m.scorers[p.i]).join('　'):'';
  const hint=r.won?s.after:s.index===0&&!m.stats.hits?
   (usingKeys?'先按 '+keyLabels().move+' 突破，靠近篮筐按 '+keyLabels().shot+'。':'先点「突破」，靠近篮筐再点「上篮」。'):C[s.rival].tip;
@@ -1516,7 +1555,7 @@ function seasonResult(){
  pending=-1;
  sheet('seasonEnd',avatar,'第 '+stamp(s.index+1)+' 战　'+s.title,ribbon(r.won?'胜　利':'惜　败',star(r.rating)),
   '<div class="settledScore"><div class="bigscores">'+m.score[0]+' <i>:</i> '+m.score[1]+'</div>'+extra+'</div><p class="clue">修为 +'+(r.xp+(r.bonus||0))+'　·　Lv.'+Road.level(hero)+(r.up?'　修炼点 +'+(r.up*2):'')+'</p>'+message+
-  '<p class="scout">'+detail+(writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption())+'</p>',
+  '<p class="scout">'+detail+'<span data-save-state="short">'+savedDetail()+'</span></p>',
   foot(cb('profile','修炼'+(Road.points(hero)?'　+'+Road.points(hero):'')),right),'yard',0,s.venue)
 }
 function roadKey(a,n){
@@ -1611,8 +1650,10 @@ $('game').classList.toggle('inTap',!rehearsal&&bridge.available());if(!rehearsal
 refreshHome();honor();
 // Platform services are optional. Consent follows a deliberate action in the hub.
 if(saves.unread())$('beginStage').textContent='读取异常 · 点此重试';
-window.addEventListener('online',()=>{if(bridge.allowed())honor()});
-window.addEventListener('pageshow',()=>{if(bridge.allowed())honor()});
+const retrySync=()=>{if(bridge.allowed())honor()};
+window.addEventListener('online',retrySync);
+window.addEventListener('pageshow',retrySync);
+try{window.tap?.onShow?.(()=>{foreground();saves.retry();retrySync()})}catch{}
 if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
  guide()
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('rules=1')){

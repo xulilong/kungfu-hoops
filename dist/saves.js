@@ -3,6 +3,8 @@
 // are complete snapshots. Only replace the other slot after a verified read.
 function createCourtSaves(tap,web,prefix='',preview=false){
  const career='kungfu.changle.career.3',prefs='kungfu.court.v2';
+ let webSafe=false;
+ const mirror='kungfu.hoops.save.mirror';
  const key=i=>'kungfu.hoops.save.'+i;
  const cache=new Map(),targets=[];
  let rev=0,ready=false,problem=false,unread=false,last='',pending=null,writing=false,notify=()=>{};
@@ -89,8 +91,8 @@ function createCourtSaves(tap,web,prefix='',preview=false){
  function status(){
   if(problem||unread)return 'error';
   if(!targets.length)return tap&&!prefix?'web':'ok';
-  if(targets.some(t=>t.ok===rev&&rev))return 'ok';
-  return writing||pending?'pending':'web'
+  if(!rev||targets.some(t=>t.ok===rev))return 'ok';
+  return writing||pending?'pending':webSafe?'web':'error'
  }
  async function drain(){
   writing=true;
@@ -122,6 +124,9 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   if(data===last&&!force)return;
   last=data;
   const o={v:1,rev:++rev,hero,prefs:settings},s=JSON.stringify(o);
+  // Keep the revision with both records. The web fallback can be newer
+  // even when the player has not played another match (outfit, consent).
+  webSafe=webWrite(mirror,s);
   for(const t of targets)if(!t.blocked&&t.sync)syncWrite(t,o,s);
   if(targets.some(t=>!t.sync&&!t.blocked)){pending={o,s};if(!writing)drain()}
  }
@@ -129,8 +134,17 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   const local=Road.load({getItem:webRead});
   const raw=decode(webRead(prefs))||decode(webRead('kungfu.court.v1'));
   const states=targets.map(t=>t.snapshot).filter(Boolean);
+  const replica=nativeValue(webRead(mirror));
+  if(replica){states.push(replica);rev=Math.max(rev,replica.rev)}
   const chosen=[{hero:local,rev:0},...states].sort((a,b)=>compare(b,a))[0];
-  const options=states.filter(o=>o.prefs).sort((a,b)=>b.rev-a.rev)[0]?.prefs;
+  const settingsSource=states.filter(o=>o.prefs).sort((a,b)=>b.rev-a.rev)[0];
+  // Never revive an opt-in from a previous, unrelated web profile.
+  let options=chosen.rev&&!chosen.prefs&&chosen.rev>settingsSource?.rev?null:settingsSource?.prefs;
+  // A revocation in either same-revision copy wins. The standalone settings
+  // key still records revocations if there was no room for a complete mirror.
+  if(options?.tapConsent===1&&(raw?.tapConsent===0&&replica?.prefs?.tapConsent!==0||
+     states.some(o=>o.rev===settingsSource.rev&&o.prefs?.tapConsent===0)))options={...options,tapConsent:0};
+  if(!options&&object(raw)&&raw.tapConsent===1&&chosen.rev)raw.tapConsent=0;
   if(chosen.hero){
    const text=JSON.stringify(chosen.hero);
    cache.set(career,text);
@@ -141,13 +155,15 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   }
   if(options||object(raw)){
    const settings=JSON.stringify(options||raw);cache.set(prefs,settings);
-   if(options&&settings!==webRead(prefs))webWrite(prefs,settings)
+   if(settings!==webRead(prefs))webWrite(prefs,settings)
   }
   // A failed read is not a new player. Never overwrite an unreadable slot.
   for(const t of targets)if(t.corrupt&&!t.snapshot)t.blocked=true;
   if(!chosen.hero&&(targets.every(t=>t.blocked)||targets.some(t=>t.corrupt)))unread=true;
   ready=true;
-  if(states.length&&targets.every(t=>!t.corrupt&&!t.blocked&&t.snapshot?.rev===chosen.rev)&&chosen.rev){
+  const restored=JSON.stringify({v:1,rev,hero:chosen.hero,prefs:options||null});
+  if(rev&&targets.every(t=>!t.corrupt&&!t.blocked&&JSON.stringify(t.snapshot)===restored)){
+   webSafe=webRead(mirror)===restored||webWrite(mirror,restored);
    for(const t of targets)t.ok=t.snapshot.rev;
    last=JSON.stringify([chosen.hero,options||null])
   }else commit()
@@ -191,12 +207,17 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   const written=webWrite(k,v);
   problem=false;
   cache.set(k,v);
-  if(targets.length)commit(!written&&status()==='web');
-  if(!written&&status()!=='pending'&&!(targets.length&&status()==='ok')){
+  if(targets.length)commit(!written&&['web','error'].includes(status()));
+  if(!written&&status()!=='pending'&&!(targets.length&&(status()==='ok'||webSafe&&!unread))){
    problem=true;throw Error('save unverified')
   }
   problem=false
  }
  return {open,unread:()=>unread,getItem:k=>preview?null:value(k),setItem,status,
-  onStatus(fn){notify=fn},retry(){if(!preview&&ready&&!writing&&!unread&&status()!=='ok')commit(true)}}
+  onStatus(fn){notify=fn},retry(){
+   if(!preview&&ready&&targets.length&&!writing&&!unread&&status()!=='ok'){
+    const before=rev;commit(true);
+    if(rev!==before&&!writing)notify(status())
+   }
+  }}
 }

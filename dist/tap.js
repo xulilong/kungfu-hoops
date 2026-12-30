@@ -35,6 +35,8 @@ const League=(()=>{
   const sent=new Map(),unlocked=new Set(),pending=new Map();
   const api=()=>!preview&&host(), available=()=>!!api()&&(!!api().getLeaderboardManager||!!api().getUserInfo||!!api().createAchievementManager);
   const allowed=()=>enabled&&available();
+  const hasBoards=()=>typeof api()?.getLeaderboardManager==='function';
+  const hasBadges=()=>typeof api()?.createAchievementManager==='function';
   const boardManager=()=>rank??=api().getLeaderboardManager();
   function medalManager(){
    if(!medal){
@@ -50,11 +52,11 @@ const League=(()=>{
   function sync(data){
    latest=data;if(!allowed())return;
    const now=Date.now();
-   if(api().createAchievementManager)for(const id of data.won){
+   if(hasBadges())for(const id of data.won){
     if(unlocked.has(id)||now-pending.get(id)<30000)continue;
     try{pending.set(id,now);medalManager().unlockAchievement({achievementId:id})}catch{pending.delete(id)}
    }
-   if(!api().getLeaderboardManager||inProgress&&now-inProgress<30000)return;
+   if(!hasBoards()||inProgress&&now-inProgress<30000)return;
    const scores=boards.map(([leaderboardId],i)=>({leaderboardId,score:data.values[i]}))
     .filter(o=>o.score>(sent.get(o.leaderboardId)||0));
    if(!scores.length)return;
@@ -135,7 +137,7 @@ const League=(()=>{
    if(!available())return fail();
    try{if(api().requirePrivacyAuthorize)api().requirePrivacyAuthorize({success:start,fail});else start()}catch{fail()}
   }
-  return {enable,use,allowed,available,open,show,nick,unmount,sync}
+  return {enable,use,allowed,available,hasBoards,hasBadges,open,show,nick,unmount,sync}
  }
  return {boards,badges,tally,connect}
 })();

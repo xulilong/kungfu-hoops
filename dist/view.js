@@ -1005,7 +1005,7 @@ function createView(canvas,art=createCourtArt()){
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
      vec3 albedo=texture2D(faces,st,-.42).rgb*paintTint;
      // Lift only the existing catchlight, keeping a single iris at all angles.
-     albedo+=iris*vec3(.23,.25,.28)*smoothstep(.36,.72,albedo.g);
+     albedo+=iris*vec3(.15,.17,.19)*smoothstep(.36,.72,albedo.g);
      // Lids sweep down over the fixed cornea. The brow, skin, iris and
      // catchlight keep their original UVs throughout the blink.
      if(lid>.0 && spacing>.0 && abs(fp.y)<.155){
@@ -1035,7 +1035,9 @@ function createView(canvas,art=createCourtArt()){
      // Blend the cheeks into both the skin and the colour of the lip.
      // Keep dark lip detail, but suppress the baked highlight on the chin.
      float highlight=lip*smoothstep(.015,.153,albedo.g-diffuseColor.g);
-     vec3 tint=mix(diffuseColor.rgb,albedo,(.17+.83*feature)*(1.-.64*highlight));
+     // Suppress baked light along the lip edge without lifting lip shadows.
+     vec3 base=mix(albedo,min(albedo,diffuseColor.rgb*vec3(1.08,1.035,1.05)),highlight*.82);
+     vec3 tint=mix(diffuseColor.rgb,base,(.17+.83*feature)*(1.-.68*highlight));
      vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
      tint*=mix(vec3(1.),vec3(1.015,.95,.943),1.-smoothstep(.0,1.,dot(cheek,cheek)));
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
@@ -1049,9 +1051,11 @@ function createView(canvas,art=createCourtArt()){
       vec2 uv=vec2(abs(vFacePoint.x),vFacePoint.y);
       vec2 eye=(uv-vec2(spacing>0.?spacing:.083,.015))/vec2(.094,.263);
       vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
-      float marks=1.-smoothstep(.28,1.,min(dot(eye,eye),dot(lip,lip)));
+      float gazeMask=1.-smoothstep(.28,1.,dot(eye,eye));
+      float mouthMask=1.-smoothstep(.04,.66,dot(lip,lip));
+      float marks=max(gazeMask,.44*mouthMask);
       float wrap=.89+.105*nv+.07*normal.y;
-      vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.013,marks);
+      vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
       outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
      }
      float edge=1.-nv;
@@ -1283,14 +1287,36 @@ function createView(canvas,art=createCourtArt()){
   return geo
  }
  let baseBody,detailedBody;
+ // Only the immutable bind-space buffers are shared. Hair, cloth, skeleton,
+ // pose, expression and material uniforms belong to each player.
+ const shapes=new Map(),idleShapes=new Set();
+ function shape(index,frame,sharp){
+  const k=(index*4+frame)*2+Number(sharp);
+  let entry=shapes.get(k);
+  if(!entry){
+   const base=sharp?(detailedBody??=anatomy(athleteData)):(baseBody??=anatomy(athleteData.lod));
+   const geo=sculpt(base.clone(),index,frame);
+   entry={geo,users:0,key:k};shapes.set(k,entry)
+  }
+  idleShapes.delete(entry);
+  entry.users++;return entry
+ }
+ function releaseShape(entry){
+  if(!entry||--entry.users)return;
+  idleShapes.add(entry);
+  if(idleShapes.size>(mobile?2:4)){
+   const first=idleShapes.values().next().value;
+   idleShapes.delete(first);shapes.delete(first.key);first.geo.dispose()
+  }
+ }
  function bindHuman(root,body,head,arms,legs,skin,index,frame){
   // Build only the LOD that actually goes to the screen. In particular
   // the lobby never needs to sculpt both a game and portrait mesh.
-  let matchGeo,portraitGeo;
+  let matchShape,portraitShape;
   const rest=athleteData.b.map(p=>V(...p)),bones=[body,head,...rest.slice(2).map(()=>group(root))];
   const human=new T.SkinnedMesh(undefined,skinSurface(skin,index));
   human.bind(new T.Skeleton(bones,rest.map(p=>new T.Matrix4().makeTranslation(-p.x,-p.y,-p.z))),new T.Matrix4());
-  human.userData.release=()=>{matchGeo?.dispose();portraitGeo?.dispose()};
+  human.userData.release=()=>{releaseShape(matchShape);releaseShape(portraitShape);matchShape=portraitShape=null};
   human.castShadow=human.receiveShadow=true;human.frustumCulled=false;root.add(human);
   const palm=V(),cross=V(),rotation=new T.Matrix4();
   // The thumb stays on the medial side when the palm turns from dribble to gather.
@@ -1311,15 +1337,18 @@ function createView(canvas,art=createCourtArt()){
   const update=(p,m,guardPose,dt)=>{
    // Keep the two home players at matching detail in pairs. Close-range detail in
    // the final depends on distance from the lens, never on who holds the controls.
-   const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitGeo?9.5:8.7);
+   const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitShape?.geo?9.5:8.7);
    const sharp=m.origin||m.walkOn==='fitting'||m.walkOn==='lobby'||(m.photo?(!mobile&&!quality||p.i===0):(!m.full&&!p.team&&!quality||closeLens||m.portrait||m.demo||m.walkOn&&!quality));
-   if(sharp)human.geometry=portraitGeo??=sculpt((detailedBody??=anatomy(athleteData)).clone(),index,frame);
-   else human.geometry=matchGeo??=sculpt((baseBody??=anatomy(athleteData.lod)).clone(),index,frame);
-   const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%7.9;
+   if(sharp)human.geometry=(portraitShape??=shape(index,frame,true)).geo;
+   else human.geometry=(matchShape??=shape(index,frame,false)).geo;
+   const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%(12.3+.16*(index%5));
    const blink=t=>smooth01(t/.069)*smooth01((.166-t)/.084);
-   human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11):0;
+   human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11)+blink(phase-10.62):0;
    human.material.userData.salute.value=p.cue?.salute?1:0;
-   human.material.userData.expression.set(p.cue?.glance||0,
+   const idleEyes=sharp&&inkFaces[index]&&(m.walkOn==='lobby'||m.walkOn==='fitting');
+   const glance=idleEyes?.0046*(smooth01((phase-2.81)/.14)-smooth01((phase-3.74)/.15))
+    -.0033*(smooth01((phase-7.65)/.1)-smooth01((phase-8.22)/.16)):0;
+   human.material.userData.expression.set(p.cue?.glance??glance,
     m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
     const i=2+j*6,l=legs[j],a=arms[j],hand=bones[i+2],w=a.hand.position;
@@ -1656,7 +1685,9 @@ function createView(canvas,art=createCourtArt()){
       q.x+=r*sign*t;q.y+=r*(1-t);q.z+=r*(1-u);
       xyz.push(q.x,q.y,q.z);
       const sheen=Math.exp(-(((t-.34+.11*u)/.091)**2));
-      const light=.94+.12*g+.088*Math.sin(141*u)+.61*sheen;
+      // Break up the smooth highlight into bands which follow the curved part.
+      const fibre=.13*Math.sin(103*u+1.7*Math.cos(5*t))+.09*Math.cos(63*u-4*t);
+      const light=(.96+.15*g+fibre+sheen*(.54+fibre))*(.79+.21*smooth01(u/.14));
       color.push(baseTint.r*light,baseTint.g*light,baseTint.b*light);
       const a=j*(cols+1)+k,b=a+cols+1;
       if(j<rows&&k<cols)idx.push(...(sign>0?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,b,b+1,a+1]))
@@ -2373,7 +2404,7 @@ function createView(canvas,art=createCourtArt()){
    const paint=m.photo||m.teamShot?0xffbe17:m.fixture?.team?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):slot===0?(uniform?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);jersey.emissive.setHex(m.full?(p.team?0x610408:0x664000):0);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
   }
-  // The slot owns the jersey map and its two LODs. Shared textures live for the view.
+  // The slot owns its shirt and borrows its body buffers. Shared textures live for the view.
   function dispose(){
    for(const obj of [root,shade,gear.bar]){
     obj.removeFromParent();
@@ -2632,5 +2663,5 @@ function createView(canvas,art=createCourtArt()){
   renderer.render(scene,camera)
  }
  resize();
- return {render,resize,portrait,get wide(){return zoom},toggle(){zoom=1-zoom},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
+ return {render,resize,portrait,get wide(){return zoom},toggle(){zoom=1-zoom},recover(){if(quality>0){quality--;resize()}},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
 }

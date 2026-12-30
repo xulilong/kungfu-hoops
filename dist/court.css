@@ -472,7 +472,7 @@
 }
 .bonusXP svg{width:1.4em;height:1.4em;flex:none}
 .bonusXP:disabled{opacity:.72;cursor:default}
-#panel .seasonEnd .settledScore:has(.bonusXP) .bigscores{font-size:3.2em}
+#panel .seasonEnd .settledScore:has(.bonusXP:not([hidden])) .bigscores{font-size:3.2em}
 
 #restoreCourt{display:flex;z-index:800;flex-direction:column;place-content:center;align-items:center;gap:1.3em;color:var(--paper);background:#051715ef;font-size:1.3em}
 #reloadCourt{color:#251908;clip-path:var(--cut);background:var(--gild);padding:.8em 2em}
@@ -485,4 +485,12 @@
 #panel.result .boxScore{font-size:1.12em;line-height:1.55;letter-spacing:.035em;font-weight:700;color:var(--paper);margin:0 auto .96em;text-align:center}
 @media (orientation:landscape) and (max-aspect-ratio: 5/3),(orientation:portrait) and (min-aspect-ratio: 3/5){
  #firstPlay{font-size:.98em;bottom:29%}
+}
+
+#meter.inZone{border-color:#ddfff1;box-shadow:0 0 .64em #40ed9d,0 .13em .28em #081419}
+#meter.inZone b{background:#fff;box-shadow:0 0 .32em #073828}
+#meter.inZone~#firstPlay{color:#86ffc2}
+#actions[data-hint=shot] #shot,#actions[data-hint=move] #move,
+#actions[data-hint=pass] #pass,#actions[data-hint=fight] #fight{
+ filter:drop-shadow(0 0 .28em #ffe49a);outline:.12em solid #ffe9a4;outline-offset:.17em
 }

@@ -22,14 +22,16 @@ function createCourtTrack(c,readMode,file,onError){
  const source=c.createMediaElementSource(player);
  source.connect(bus);
  const levels={quiet:.075,lobby:.16,play:.25,rush:.27,final:.28};
- let timer=null,mode='',removed=false;
+ let timer=null,mode='',removed=false,playId=0;
  function update(){
   const next=readMode();
   if(next===mode)return;
   mode=next;
+  bus.gain.cancelScheduledValues(c.currentTime);
   bus.gain.setTargetAtTime(levels[mode],c.currentTime,.095)
  }
  function stop(){
+  playId++;bus.gain.cancelScheduledValues(c.currentTime);
   clearInterval(timer);timer=null;mode='';
   player.pause()
  }
@@ -50,7 +52,14 @@ function createCourtTrack(c,readMode,file,onError){
   play(){
    if(timer!==null||removed)return;
    update();timer=setInterval(update,110);
-   player.play()?.catch(e=>{if(e.name!=='AbortError'&&!removed)fail()})
+   const id=++playId;
+   const interrupted=e=>{
+    if(removed||id!==playId)return;
+    // A foregrounded WebView may require a fresh tap to resume audio.
+    if(e?.name==='AbortError'||e?.name==='NotAllowedError')stop();
+    else fail()
+   };
+   try{player.play()?.catch(interrupted)}catch(e){interrupted(e)}
   },stop,dispose,
   duck(){
    if(timer===null)return;
