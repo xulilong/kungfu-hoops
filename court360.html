@@ -907,10 +907,11 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 .filmSteps{display:flex;gap:.45em;align-items:center;font:900 1.22em var(--print);letter-spacing:.14em;color:#ffe9b2;text-shadow:0 1px 5px #191305}
 .filmSteps i{height:.18em;width:1.42em;background:#fff3c950;transform:skew(-22deg)}
 .filmSteps i.read{background:#f3cb86}.filmSteps i.now{background:#ff6336;width:2.16em}
+#game.inTap #panel .originFilm .chapterHead{right:calc(var(--pad) + var(--capsule))}
 #panel .originFilm .skipOrigin{background:#051b19ad;padding:0 1.25em;clip-path:var(--cut);font-size:1.06em}
 .openingCaption{position:absolute;left:var(--pad);bottom:6%;width:58%;text-shadow:0 .1em .3em #000b}
 .openingCaption strong{display:block;font:900 2.44em/1.24 var(--print);color:#ffe4a0;letter-spacing:.06em}
-.openingCaption div{font-size:1.21em;font-weight:600;line-height:1.55;margin-top:.43em;max-width:24em;text-wrap:pretty;color:#fff7e5}
+.openingCaption div{font-size:1.21em;font-weight:600;line-height:1.55;margin-top:.43em;max-width:24em;white-space:pre-line;text-wrap:pretty;color:#fff7e5}
 #panel .originFilm .tipoff{gap:.75em;max-width:34%}
 #panel .originFilm .tipoff button{display:flex;align-items:center;justify-content:center;gap:.28em;white-space:nowrap;padding:0 .77em;min-height:2.9em}
 #panel .originFilm .tipoff .serve{width:auto;min-width:6.92em;font-size:1.28em}
@@ -2104,11 +2105,11 @@ const Road=(()=>{
  // No saved copy of the script. The opening always uses the current
  // player's name and the starting style originally chosen on this save.
  function prologue(c){
-  const move=['他教的闪身步，成了我过人的第一招。','他教我出拳前先稳住呼吸。罚球时，我也这么做。','他教我出拳要从脚下发力。我靠这一招，第一次摸到了篮筐。'];
+  const move=['他教的闪身步，成了我过人的第一招。','出拳前先稳住呼吸。罚球时，我也这么做。','学会从脚下发力后，我第一次摸到了篮筐。'];
   return [
-   ['我叫'+c.name,'我在长乐里大院长大。八岁那年，邻居阿炳把他的旧篮球传给了我。'],
-   ['跟着掌柜学拳','后来，我替济生堂送药，跟张掌柜学拳。'+move[c.root]],
-   ['天黑以后','等我送完药，院里就黑了。我想给球场装两盏灯，让孩子们能多打一会儿。']
+   ['我叫'+c.name,'我从小就住在长乐里大院。\n八岁那年，隔壁阿炳把这颗旧球送给了我。'],
+   ['跟着掌柜学拳','后来，我给济生堂送药，跟张掌柜学拳。\n'+move[c.root]],
+   ['天黑以后','每回送完药，孩子们都得摸黑收球。\n我想给球场装两盏灯，陪他们再打一场。']
   ]
  }
  const places=['长乐里大院','济生堂后院','南街夜市','黄浦码头','振武馆','地下擂台','市立体育馆','市立训练馆','天下篮球大会'];
@@ -4330,7 +4331,7 @@ function createView(canvas){
    shader.uniforms.landmarks={value:V(cx/1254,1-eye/1254,(mouth-eye)/1254)};
    shader.uniforms.lid=mat.userData.blink;
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
-   shader.uniforms.paintTint={value:portrait?(i<8?V(.94,1.07,1.21):V(1,1.05,1.13)):V(1,1,1)};
+   shader.uniforms.paintTint={value:portrait?(i<8?V(.972,1.027,1.215):V(1.008,1.024,1.154)):V(1,1,1)};
    shader.vertexShader='attribute vec4 knuckles; uniform vec2 grip; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);');
    shader.fragmentShader='uniform sampler2D faces; uniform float lid,spacing; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
@@ -4356,10 +4357,13 @@ function createView(canvas){
      // second, moving specular highlight over the lips and the eyes.
      if(vFacePoint.z>.001){
       float contour=smoothstep(.0,.8,dot(normal,normalize(vViewPosition)));
-      float lips=1.-smoothstep(.13,.34,abs(vFacePoint.y+1.));
-      float eye=1.-smoothstep(.08,.25,abs(vFacePoint.y));
-      float fill=spacing>.0?.44:.28;
-      float relief=mix(fill,.95,max(eye,lips));
+      // A strip across the full cheek leaves a visible band in side light.
+      // Keep the reflection correction local to each eyelid and lip.
+      vec2 uvFace=vec2(abs(vFacePoint.x),vFacePoint.y);
+      vec2 aperture=(uvFace-vec2(spacing>.0?spacing:.083,.0))/vec2(.086,.26);
+      vec2 mouth=(uvFace-vec2(.0,-1.))/vec2(.124,.32);
+      float feature=1.-smoothstep(.20,1.,min(dot(aperture,aperture),dot(mouth,mouth)));
+      float relief=mix(spacing>.0?.55:.30,.94,feature);
       vec3 soft=diffuseColor.rgb*(.86+.18*contour);
       outgoingLight=mix(outgoingLight,soft,relief*vFacePoint.z);
      }
@@ -4473,7 +4477,7 @@ function createView(canvas){
     q.z+=front*((i===1?.004:0)*jawline+.0025*Math.exp(-(((y-.71)/.012)**2)));
     // Avoid darkening the eye sockets twice.
     if(z>.081&&y>.578)col.setXYZ(j,1,.994,.985);
-    shade=1-.29*smooth01((y-.705)/.038)-.17*jawline*(1-front)
+    shade=1-(inkFaces[i]?.14:.29)*smooth01((y-.705)/.038)-.17*jawline*(1-front)
    }else if(y>.019&&ax>.135&&ax<.539){
     const upper=ax<.37&&y>.22;
     const base=upper?joint:joint+1;
