@@ -1,0 +1,327 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
+function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
+const html=fs.readFileSync('功夫篮球-v3.6.8.html','utf8');
+let els={},handlers={},next=null,now=0;
+function elem(){
+ return {style:{setProperty(){}},classList:{toggle(){}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
+  if(selector==='.steps b')return [elem(),elem(),elem()];
+  this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3]}));return this.buttons
+ }}
+}
+for(let m of html.matchAll(/ id="([a-zA-Z0-9]+)"/g))els[m[1]]=elem();
+global.document={createElement:elem,getElementById:n=>els[n],addEventListener(){}};
+global.window={addEventListener:(k,f)=>handlers[k]=f};global.innerWidth=800;global.innerHeight=400;
+global.performance={now:()=>now};global.requestAnimationFrame=fn=>next=fn;global.cancelAnimationFrame=()=>next=null;
+for(let m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1].replace('function axis(){','globalThis.readAxis=axis;function axis(){'));
+let active;
+global.createView=()=>({resize(){},render(m){active=m},portrait(){},toggle(){}});
+function step(n){for(let i=0;i<n;i++){now+=1000/60;if(next)next(now)}}
+function press(id){els[id].onpointerdown({pointerId:1,preventDefault(){}})}
+function lift(id){els[id].onpointerup({pointerId:1})}
+function btn(key,val){els.panel.buttons.find(b=>b.dataset.do===key&&(val==null||+b.value===val)).onclick()}
+assert.equal((html.match(/data:image\/webp;base64,/g)||[]).length,10);
+assert(els.beginStage.textContent.includes('第 01 战')&&!els.beginStage.textContent.includes('undefined'));
+assert(els.quickInfo.textContent.includes('2V2'));
+els.wardrobe.onclick();assert.equal(active.walkOn,'fitting');btn('c-home');assert(!els.home.hidden);
+els.book.onclick();
+const tiles=new Set();
+for(let tab=0;tab<6;tab++){
+ btn('tab',tab);
+ const all=els.panel.buttons.filter(b=>b.dataset.do==='select');
+ for(let j=0;j<all.length;j++){
+  btn('select',j);
+  const tile=els.panel.innerHTML.split('class="desc"')[1].match(/<span class="relic[^>]+>/);
+  assert(tile);tiles.add(tile[0])
+ }
+}
+assert.equal(tiles.size,31);btn('tab',1);
+assert(els.panel.innerHTML.includes('生涯战胜铁牛可解锁同款信物'));
+assert(els.panel.innerHTML.includes('还没捡到'));btn('home');
+els.guide.onclick();btn('device',0);
+assert(els.panel.innerHTML.includes('按住「投篮」')&&!els.panel.innerHTML.includes('K 键'));
+btn('device',1);assert(els.panel.innerHTML.includes('按住S 键'));
+btn('lessonDemo',2);step(5);assert.equal(active.demo,3);els.exitDemo.onclick();
+assert(els.panel.innerHTML.includes('怎么投得准'));
+for(const group of [0,4,8]){
+ btn('lesson',group);
+ for(let i=0;i<4;i++){btn('lesson',group+i);assert.equal((els.panel.innerHTML.match(/<li>/g)||[]).length,3)}
+}
+btn('book');assert(els.panel.innerHTML.includes('只记录捡过的道具'));
+btn('tab',5);assert(els.panel.innerHTML.includes('三连击命中后'));
+btn('tab',4);assert(els.panel.innerHTML.includes('奇物'));
+btn('home');
+for(const size of [3,5]){
+ els.pick.onclick();step(6);
+ assert.equal(active.walkOn,'quickPick');assert(els.panel.innerHTML.includes('5V5'));
+ btn('size',size);btn('hard',1);
+ for(const school of [0,2,1]){btn('school',school);step(12);assert.equal(active.school,school)}
+ btn('start');step(4);
+ assert.equal(active.players.length,2*size);assert(!active.stage&&!els.pass.hidden);
+ assert.equal(active.full,size===5);assert.equal(active.school,1);
+ assert(!els.roadTag.hidden);assert.equal(active.hard,true);
+ clearLane();active.user.z=6.74;active.score[0]=19;active.energy=100;active.hand();
+ press('super');lift('super');step(255);
+ assert(active.finished);assert(els.panel.innerHTML.includes('再来一场'));btn('start');
+ assert.equal(active.size,size);assert.equal(active.score[0],0);
+ els.pause.onclick();btn('home');assert(els.quickInfo.textContent.includes(size+'V'+size))
+}
+els.pick.onclick();btn('hard',0);btn('size',2);btn('school',0);btn('save');
+console.log('Quick selector, 6/10 players, saved preference, HUD, win and rematch passed');
+els.pick.onclick();btn('size',1);btn('school',1);btn('start');
+assert.equal(active.size,1);assert.equal(active.school,1);assert.ok(els.pass.hidden);
+// Verify physical-key dispatch separately from touch. Capture the gameplay
+// boundary so this test does not depend on the current ball possession.
+function down(code){document.onkeydown({code,preventDefault(){}})}
+function up(code){document.onkeyup({code})}
+function verifyKeyboard(legacy){
+ const calls=[],m=active,real=m.input;
+ m.input=(k,on,x,z)=>calls.push([k,on,x,z]);
+ const pairs=legacy?{KeyJ:'move',KeyK:'shot',KeyF:'fight',KeyL:'pass',Space:'shot',KeyG:'guard',KeyC:'super'}:
+  {KeyA:'fight',KeyS:'shot',KeyD:'move',KeyW:'pass',ShiftLeft:'guard',ShiftRight:'guard',Space:'super'};
+ for(const [code,cmd] of Object.entries(pairs)){
+  calls.length=0;down(code);document.onkeydown({code,repeat:true,preventDefault(){}});up(code);
+  assert.deepEqual(calls,[[cmd,true,0,0],[cmd,false,0,0]],code)
+ }
+ if(!legacy){
+  calls.length=0;down('ArrowRight');down('KeyD');up('KeyD');up('ArrowRight');
+  assert.deepEqual(calls,[['move',true,1,0],['move',false,1,0]]);
+  calls.length=0;down('ShiftLeft');down('ShiftRight');up('ShiftLeft');up('ShiftRight');
+  assert.deepEqual(calls,[['guard',true,0,0],['guard',false,0,0]]);
+  document.onkeydown({code:'KeyS',ctrlKey:true});assert.equal(calls.length,2)
+ }else{
+  calls.length=0;down('KeyW');down('KeyK');up('KeyK');up('KeyW');assert.equal(calls[0][3],-1)
+ }
+ m.input=real
+}
+verifyKeyboard(false);els.pause.onclick();btn('options');btn('keyboard');btn('pause');btn('resume');
+assert.equal(els.shot.lastElementChild.textContent,'K');verifyKeyboard(true);
+els.pause.onclick();btn('options');btn('keyboard');btn('pause');btn('resume');
+assert.equal(els.shot.lastElementChild.textContent,'S');
+console.log('Arrow movement, ASDW, Shift, Space, input separation, repeat, classic and live swap passed');
+
+clearLane();press('shot');step(36);assert.ok(active.power>.58&&active.power<.82);lift('shot');step(100);assert.equal(active.score[0],3);
+handlers.blur();let s=active.time;step(100);assert.equal(s,active.time);btn('guide');btn('pause');btn('options');btn('zoom');btn('resume');step(180);assert.ok(active.time<s);
+els.pause.onclick();btn('home');els.pick.onclick();btn('size',2);btn('school',0);btn('save');els.start.onclick();
+press('pass');lift('pass');step(34);assert.equal(active.user.i,2);
+let pos=active.user.x;els.stick.onpointerdown({pointerId:11,clientX:70,clientY:340});press('move');step(14);assert(active.user.x<pos-1.5);els.stick.onlostpointercapture();
+innerWidth=400;innerHeight=800;pos=active.user.z;els.stick.onpointerdown({pointerId:11,clientX:154,clientY:340});step(25);assert(active.user.z<pos-.55);els.stick.onlostpointercapture();
+document.onkeydown({code:'Escape'});btn('home');els.start.onclick();clearLane();document.onkeydown({code:'KeyS',preventDefault(){}});step(35);document.onkeyup({code:'KeyS'});step(115);assert.equal(active.score[0],3);
+step(24000);assert.ok(active.finished);btn('start');assert.equal(active.time,180);
+console.log('UI simulation passed: configuration, shot, blur, resume, pass, simultaneous dash and joystick, portrait axes, keyboard, finish and replay')
+els.pause.onclick();btn('home');
+const storage={};
+global.localStorage={setItem:(k,v)=>storage[k]=JSON.parse(v)};
+els.book.onclick();btn('tab',6);btn('select',4);btn('trial',4);
+assert(active.combo(active.user,4));assert.equal(active.practice,4);
+let saved=JSON.stringify(storage);
+active.take(active.user,'pole');step(5);assert.equal(JSON.stringify(storage),saved);
+els.loadout.onclick();btn('book');btn('tab',5);btn('select',1);btn('pause');btn('resume');step(15);
+assert(!els.loadout.hidden);press('guard');step(10);assert(active.user.guard>0);lift('guard');assert.equal(active.user.guard,0);
+clearLane();press('fight');step(54);assert(active.user.punch.heavy);lift('fight');
+active.finished=true;step(2);assert.equal(JSON.stringify(storage),saved);
+btn('start');assert.equal(active.practice,-1);assert(!active.teams[0].gear.some(Boolean));
+active.take(active.user,'pole');step(3);
+assert(Object.values(storage).some(s=>s.seen.includes('pole')));
+assert(els.loadout.innerHTML.includes('如意神棍'));
+els.pause.onclick();btn('home');els.book.onclick();
+assert(els.panel.innerHTML.includes('如意神棍</span><small>捡到过'));
+assert(!els.panel.innerHTML.includes('信物已解锁'));
+console.log('UI simulation passed: book navigation, trial isolation, gear status, guard, heavy attack and collection');
+btn('home');els.start.onclick();
+assert(!active.teams[0].gear.some(Boolean),'codex history must not grant permanent gear');
+active.take(active.user,'pole');step(10);assert(!els.loadout.hidden);
+active.score=[22,20];active.finished=true;step(2);
+assert(els.hud.hidden&&!els.overlay.hidden&&els.panel.innerHTML.includes('胜利')&&!els.panel.innerHTML.includes('拾取'));
+btn('stats');assert(els.panel.innerHTML.includes('拾取'));btn('result');assert(els.panel.innerHTML.includes('再来一场'));btn('start');assert(!els.hud.hidden&&els.overlay.hidden);
+console.log('Result 22–20, hidden equipment, report and replay passed');
+active.take(active.user,'fist');active.take(active.user,'fire');active.take(active.user,'blink');
+step(4);els.pause.onclick();assert(!els.panel.innerHTML.includes('大力拳套'));btn('bag');assert(els.panel.innerHTML.includes('大力拳套'));assert(!els.panel.innerHTML.includes('等待拾取'));assert(els.panel.innerHTML.includes('瞬影鞋'));btn('gear',3);assert(els.panel.innerHTML.includes('冲破封盖'));btn('resume');assert(!els.hud.hidden);
+console.log('Loadout matches with one empty slot, equipment details, resume passed')
+function finger(id,x,y){return {pointerId:id,clientX:x,clientY:y,preventDefault(){}}}
+function gesture(dx,dy){
+ const a=finger(73,200,640),b=finger(73,200-dy,640+dx);
+ els.fight.onpointerdown(a);els.fight.onpointermove(b);return b
+}
+els.pause.onclick();btn('options');btn('keys');btn('keys');
+let picks=0;els.courtSong.click=()=>picks++;
+btn('music');assert.equal(picks,1);assert(els.panel.innerHTML.includes('选择本地音乐')&&els.panel.innerHTML.includes('比赛音效<span>开启'));
+btn('audio');assert(els.panel.innerHTML.includes('比赛音效<span>关闭'));btn('audio');btn('pause');btn('home');els.start.onclick();
+els.pad.onpointerdown(finger(91,100,90));assert.deepEqual(readAxis().map(x=>x+0),[0,0]);
+els.pad.onpointermove(finger(91,100,132));assert.equal(readAxis()[0],1);
+let hold=gesture(0,40);assert(active.user.guard);els.fight.onpointerup(hold);assert(!active.user.guard);
+assert.equal(readAxis()[0],1);els.pad.onpointercancel(finger(91,100,132));assert.equal(readAxis()[0],0);
+els.fight.onpointerup(gesture(-41,0));step(35);assert.equal(active.user.i,2);
+active.energy=100;active.user.z=3;active.user.x=0;active.hand();
+els.fight.onpointerup(gesture(0,-46));assert(active.action?.ult);
+console.log('Floating joystick, simultaneous guard, swipe pass, swipe special OK')
+els.pause.onclick();let frozen=JSON.stringify(active);assert(els.panel.innerHTML.includes('比赛暂停'));assert(html.includes('<title>功夫篮球</title>')&&!html.includes('少年出江湖')&&!/v3\.6\.\d/i.test(html));btn('inspect');btn('pause');step(3);assert.equal(JSON.stringify(active),frozen);btn('home');
+els.start.onclick();clearLane();assert.equal(els.pass.hidden,false);press('pass');lift('pass');step(32);
+assert.equal(active.user.i,2);assert.equal(active.owner,active.user);active.reset(1);press('pass');lift('pass');assert.equal(active.user.i,2);
+console.log('Pause scoreboard, player inspection, resume, explicit pass and defensive switch OK')
+els.pause.onclick();btn('home');
+saved=JSON.stringify(storage);els.demo.onclick();
+for(const [idx,key] of ['bounce','combo','jumper','fingerRoll','slam'].entries()){
+ els[key].onclick();let seen=new Set();
+ for(let count=0;count<227;count++){
+  step(1);const p=active.user;seen.add(p.finish?.type);seen.add(p.punch?.chain);seen.add(p.side<0?'right':'left');
+  assert.equal(active.demo,idx+1);
+  if(!idx)seen.add(p.handle);
+ }
+ for(const part of [['right','left','snap','split','step'],[1,2,3],['jump'],['layup'],['dunk']][idx])assert.ok(seen.has(part),key+' '+part+' '+Array.from(seen).join(','))
+}
+els.rate.onclick();step(60);els.exitDemo.onclick();
+assert(!els.home.hidden&&els.showcase.hidden);assert.equal(JSON.stringify(storage),saved);
+console.log('Live demonstrations: crossover, jab/hook/kick, jumper, layup, dunk, isolated saves OK')
+els.demo.onclick();els.face.onclick();step(1);assert.equal(active.demo,6);assert.equal(active.user.i,0);
+for(const id of [1,2,3,0]){els.nextPlayer.onclick();step(2);assert.equal(active.user.i,id)}
+els.prevPlayer.onclick();step(2);assert.equal(active.user.i,3);els.focusPlayer.onclick();assert(active.fullBody);
+els.gallery.onpointerdown({...finger(19,112,210),target:els.gallery});
+els.gallery.onpointermove(finger(19,112,489));step(4);assert(active.user.angle>1);
+els.gallery.onpointerup(finger(19,112,489));els.slam.onclick();step(2);assert.equal(active.demo,5);
+els.exitDemo.onclick();assert.equal(JSON.stringify(storage),saved);els.start.onclick();step(1);assert(!active.demo&&active.user.i===0);
+console.log('Four-player gallery, rotation, zoom, motion switch, return to match OK')
+
+// Campaign navigation and saves. Force match results only in this UI harness;
+// season-probe.cjs separately plays complete games with normal physics.
+els.pause.onclick();btn('home');
+localStorage.getItem=k=>storage[k]?JSON.stringify(storage[k]):null;
+function route(key,n){btn('c-'+key,n)}
+function readRoad(){return Road.load(localStorage)}
+const beforeQuick=storage['kungfu.court.v2'].played;
+els.journey.onclick();step(4);assert.equal(active.walkOn,'fitting');assert(!readRoad());
+assert.equal(active.uniform[0].cut,5);assert.equal(els.lobbyName.textContent,'阿龙');assert.equal(active.uniform[0].no,'1');
+for(const cut of [8,9,6,7,0,1,2,3,4,5]){route('hair',1);assert.equal(active.uniform[0].cut,cut)}
+route('sex',1);assert.equal(active.uniform[0].name,'阿琳');
+route('sex',0);assert.equal(active.uniform[0].name,'阿龙');assert.equal(active.uniform[0].cut,5);
+route('sex',1);route('home');assert(els.overlay.hidden&&!els.home.hidden&&!els.home.inert&&!readRoad());
+els.journey.onclick();step(3);assert.equal(active.walkOn,'fitting');
+route('sex',1);route('face',1);route('hair',1);route('height',-1);route('frame',1);
+assert.deepEqual(active.uniform[0],{name:'阿琳',no:'1',color:0xffbe17,...Looks.wear(Looks.preset(9,7,185,2))});
+assert(!readRoad());route('acceptLook');step(3);
+assert.equal(active.walkOn,'creation');assert(els.panel.innerHTML.includes('value="阿琳"'));assert(els.panel.innerHTML.includes('value="1"'));assert(!readRoad());assert(!html.includes("rivals.jpg"));
+els.heroName={value:'梁七'};els.heroNum={value:'19'};
+route('origin',2);step(5);
+assert.equal(active.uniform[0].name,'梁七');assert.equal(active.uniform[0].no,'19');
+assert(!readRoad());route('make');step(5);
+const startSave=readRoad();
+assert.equal(startSave.root,2);assert(els.panel.innerHTML.includes('我叫梁七'));
+route('opening',1);assert(els.panel.innerHTML.includes('摸到了篮筐'));
+route('opening',2);assert(els.panel.innerHTML.includes('两盏灯'));
+route('opening',1);route('yard');step(4);assert(active.yard);
+assert.deepEqual(readRoad(),startSave);
+els.atlas.onclick();route('bio',0);route('map');route('archive',0);
+assert(els.panel.innerHTML.includes('生涯胜场'));assert(!els.panel.innerHTML.includes('修为'));
+route('archive',1);assert(els.panel.innerHTML.includes('每战首胜'));
+route('archive',0);route('bio',1);route('archive');route('yard');step(3);
+assert.deepEqual(readRoad(),startSave);
+assert.deepEqual(readRoad().look,Looks.preset(9,7,185,2));
+els.moreKey.onclick();assert.equal(els.shortcuts.hidden,false);els.restyle.onclick();route('height',1);route('yard');
+assert.equal(readRoad().look.height,185);
+els.restyle.onclick();route('height',1);route('acceptLook');assert.equal(readRoad().look.height,186);
+assert.equal(els.routeList.hidden,true);els.mapKey.onclick();assert.equal(els.routeList.hidden,false);
+for(let i of [0,2,3,4]){
+ els['stop'+i].onclick();step(280);assert(els.panel.innerHTML.includes('class="chapter '));
+ route('yard');step(2)
+}
+const beforeWait=readRoad();
+els.trip.onclick();step(10);assert(active.duel);
+const warm=active,bY=warm.ball.y;step(130);assert.notEqual(warm.ball.y,bY);
+assert.equal(warm.clock,14);assert.deepEqual(readRoad(),beforeWait);
+route('rules',0);assert(els.panel.innerHTML.includes('扣篮得分'));assert.equal(active,warm);
+route('brief',0);assert(!els.panel.innerHTML.includes('扣篮得分'));assert.equal(active,warm);
+route('play',0);step(5);els.pause.onclick();route('yard');
+assert.equal(readRoad().played,0);
+els.trip.onclick();route('play',0);active.score=[0,6];active.finished=true;step(2);
+assert.equal(readRoad().rank,0);assert.equal(readRoad().xp,25);
+assert(!els.panel.innerHTML.includes(Road.stages[0].after));route('yard');
+for(let j=0;j<Road.stages.length;j++){
+ els.trip.onclick();step(3);assert.equal(active.intro,j+1);
+ if(j===16||j===19||j===20||j===22){
+  const stage=Road.stages[j];
+  assert(els.panel.innerHTML.includes((stage.full?'全场 ':'半场 ')+stage.size+'V'+stage.size));
+  route('squad');step(2);assert.equal(active.players.length,stage.size);
+  route('brief',j);step(2);assert.equal(active.intro,j+1)
+ }
+ if(j===Road.stages.length-1){
+  assert(els.panel.innerHTML.includes('5V5'));
+  route('squad');
+  for(const [seat,id] of [[0,5]]){
+   route('seat',seat);route('swap',id)
+  }
+  assert.deepEqual(readRoad().starters,[5,2,3,4]);
+ }
+ route('play',j);step(3);assert.equal(active.stage.index,j);
+ if(j===Road.stages.length-1){
+  assert.equal(active.players.length,10);
+  assert.deepEqual(active.five,[5,2,3,4]);
+  const origin=active.user.z;
+  document.onkeydown({code:'ArrowRight',preventDefault(){}});step(15);
+  document.onkeyup({code:'ArrowRight',preventDefault(){}});
+  assert(active.user.z<origin);
+  press('pass');lift('pass');assert(active.fly?.type==='pass');
+  const q=active.fly.target;step(36);assert.equal(active.user,q);
+  els.pause.onclick();btn('resume');step(1);assert(active.full)
+ }
+ if(j===3){assert.equal(active.partner,0);assert(!active.apprentice)}
+ active.score=[active.goal,0];active.finished=true;step(3);
+ const saved=readRoad();assert.equal(saved.rank,j+1);
+ assert(els.panel.innerHTML.includes(Road.stages[j].after));
+ if(Road.stages[j].join!=null)assert(saved.crew.includes(Road.stages[j].join));
+ Road.settle(saved,active);assert.equal(saved.played,j+2);
+ if(j===0){
+  route('profile');route('raise',1);assert.equal(readRoad().stats[1],1);route('yard');
+  els.stop4.onclick();step(280);route('inspectGift',0);route('wear',0);assert.equal(readRoad().wear,0);
+ }else if(j===1){route('yard');step(2);els.stop3.onclick();step(280);route('recruit',0)}
+ else if([2,7,12].includes(j)){route('master');route('learn')}
+ else route('yard');
+ step(2)
+}
+assert.equal(readRoad().learned.length,3);assert.equal(readRoad().wins,Road.stages.length);
+assert(active.lit);
+const beforeReel=readRoad(),captionNode=elem(),toggle=elem();
+els.panel.querySelector=key=>key==='.holdStory'?toggle:captionNode;
+els.atlas.onclick();route('scene',0);step(3);assert.equal(active.intro,1);
+route('holdStory');step(570);assert.equal(active.intro,1);
+route('holdStory');step(530);assert.equal(active.intro,2);
+for(let n=2;n<Road.stages.length;n++){
+ route('scene',n);step(5);assert.equal(active.intro,n+1);assert(els.panel.innerHTML.includes(Road.stages[n].after))
+}
+step(540);assert.equal(active.intro,26);assert.equal(toggle.textContent,'重播');
+route('lights');step(3);assert(active.lit);assert.deepEqual(readRoad(),beforeReel);
+els.trip.onclick();route('confirm');route('newSeason');
+assert.equal(readRoad().season,2);assert.equal(readRoad().rank,0);assert.equal(readRoad().history.length,1);
+assert.equal(readRoad().stats[1],1);assert.equal(readRoad().wear,0);
+els.exitRoad.onclick();
+const beforeDojo=readRoad();
+els.guide.onclick();route('arts');step(4);
+for(const id of Arts.ids){
+ assert.equal(active.style,id);assert(els.panel.innerHTML.includes(Arts.styles[id].name));
+ route('pace');step(8);assert(active.slow);route('pace');assert(!active.slow);
+ step(28);route('arts',Arts.ids[(Arts.ids.indexOf(id)+1)%Arts.ids.length])
+}
+route('dojoExit');assert.deepEqual(beforeDojo,readRoad());
+els.start.onclick();step(3);
+assert(!active.stage&&!active.yard&&active.time>175);
+assert.equal(storage['kungfu.court.v2'].played,beforeQuick);
+console.log('Courtyard, 26 season screens, promotion, restoration, NG+ and quick match isolation passed')
+
+// Simulate the game in the mini-game host with an already completed season.
+els.pause.onclick();btn('home');
+let nickCount=0,syncCount=0;
+window.tap={
+ getSetting({success}){success({authSetting:{'scope.userInfo':true}})},
+ getUserInfo({success}){nickCount++;success({userInfo:{nickName:'🏀风起长乐里&<>！'}})},
+ getLeaderboardManager(){return {submitScores({scores,callback}){syncCount++;assert(scores.some(v=>v.score===beforeDojo.history[0].stars));callback.onSuccess({})}}}
+};
+els.league.onclick();assert(els.panel.innerHTML.includes('连接 TapTap'));assert.equal(syncCount,0);
+btn('t-terms');btn('t-skip');assert.equal(syncCount,0);
+btn('t-terms');btn('t-on');assert.equal(syncCount,1);assert.equal(nickCount,0);
+btn('t-badges');btn('t-badges',8);assert(els.panel.innerHTML.includes('满星宗师'));btn('t-back');
+els.journey.onclick();els.account.onclick();route('archive');btn('t-rename');
+assert.equal(nickCount,1);assert(els.panel.innerHTML.includes('风起长乐里'));
+btn('t-back');assert.deepEqual(readRoad(),beforeDojo);
+btn('t-rename');btn('t-apply');step(2);assert.deepEqual(readRoad(),{...beforeDojo,name:'风起长乐里'});
+assert(els.account.innerHTML.includes('风起长乐里'));
+els.exitRoad.onclick();els.league.onclick();btn('t-terms');btn('t-off');assert.equal(storage['kungfu.court.v2'].tapConsent,0);
+assert.equal(syncCount,1);console.log('TapTap hub, opt-in/out, archived progress, nickname confirmation and cancellation passed');
