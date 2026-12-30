@@ -378,7 +378,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #account .shirt{height:87%;width:3.25em}
 #account small,#account em{color:var(--gold)}#account em{font-size:.83em;display:block;font-style:normal;line-height:1.72}
 #roadLabel{position:absolute;left:50%;transform:translateX(-50%);font:900 1.64em var(--print);text-shadow:0 1px .4em black;white-space:nowrap}
-.landmark{position:absolute;transform:translate(-50%,-100%);padding:.43em .98em;min-height:2.7em;font:800 1.04em var(--print);letter-spacing:.16em;color:#fff3d3;background:linear-gradient(90deg,transparent,#071813ed 14%,#071813ed 86%,transparent)}
+.landmark{position:absolute;white-space:nowrap;transform:translate(-50%,-100%);padding:.43em .98em;min-height:2.7em;font:800 1.04em var(--print);letter-spacing:.16em;color:#fff3d3;background:linear-gradient(90deg,transparent,#071813ed 14%,#071813ed 86%,transparent)}
 .landmark:after{content:"";position:absolute;bottom:-.46em;width:.67em;height:.67em;transform:rotate(45deg);background:#f4c675;box-shadow:0 0 .44em #60340a;border:1px solid #fff5db}
 #stop1{color:#ffda88}
 #practiceShot{position:absolute;right:var(--pad);bottom:24%;height:5.95em;width:5.95em;border-radius:50%;background:#091914c4;border:.13em solid #efdaadbf;align-content:center;gap:.17em}
@@ -453,6 +453,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #panel .tipoff .serve{width:9.46em}
 #panel .tipoff .aux{font-size:1.22em;text-shadow:0 1px 6px #000;padding:.7em .6em;min-height:3.5em}
 #panel .chapterHead .moreRules{padding:0 0 0 .7em;font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.05em;gap:.85em}
+#panel .chapterHead .moreRules span{font-size:.9em;letter-spacing:.02em;color:#ffda93}
 .scouting{position:absolute;right:var(--pad);top:15%;width:23em;padding:1.28em 1.48em;color:#fff0d5;background:#0c0f0ef5;font-size:1.11em;line-height:1.65;border-top:.14em solid var(--warm);box-shadow:0 .4em 2.4em #0005}
 .scouting strong{font-size:1.16em}
 .scouting small{font-size:.92em;color:#ddd2b3}
@@ -1395,7 +1396,10 @@ const Road=(()=>{
   ['冷锋','擂台拳手','他擅长贴身重击。下滑出拳键，及时格挡反抢。','寸劲','全队重拳破势更强。','fist',0x993945,'06'],
   ['金城','卫冕球王','他会换防并提前分球。用传切拉开防线。','双星','传球更快，配合得分额外回气。','bolt',0xe62423,'01'],
   ['长乐里','初出茅庐','','','','',0xffbe17,'07']
- ].map(([name,title,tip,perk,effect,gift,color,no])=>({name,title,tip,perk,effect,gift,color,no}));
+ ].map(([name,title,tip,perk,effect,gift,color,no],id)=>({
+  name,title,tip,perk,effect,gift,color,no,
+  model:[2,3,2,1,3,1,3,0][id],build:[.98,1.02,.94,1.09,.96,1.03,1.055,1][id]
+ }));
  const chapters=['初入江湖','拜师学艺','街头扬名','码头风云','武馆争霸','黑夜球场','名震全城','天下第一'];
  const places=['长乐里大院','济生堂后院','南街夜市','黄浦码头','振武馆','地下擂台','市立体育馆','天下篮球大会'];
  const rules={
@@ -1532,7 +1536,7 @@ class Warmup extends Arena{
    Object.assign(a,{x:-.83,z:5.62,angle:2.34});
    Object.assign(b,{x:.96,z:4.25,angle:-.73});
   }else{
-   Object.assign(this.owner,{x:0,z:4.3,angle:this.focus?.61:Math.PI-.21});
+   Object.assign(this.owner,{x:-1.69,z:4.3,angle:this.focus?.61:Math.PI-.21});
   }
   this.yaw=this.owner.angle;
   this.hand()
@@ -2161,7 +2165,19 @@ function createView(canvas){
   circle.position.set(x,.044,z);circle.scale.setScalar(.89);
   if(marker)marker.hidden=true
  }
- const actors=[];
+ // Models belong to people, while tactics, possession and jerseys use court slots.
+ const actors=[],pool=[[],[],[],[]],counts=[0,0,0,0];
+ let castGame,castUniform;
+ function callPlayers(m){
+  if(castGame===m&&castUniform===m.uniform)return;
+  castGame=m;castUniform=m.uniform;
+  for(const a of actors)a.root.visible=a.shade.visible=a.gear.bar.visible=false;
+  actors.length=0;counts.fill(0);
+  for(const p of m.players){
+   const idx=m.uniform?.[p.i]?.model??p.i;
+   actors.push(pool[idx][counts[idx]++]??=makeActor(idx))
+  }
+ }
  const burst=group(scene);
  const arcs=[];
  for(let j=0;j<3;j++){
@@ -2630,7 +2646,7 @@ function createView(canvas){
   }
  }
  function makeActor(i){
-  const foe=i%2,second=i>=2;
+  const foe=i%2;
   const skin=[0xc88963,0xb47656,0xd79b73,0x9e6243][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
   const root=group(scene),body=group(root),head=group(body,0,.704,.031),shade=shadow(1.32);
   const jersey=new T.MeshStandardMaterial({color:cloth,map:jerseyTexture(i),roughness:.77});
@@ -2770,7 +2786,7 @@ function createView(canvas){
    const reset=previous!==p||oldPortrait!==!!m.portrait||delta<0||delta>=.15||Math.hypot(lastX-p.x,lastZ-p.z)>1.15;
    oldPortrait=!!m.portrait;
    // A pause or high-refresh frame can render the same physics tick twice.
-   if(!delta&&!reset&&!m.portrait)return;
+   if(!delta&&!reset&&!m.portrait&&!m.walkOn)return;
    const dt=reset?0:Math.max(0,delta),blend=dt?Math.exp(-dt*27):0;
    previous=p;lastFrame=m.elapsed;lastX=p.x;lastZ=p.z;
    let t=m.elapsed,run=Math.min(1,Math.hypot(p.vx,p.vz)/3.5)*(p.shoot?0:1),air=p.lift,balling=m.owner===p,def=!m.yard&&p.team!==m.team;
@@ -2802,9 +2818,9 @@ function createView(canvas){
    const high=shot?smooth01((progress-.12)/.68):p.follow?smooth01(p.follow/.32):0;
    const coil=low?smooth01(m.charge/.2):shot?(1-smooth01((progress-.22)/.34))*(closeShot?smooth01(progress/.19):1):0;
    const co=Math.cos(p.angle),si=Math.sin(p.angle),stride=Math.max(5,Math.hypot(p.vx,p.vz)),dx=(p.vx*co-p.vz*si)/stride,dz=(p.vx*si+p.vz*co)/stride;
-   const scale=m.scale(p);
+   const scale=m.scale(p),build=m.uniform?.[p.i]?.build||1;
    const bx=(m.ball.x-p.x)/scale,bz=(m.ball.z-p.z)/scale;
-   ballLocal.set(bx*co-bz*si,(m.ball.y-air)/scale,bx*si+bz*co);
+   ballLocal.set((bx*co-bz*si)/build,(m.ball.y-air)/scale,bx*si+bz*co);
    if(flyPass)passAim.set(flyPass.dx*co-flyPass.dz*si,0,flyPass.dx*si+flyPass.dz*co);
    // Brake into the last stride. Use world velocity so turning to track the
    // ball without moving does not trigger a fake change of direction.
@@ -2843,7 +2859,7 @@ function createView(canvas){
    const pivotTurn=dt&&Math.abs(Math.sin(yawDelta))>.004&&!punch&&!p.spin&&!down&&!p.shoot;
    root.rotation.order='YXZ';root.rotation.x=-tilt;
    root.rotation.y+=p.spin?p.spin*15:kick&&!balling?-.22*ext:0;
-   root.scale.setScalar(m.scale(p));root.position.y+=down*.117;
+   root.scale.setScalar(scale);root.scale.x*=build;root.position.y+=down*.117;
    let hip=m.portrait?1.005+.005*Math.sin(t*2.53):.964+.009*Math.sin(t*3.5)-run*.038+run*.023*Math.cos(2*ph)-(def?.089:0)-coil*.122-.049*recoil+high*.047-(p.dash?.083:0)-load*.056;
    if(dribbling)hip+=.077*pauseBeat-.058-.053*shift;
    hip-=land*.149+(p.guard?.116:0)+(punch?(.097*chamber+.062*ext):0);
@@ -3173,11 +3189,11 @@ function createView(canvas){
     l.hand.quaternion.setFromUnitVectors(up,b.clone().sub(mid).normalize());
     span(l.wrist,mid.clone().lerp(b,.626),b);span(l.band,mid.clone().lerp(b,.66),mid.clone().lerp(b,.74))
    }
-   const uniform=m.uniform?.[i],label=uniform?uniform.name+uniform.no+uniform.color:'';
+   const slot=p.i,uniform=m.uniform?.[slot],label=uniform?slot+uniform.name+uniform.no+uniform.color:'';
    if(label!==printed){
-    printed=label;const old=jersey.map;jersey.map=jerseyTexture(i,uniform);old.dispose()
+    printed=label;const old=jersey.map;jersey.map=jerseyTexture(slot,uniform);old.dispose()
    }
-   const paint=m.yard&&i!==0?uniform.color:foe?(uniform?.color||0xe32624):p===m.user?(m.uniform?.[0]?.color||0xffbe17):0x5dd9ff;
+   const paint=m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):p===m.user?(m.uniform?.[0]?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
   }
   return {root,shade,pose,gear}
@@ -3229,8 +3245,9 @@ function createView(canvas){
   }else{
    const fitting=m.walkOn==='creation'||m.walkOn==='clothes';
    camera.fov=(fitting?32:36)+Math.max(0,1.77-aspect)*13;
-   camera.position.set(.09*lean,fitting?1.25:1.06,fitting?6.79:7.14);
-   camera.lookAt(0,fitting?1.135:1.053,4.3);
+   const x=m.owner.x;
+   camera.position.set(x+.065*lean,fitting?1.25:1.06,fitting?6.79:7.14);
+   camera.lookAt(x,fitting?1.135:1.053,4.3);
    const focus=fitting?.273:aspect>1.86?.227:aspect>1.55?.208:.18;
    camera.setViewOffset(W,H,W*(.5-focus),0,W,H)
   }
@@ -3238,9 +3255,14 @@ function createView(canvas){
  }
  function render(m,dt){
   location(m);studio(m.demo===6);
+  if(m.walkOn){
+   fill.position.set(1.3,3.4,7.4);fill.intensity=2.46
+  }else if(!gallery){
+   fill.position.set(4,7,6);fill.intensity=1.85
+  }
   circle.visible=ballShade.visible=true;
   if(prev!==m||m.grace>.57&&driveView>.2){prev=m;pulse=0;trigger=false;camX=m.size===2?0:-.84;camZ=1.77;close=driveView=sideView=0;trail.forEach(o=>o.visible=false)}
-  while(actors.length<m.players.length)actors.push(makeActor(actors.length));
+  callPlayers(m);
   actors.forEach((o,i)=>{
    const shown=!!m.players[i]&&(!m.walkOn||m.duel||i===m.focus)&&(m.demo===6?m.user.i===i:!m.demo||!i||m.demo===2);
    o.root.visible=o.shade.visible=shown;
@@ -3828,7 +3850,7 @@ const ribbon=(label,small='')=>'<div class="scriptTitle"><strong>'+label+'</stro
 
 const foot=(left,right)=>'<div class="chapterFoot">'+left+right+'</div>';
 let sceneCard=null;
-const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const still=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
 const arrow=svg('<path d="M3 12h17m-7-7 7 7-7 7"/>');
 const backIcon=svg('<path d="M15 5 8 12l7 7"/>');
@@ -3853,7 +3875,7 @@ function turnPlayer(){
 function warmFrame(t){
  if(state!=='story')return;
  // Cap decorative scenes at 30 fps. No time debt on tab changes.
- if(t-last>=32){
+ if(t-last>=(still?350:32)){
   const dt=cap((t-last)/1000,0,.08);last=t;
   sceneCard.warm(still?0:dt);
   view.render(sceneCard,still?0:dt)
@@ -3902,7 +3924,7 @@ function previewPrint(){
  draftInputs();
  sceneCard.uniform[0]=outfit({...draft,color:0});
  // A key stroke may arrive between two animation ticks.
- if(still){sceneCard.elapsed+=.001;view.render(sceneCard,0)}
+ if(still)view.render(sceneCard,0)
 }
 function enterYard(){
  if(!hero)return goHome();
@@ -3915,7 +3937,7 @@ function enterYard(){
  $('roadTag').hidden=true;
  $('account').innerHTML=shirt(outfit(hero))+'<span>'+hero.name+'　<small>Lv.'+Road.level(hero)+'</small><em>'+Road.badges(hero)+(Road.points(hero)?'　+'+Road.points(hero)+' 可加点':'')+'</em></span>';
  $('roadSave').textContent=caption();
- $('trip').innerHTML=hero.rank===20?'冠军堂　›':'<small>第 '+(hero.rank+1)+' 战　20</small>'+S[hero.rank].title+'　›';
+ $('trip').innerHTML=hero.rank===20?'冠军堂　›':'<small>第 '+(hero.rank+1)+' 战 / 20</small>'+S[hero.rank].title+'　›';
  $('roadLabel').textContent='长 乐 里';
  $('practiceText').textContent=hero.training>=3?'自由练投':'练投　'+hero.training+' / 3';
  $('me').hidden=true;last=performance.now();round=0;
@@ -3993,9 +4015,10 @@ function previewGame(i,details=false){
  const meta=s.size+'V'+s.size+'　'+s.goal+' 分制　'+clock;
  const tip=i===0?'摇杆推向篮筐，靠近后点投篮扣篮。':npc.tip;
  const rule=Road.rules[s.rule];
+ const variant=['plain','open'].includes(s.rule)?'':'<span>'+rule+'</span>';
  const popup=details?'<div class="scouting"><strong>'+meta+'</strong><div>'+rule+'</div><div class="rewardStar">★　'+Road.missions[s.feat][0]+'</div><div>'+tip+'</div><small>'+record+'</small></div>':'';
  const intro='<div class="chapterHead">'+cb('schedule',backIcon+'赛程',s.chapter)+
-  cb(details?'brief':'rules',details?'收起　×':meta+infoIcon,i,'moreRules')+'</div>'+
+  cb(details?'brief':'rules',details?'收起　×':variant+meta+infoIcon,i,'moreRules')+'</div>'+
   '<div class="slate"><small>第 '+stamp(i+1)+' 战　'+Road.places[s.chapter]+'</small>'+
   '<strong>'+s.title+'</strong><div><b>'+npc.name+'</b>'+s.line+'</div></div>'+
   '<div class="tipoff">'+second+cb('play','开球'+arrow,i,'serve')+'</div>';
