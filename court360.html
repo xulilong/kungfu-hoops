@@ -4138,7 +4138,7 @@ function createView(canvas){
    const span=i===0?627:1254;
    shader.uniforms.lead={value:i===0};
    shader.uniforms.landmarks={value:V(cx/span,1-eye/span,(mouth-eye)/span)};
-   shader.uniforms.portraitFill={value:i===0?.43:i>=8?.35:i<4?.19:.075};
+   shader.uniforms.portraitFill={value:i===0?.36:i>=8?.35:i<4?.19:.075};
    shader.uniforms.accent={value:[.96,.98,1,.94,1.02,.99,.96,1,1.034,1.005,1.01,1.025][i]};
    shader.vertexShader='attribute vec4 knuckles; uniform vec2 grip; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);');
    shader.fragmentShader='uniform sampler2D faces; uniform bool lead; uniform vec3 landmarks; uniform float accent; uniform float portraitFill; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
@@ -4172,6 +4172,11 @@ function createView(canvas){
       float cheeks=1.-smoothstep(.18,.48,abs(vFacePoint.y+.81));
       float light=max(eyes*.66,cheeks*mid*.54);
       outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.04,1.,.97),mask*light);
+     }
+     if(lead){
+      float side=(1.-vFacePoint.z)*smoothstep(.22,.32,abs(vFacePoint.x));
+      float earBand=smoothstep(-1.16,-.76,vFacePoint.y)*(1.-smoothstep(.05,.43,vFacePoint.y));
+      outgoingLight=mix(outgoingLight,diffuseColor.rgb*.81,side*earBand*.24);
      }
      float edge=1.-max(0.,dot(normal,normalize(vViewPosition)));
      outgoingLight+=vec3(.105,.055,.024)*edge*edge*max(0.,normal.y+.38);
@@ -4230,11 +4235,19 @@ function createView(canvas){
      const smile=Math.exp(-(((ax-.029)/.013)**2)-(((y-.623)/.013)**2));
      const upperCheek=cheek*Math.exp(-(((ax-.045)/.027)**2));
      const brow=Math.exp(-(((y-.715)/.011)**2)-(((ax-.034)/.028)**2));
-     uv[3*j]=cap(x*(6.86+(130/627/.0336-6.86)*orbit+.27*noseBase),-.46,.46);
-     uv[3*j+1]=cap((v+.0037*mouth-.004*noseBase)/(v>0?.073:.071)/(1+.095*orbit),-1.5,.59);
+     // The outer 16% of the scan contains ears and hair. The mesh already
+     // models both. Stop before that margin, even at grazing viewing angles.
+     const mapped=ax*(6.86+(130/627/.0336-6.86)*orbit+.27*noseBase);
+     uv[3*j]=s*(mapped<.282?mapped:.282+.055*Math.tanh((mapped-.282)/.055));
+     uv[3*j+2]*=smooth01((.068-ax)/.024)*smooth01((z-.081)/.039);
+     uv[3*j+1]=cap((v+.0011*orbit+.0037*mouth-.004*noseBase)/(v>0?.073:.071)/(1+.095*orbit),-1.5,.59);
      q.x*=1+.038*upperCheek+.057*jawBlend-.085*nose;
      q.y+=front*(.0105*jawBlend+.0027*smile+.0018*upperCheek);
-     q.z+=front*(.0014*orbit+.0044*upperCheek-.004*brow-.004*jawBlend-.0025*smile)-.0028*nose;
+     q.z+=front*(.0014*orbit+.0033*upperCheek-.004*brow-.003*jawBlend-.0025*smile)-.001*nose;
+     // Soften the mouth projection in profile and the transition into the ear.
+     q.z-=.0042*front*Math.exp(-(((y-.624)/.019)**2)-((x/.036)**2));
+     const ear=smooth01((ax-.075)/.011)*smooth01((.073-z)/.022)*smooth01((y-.634)/.022);
+     q.x*=1-.058*ear;
     }else if(female||i<4){
      // Both LODs use the same landmark space. The atlas cells differ in
      // pupil distance. Anchor each independently, leaving mouth width natural.
@@ -4297,6 +4310,9 @@ function createView(canvas){
     // Preserve the mandible as the head turns. Blend neck vertices towards
     // the clavicles independently of the forward part of the chin.
     const mandible=smooth01((z-.067)/.039)*smooth01((y-.553)/.023);
+    const side=smooth01((ax-.03)/.024)*smooth01((.102-z)/.034);
+    const edge=.579+.54*ax-.43*(z-.035);
+    shade*=1-.22*side*Math.exp(-(((y-edge)/.016)**2));
     const throat=smooth01((y-.499)/.058)*smooth01((.632-y)/.054)*(1-mandible);
     const taper=throat*smooth01((.111-ax)/.044);
     const tendon=Math.exp(-(((ax-.024-(y-.534)*.34)/.009)**2));
@@ -4343,6 +4359,9 @@ function createView(canvas){
     }
    }
   }
+  // Neck deformation and smoothing move the underside of the jaw a few
+  // millimetres. Recheck the final positions before interpolating coverage.
+  if(i===0)for(let j=0;j<p.count;j++)uv[3*j+2]*=smooth01((p.getZ(j)-.08)/.016);
   geo.setAttribute('knuckles',new T.BufferAttribute(curl,4));geo.setAttribute('facePoint',new T.BufferAttribute(uv,3));geo.computeVertexNormals();
   return geo
  }
@@ -4441,6 +4460,7 @@ function createView(canvas){
    if(j>=10){
     const front=Math.max(0,Math.cos(a));
     p.y-=Math.min(1,(j-9)*.25)*.058*front**2;
+    if(!female)p.y+=.013*smooth01((j-11)/3)*(1-front*front);
     if(j>12)p.z+=.015*front*front
    }
    const chest=smooth01((p.y-.17)/.18);
@@ -4492,6 +4512,19 @@ function createView(canvas){
     if(j<=3)p.y+=front*(.015+peak)*(1-j*.24);
     p.x*=1.02;p.y+=.006*smooth01((p.y-.083)/.052);
    }
+   if(!female&&j<=3){
+    // Taper through the occipital curve into the nape. Terminate within
+    // the neck at the centre and rise around the ears.
+    const side=Math.abs(Math.sin(a)),rear=1-front;
+    p.z+=rear*[.042,.012,.001,0][j];
+    p.x*=1-rear*[.28,.105,.058,0][j];
+    const edge=.002*Math.sin(17*a)+.0018*Math.sin(31*a+.4);
+    p.y+=rear*(.011+.031*side**3+edge)*[1,.45,.1,0][j];
+    if(fringe){
+     const split=Math.exp(-(((Math.sin(a)+.23)/.28)**2));
+     p.y+=front*(.011+.012*split+edge)*[1,.73,.4,.24][j];
+    }
+   }
    const t=smooth01((p.y-.055)/.097);
    if(cropped){p.x*=.96;p.y-=t*.013;p.z*=.989}
    if(j>1&&j<9){
@@ -4502,7 +4535,11 @@ function createView(canvas){
    }
   });
   for(const sign of [-1,1]){
-   strand(head,hair,[[sign*.078,.067,.061],[sign*.085,.028,.055],[sign*.079,-.012,.052]],.013,tied?.07:.29)
+   if(female)strand(head,hair,[[sign*.078,.067,.061],[sign*.085,.028,.055],[sign*.079,-.012,.052]],.013,tied?.07:.29);
+   else for(let j=0;j<4;j++){
+    const n=j*.006;
+    strand(head,hair,[[sign*.074,.069,.057-n],[sign*.084,.035,.06-n],[sign*.08,.013,.056-n],[sign*.076,-.006+.005*jitter(),.046-n]],.007,.035)
+   }
   }
   if(fringe){
    // Broad, curved locks follow the scalp, narrowing and separating at the
@@ -4514,7 +4551,7 @@ function createView(canvas){
      const t=k/steps,arc=Math.sin(t*PI),end=smooth01((t-.47)/.53);
      const a=from+(to-from)*t;
      const sweep=lean*arc+tip*end+.032*Math.sin(2*PI*t+phase);
-     const spread=width*(.75+.25*arc)*(1-.992*end);
+     const spread=width*(.75+.25*arc)*(1-.985*end**2);
      for(let j=0;j<=cols;j++){
       const s=2*j/cols-1,w=centre+s*spread+sweep;
       const groove=Math.sin(7*s+phase+.85*t),h=1-s*s;
@@ -4534,12 +4571,12 @@ function createView(canvas){
    };
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
-    const fall=1.57-.22*part+.23*(jitter()-.5)+.23*u*u-(cut===0?.12:0);
-    const drift=w<-.23?-.13:.16;
-    lock(w,.126+jitter()*.064,-.83,fall,.006+.005*jitter(),drift,.076*(jitter()-.5),14,6);
+    const fall=1.554-.205*part+.194*(jitter()-.5)+.13*u*u-(cut===0?.135:0);
+    const drift=w<-.23?-.14:.21;
+    lock(w,.134+jitter()*.064,-.83,fall,.006+.005*jitter(),drift,drift*.50+.09*(jitter()-.5),14,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
-    if(Math.abs(u)<.91)lock(w+.033,.022+.04*jitter(),.51,fall+.045+.085*jitter(),
-     .01,.65*drift,.13*(jitter()-.5),8,4)
+    if(Math.abs(u)<.91)lock(w+.033,.022+.04*jitter(),.51,fall+.012+.06*jitter(),
+     .01,.72*drift,-.04+.145*(jitter()-.5),8,4)
    }
    for(let j=-9;j<=9;j++){
     const w=j*.131;
