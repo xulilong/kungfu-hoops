@@ -1522,7 +1522,7 @@ const codex=[
  ['giant','巨人药水','全队巨大化，4 米内可直接扣篮，持续 8 秒。'],
  ['magnet','磁铁手套','自动吸附附近的自由球，持续 10 秒。'],
  ['reverse','乾坤颠倒符','敌方移动方向颠倒 2 秒。'],
- ['dart','金钱镖','打落最近敌队球员携带的一件随机装备。'],
+ ['dart','金钱镖','随机打落对方一件本局道具。'],
  ['dummy','替身木桩','12 秒内抵消一次攻击并移开，留下替身。'],
  ['focus','聚气诀','立即恢复 45 点真气和全部体力。'],
  ['wind','疾风诀','10 秒内出招不消耗体力。'],
@@ -4495,7 +4495,7 @@ function createView(canvas){
    }
   });
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  fibreMat=new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.38,side:T.DoubleSide,roughness:.71});
+  fibreMat=new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.38,side:T.DoubleSide,roughness:.87});
   return fibreMat
  }
  function makeActor(i,cut,frame){
@@ -4614,19 +4614,26 @@ function createView(canvas){
      const sweep=lean*arc+tip*end+(waves?.106:.041)*Math.sin((waves?3.4:2)*PI*t+phase);
      const spread=width*(.82+.19*arc)*(1-(spikes?.83:.56)*end**2);
      for(let j=0;j<=cols;j++){
-      const s=2*j/cols-1,w=centre+s*spread+sweep;
+      const s=2*j/cols-1,angle=centre+s*spread+sweep;
+      // Keep the swept locks short of the pole. Crossing it folds the strip
+      // back on itself, exposing a lit underside above the ear.
+      const w=Math.abs(angle)<=1.03?angle:Math.sign(angle)*(1.03+.34*Math.tanh((Math.abs(angle)-1.03)/.34));
       const groove=Math.sin(7*s+phase+.85*t),h=1-s*s;
       const r=lift*(.28+.72*arc)*(.36+.64*h)+.00052*groove;
       const theta=a-.075*s*s*t,cs=Math.cos(w);
       const dir=V(Math.sin(w),cs*Math.cos(theta),cs*Math.sin(theta));
       const frontSpike=spikes&&to>1&&Math.abs(centre)<1.07;
-      const push=frontSpike?end**1.55*Math.max(0,1-1.25*centre*centre):0;
+      const push=frontSpike?smooth01((theta-.56)/.61)*smooth01((1.05-Math.abs(centre))/.68):0;
       const height=waves?.009*Math.cos(t*12+phase)*arc:0;
-      const x=((spikes?.093:.098)+r)*dir.x+.012*Math.sin(phase)*push;
-      const y=.032+((spikes?.112:.12)+r+height)*dir.y+(.06+.022*Math.cos(phase))*push;
-      const z=-.005+(.132+r+height)*dir.z+.025*push;
+      const x=((spikes?.093:.098)+r)*dir.x+.005*Math.sin(phase)*push;
+      const base=.032+((spikes?.112:.12)+r+height)*dir.y;
+      const tipY=.135+.011*Math.cos(phase)-.039*centre*centre+.005*h;
+      const y=base+push*(tipY-base);
+      const z=-.005+(.132+r+height)*dir.z+(.011+.005*Math.sin(phase))*push;
       const n=V(Math.cos(w),-Math.sin(w)*Math.cos(theta),-Math.sin(w)*Math.sin(theta));
-      n.multiplyScalar(.34*s+.049*groove).add(dir).normalize();
+      n.multiplyScalar(.34*s+.049*groove).add(dir);
+      if(push){n.y+=.51*push;n.z-=.53*push}
+      n.normalize();
       const light=tint*(.45+.49*h+.18*groove+.25*arc+.12*t);
       const b=xyz.length/3,e=b+cols+1;
       xyz.push(x,y,z);norm.push(n.x,n.y,n.z);
@@ -4637,7 +4644,7 @@ function createView(canvas){
    };
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
-    const fall=(spikes?1.255:waves?1.70:1.655)-(spikes?0:.154)*part+.19*(jitter()-.5)+.11*u*u-(cut===0?.155:0);
+    const fall=(spikes?1.188:waves?1.70:1.655)-(spikes?0:.154)*part+.19*(jitter()-.5)+.11*u*u-(cut===0?.155:0);
     const drift=spikes?-.06*w:w<-.23?-.16:.21;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
@@ -5973,13 +5980,15 @@ function book(n=page,sel=0){
  let tabs=slots.concat('套装').map((name,j)=>btn('tab',name,n===j?'chosen':'',j)).join('');
  let list=tab.map((it,j)=>{
   const name=sets?it[0]:it.name,mark=sets?it[1].every(owned):owned(it.id);
-  return btn('select','<i style="color:'+(sets?'#ffcc60':hues[it.rank])+'">'+(sets?icon(n):kitGlyph(n,it.id))+'</i><span>'+name+'</span><small>'+(sets?(mark?'都捡过':'可试装'):mark?'捡到过':qualities[it.rank])+'</small>',j===selected?'chosen':'',j)
+  return btn('select','<i style="color:'+(sets?'#ffcc60':hues[it.rank])+'">'+(sets?icon(n):kitGlyph(n,it.id))+'</i><span>'+name+'</span><small>'+(sets?(mark?'都捡过':'可试用'):mark?'捡到过':qualities[it.rank])+'</small>',j===selected?'chosen':'',j)
  }).join('');
  const head=sets?current[0]:current.name,body=sets?current[2]:current.desc;
  const subtitle=sets?current[1].map(id=>items[id].name).join(' ＋ '):qualities[current.rank]+' · '+slots[n]+(owned(current.id)?'　捡到过':'　还没捡到');
  const rule=sets?'同一局中凑齐对应道具，套装自动生效。':n===5?'三连击命中后，跑进卷轴光圈拾取。':n===4?'场上会出现奇物，跑进光圈就能使用。':'宝箱落地后跑进光圈，随机捡到一件道具。';
  const giftId=sets?-1:Road.cast.slice(0,7).findIndex(p=>p.gift===current.id);
- const source=giftId<0?'':'生涯战胜'+Road.cast[giftId].name+'可解锁同款信物，在裁缝铺选带。';
+ const source=giftId<0?'':hero&&Road.gift(hero,giftId)
+  ?(hero.wear===giftId?'生涯信物已选，开场携带。':'信物已解锁，可在裁缝铺选带。')
+  :'生涯战胜'+Road.cast[giftId].name+'可解锁同款信物，在裁缝铺选带。';
  const how=sets?(selected===2?'先后拾取两件护具即可熔合。':'同队共享效果，换掉其中一件会失效。'):n>=4?(n===5?'捡到立即生效。每队每 8 秒最多掉一本。':'捡到立即使用，无法留到下一局。'):'全队共享。'+(n===1&&['iron','thorn'].includes(current.id)?'铁布衫与反震甲可熔合。':'同类道具会替换。')+source;
  const back=state==='pause'?'pause':'home';
  show('<div class="book"><header>道具图鉴 <small>捡到过 '+prefs.seen.length+' / '+codex.length+'</small></header><div class="lootRule">'+icon(5)+rule+'</div><nav>'+tabs+'</nav><div class="page"><div class="index">'+list+'</div><div class="desc"><div style="color:'+(sets?'#ffcc60':hues[current.rank])+'">'+(sets?icon(n):kitGlyph(n,current.id))+'<strong>'+head+'</strong></div><small>'+subtitle+'</small><p>'+body+'</p><div class="howTo">'+how+'</div>'+(sets&&back==='home'?btn('trial','试用这套搭配','gold',selected):'')+'</div></div><footer>'+btn(back,'返回')+'<span>'+(sets?'试用不计战绩，也不点亮图鉴':'只记录捡过的道具，效果当局有效')+'</span>'+(sets?btn('tab','看道具','',0):btn('tab','套装搭配','gold',6))+'</footer></div>')
@@ -6959,10 +6968,10 @@ function clothes(index=hero.wear){
  const tab=colors.map((n,i)=>cb('color','<i class="dye" style="background:'+['#ffbe17','#f4ead2','#62e0b9','#f58a40'][i]+'"></i>'+n,i,(i===hero.color?'picked ':'')+(hero.rank<gates[i]&&!hero.history.length?'closed':''))).join('');
  const list=C.slice(0,7).map((p,i)=>cb('inspectGift',kitGlyph(items[p.gift].slot,p.gift),i,(index===i?'picked ':'')+(!Road.gift(hero,i)?'await':''))).join('');
  const owned=Road.gift(hero,index),it=items[C[index]?.gift];
- const desc=it?it.name+'　'+(owned?it.desc:'击败'+C[index].name+'后获得。'):'战胜对手解锁信物，之后每场生涯赛可选一件。';
+ const desc=it?it.name+'　'+(owned?it.desc:'击败'+C[index].name+'后永久解锁。'):'战胜对手永久解锁信物，可在这里随时换选。';
  sheet('clothes',7,'裁缝铺　#'+Road.jerseyNo(hero.num),ribbon('出战行装',cb('looks','改造型　›',0,'restyle')),
   '<div class="tabs">'+tab+'</div><p class="scout">通关第 4、9、16 战解锁新配色</p>'+
-  '<div class="allies gifts">'+list+'</div><p class="clue">'+desc+'</p><p>长期解锁，每场带一件　'+(items[C[hero.wear]?.gift]?.name||'无')+'　·　徒手赛除外</p>',
+  '<div class="allies gifts">'+list+'</div><p class="clue">'+desc+'</p><p>生涯开场带一件　'+(items[C[hero.wear]?.gift]?.name||'无')+'　·　徒手赛除外</p>',
   foot(cb('wear','卸下信物',-1),owned?cb('wear','装备信物',index,'gold'):cb('yard','回大院',0,'gold')));
  detail=index
 }
