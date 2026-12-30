@@ -47,14 +47,25 @@ players.at(-1).onerror();assert.equal(errors,1);assert.equal(active.size,0);
 assert.equal(revoked.at(-1),'blob:bad');
 console.log('Local music loop, scene volume, shot ducking, pause, cleanup & error handling passed');
 
-const builtIn=createCourtTrack(c,()=>mode,null,()=>errors++);
-assert.equal(players.at(-1).src,'lamps.mp3');assert.equal(players.at(-1).preload,'none');
+const code=fs.readFileSync('dist/music.js','utf8');
+assert(!code.includes('lamps.mp3')&&!fs.existsSync('dist/lamps.mp3'));
+const hasMusic=fs.existsSync('dist/fastbreak.mp3');
+assert.equal(hasMusic,code.includes("const courtMusicFile='fastbreak.mp3';"));
+if(hasMusic)assert(fs.statSync('dist/fastbreak.mp3').size<500000);
+const factory=source=>vm.runInNewContext(source+';createCourtTrack',{...env});
+const empty=factory(code.replace("const courtMusicFile='fastbreak.mp3';",'const courtMusicFile=null;'));
+const count=players.length;
+assert.throws(()=>empty(c,()=>mode,null),/No built-in court music/);
+assert.equal(players.length,count);
+const withFile=factory(code.replace('const courtMusicFile=null;', "const courtMusicFile='fastbreak.mp3';"));
+const builtIn=withFile(c,()=>mode,null,()=>errors++);
+assert.equal(players.at(-1).src,'fastbreak.mp3');assert.equal(players.at(-1).preload,'none');
 assert.equal(players.at(-1).plays,0);builtIn.play();assert.equal(players.at(-1).plays,1);
 const revokedBefore=revoked.length;builtIn.dispose();assert.equal(revokedBefore,revoked.length);
-assert(fs.statSync('dist/lamps.mp3').size<500000);
+console.log('No retired music, no empty audio source, optional bundled file passed');
 
 (async()=>{
- const audio=createCourtTrack(c,()=>mode,null,()=>errors++),player=players.at(-1);
+ const audio=withFile(c,()=>mode,null,()=>errors++),player=players.at(-1);
  for(const name of ['AbortError','NotAllowedError']){
   player.play=()=>Promise.reject({name});audio.play();await Promise.resolve();
   assert.equal(active.size,0);assert.equal(errors,1)

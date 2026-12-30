@@ -146,9 +146,18 @@ function gesture(dx,dy){
 }
 els.pause.onclick();btn('options');btn('keys');btn('keys');
 let picks=0;els.courtSong.click=()=>picks++;
-btn('music');assert.equal(picks,0);assert(els.panel.innerHTML.includes('背景音乐<span>关闭')&&els.panel.innerHTML.includes('比赛音效<span>开启'));
-btn('music');btn('song');assert.equal(picks,1);
-assert.equal((html.match(/data:audio\/mpeg;base64,/g)||[]).length,1);
+const hasTrack=fs.existsSync('dist/fastbreak.mp3');
+assert.equal((html.match(/data:audio\/mpeg;base64,/g)||[]).length,Number(hasTrack));
+assert.equal(picks,0);assert(els.panel.innerHTML.includes('比赛音效<span>开启'));
+btn('music');
+if(hasTrack){
+ assert.equal(picks,0);assert(els.panel.innerHTML.includes('背景音乐<span>关闭'));
+ btn('music');btn('song');assert.equal(picks,1)
+}else{
+ assert.equal(picks,1);assert.equal(els.music.title,'选择本地音乐');
+ assert.equal(els.music['aria-pressed'],'false');assert(!els.panel.innerHTML.includes('换一首'));
+ els.courtSong.onchange({target:{files:[]}});assert.equal(els.music.title,'选择本地音乐')
+}
 btn('audio');assert(els.panel.innerHTML.includes('比赛音效<span>关闭'));btn('audio');btn('pause');btn('home');els.start.onclick();
 els.pad.onpointerdown(finger(91,100,90));assert.deepEqual(readAxis().map(x=>x+0),[0,0]);
 els.pad.onpointermove(finger(91,100,132));assert.equal(readAxis()[0],1);
