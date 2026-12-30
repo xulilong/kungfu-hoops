@@ -151,8 +151,8 @@ console.log('Five-player lineup, championship photo, trophy and ten-player court
 function threads(){
  const tops=[];
  scene.traverseVisible(o=>{
-  if(o.material?.isMeshStandardMaterial&&o.material.map?.image?.width===1024&&o.material.map.image.height===512)
-   tops.push([o.uuid,o.material.map.uuid,o.material.color.getHex()])
+  if(o.material?.isMeshStandardMaterial&&(o.material.map?.image?.width===1024&&o.material.map.image.height===512||o.material.map?.image?.width===512&&o.material.map.image.height===256&&o.material.onBeforeCompile.toString().includes('textile')))
+   tops.push([o.uuid,o.material.map.uuid,o.material.color.getHex(),o.material.map.image.width])
  });
  return tops
 }
@@ -160,6 +160,8 @@ for(const g of [new Arena(2,0,false),new SeasonGame(starter,3),new SeasonGame(st
  view.render(g,0);
  const before=threads();
  assert.equal(before.length,g.size*2);
+ assert.equal(before.filter(x=>x[3]===1024).length,1);
+ assert.equal(before.filter(x=>x[3]===512).length,g.size*2-1);
  for(let k=0;k<2;k++){
   g.throwTo(g.user);const q=g.fly.target;g.flight(1);g.elapsed+=1;view.render(g,.016);
   assert.equal(g.user,q);assert.deepEqual(threads(),before)
