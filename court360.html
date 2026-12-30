@@ -1198,7 +1198,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 }
 .bonusXP svg{width:1.4em;height:1.4em;flex:none}
 .bonusXP:disabled{opacity:.72;cursor:default}
-#panel .seasonEnd .settledScore:has(.bonusXP) .bigscores{font-size:3.2em}
+#panel .seasonEnd .settledScore:has(.bonusXP:not([hidden])) .bigscores{font-size:3.2em}
 
 #restoreCourt{display:flex;z-index:800;flex-direction:column;place-content:center;align-items:center;gap:1.3em;color:var(--paper);background:#051715ef;font-size:1.3em}
 #reloadCourt{color:#251908;clip-path:var(--cut);background:var(--gild);padding:.8em 2em}
@@ -1212,8 +1212,16 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 @media (orientation:landscape) and (max-aspect-ratio: 5/3),(orientation:portrait) and (min-aspect-ratio: 3/5){
  #firstPlay{font-size:.98em;bottom:29%}
 }
+
+#meter.inZone{border-color:#ddfff1;box-shadow:0 0 .64em #40ed9d,0 .13em .28em #081419}
+#meter.inZone b{background:#fff;box-shadow:0 0 .32em #073828}
+#meter.inZone~#firstPlay{color:#86ffc2}
+#actions[data-hint=shot] #shot,#actions[data-hint=move] #move,
+#actions[data-hint=pass] #pass,#actions[data-hint=fight] #fight{
+ filter:drop-shadow(0 0 .28em #ffe49a);outline:.12em solid #ffe9a4;outline-offset:.17em
+}
 </style>
-<main id="game" data-build="3.7.0-r3" inert>
+<main id="game" data-build="3.7.0-r4" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -4743,7 +4751,7 @@ function createView(canvas,art=createCourtArt()){
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
      vec3 albedo=texture2D(faces,st,-.42).rgb*paintTint;
      // Lift only the existing catchlight, keeping a single iris at all angles.
-     albedo+=iris*vec3(.23,.25,.28)*smoothstep(.36,.72,albedo.g);
+     albedo+=iris*vec3(.15,.17,.19)*smoothstep(.36,.72,albedo.g);
      // Lids sweep down over the fixed cornea. The brow, skin, iris and
      // catchlight keep their original UVs throughout the blink.
      if(lid>.0 && spacing>.0 && abs(fp.y)<.155){
@@ -4773,7 +4781,9 @@ function createView(canvas,art=createCourtArt()){
      // Blend the cheeks into both the skin and the colour of the lip.
      // Keep dark lip detail, but suppress the baked highlight on the chin.
      float highlight=lip*smoothstep(.015,.153,albedo.g-diffuseColor.g);
-     vec3 tint=mix(diffuseColor.rgb,albedo,(.17+.83*feature)*(1.-.64*highlight));
+     // Suppress baked light along the lip edge without lifting lip shadows.
+     vec3 base=mix(albedo,min(albedo,diffuseColor.rgb*vec3(1.08,1.035,1.05)),highlight*.82);
+     vec3 tint=mix(diffuseColor.rgb,base,(.17+.83*feature)*(1.-.68*highlight));
      vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
      tint*=mix(vec3(1.),vec3(1.015,.95,.943),1.-smoothstep(.0,1.,dot(cheek,cheek)));
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
@@ -4787,9 +4797,11 @@ function createView(canvas,art=createCourtArt()){
       vec2 uv=vec2(abs(vFacePoint.x),vFacePoint.y);
       vec2 eye=(uv-vec2(spacing>0.?spacing:.083,.015))/vec2(.094,.263);
       vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
-      float marks=1.-smoothstep(.28,1.,min(dot(eye,eye),dot(lip,lip)));
+      float gazeMask=1.-smoothstep(.28,1.,dot(eye,eye));
+      float mouthMask=1.-smoothstep(.04,.66,dot(lip,lip));
+      float marks=max(gazeMask,.44*mouthMask);
       float wrap=.89+.105*nv+.07*normal.y;
-      vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.013,marks);
+      vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
       outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
      }
      float edge=1.-nv;
@@ -5021,14 +5033,36 @@ function createView(canvas,art=createCourtArt()){
   return geo
  }
  let baseBody,detailedBody;
+ // Only the immutable bind-space buffers are shared. Hair, cloth, skeleton,
+ // pose, expression and material uniforms belong to each player.
+ const shapes=new Map(),idleShapes=new Set();
+ function shape(index,frame,sharp){
+  const k=(index*4+frame)*2+Number(sharp);
+  let entry=shapes.get(k);
+  if(!entry){
+   const base=sharp?(detailedBody??=anatomy(athleteData)):(baseBody??=anatomy(athleteData.lod));
+   const geo=sculpt(base.clone(),index,frame);
+   entry={geo,users:0,key:k};shapes.set(k,entry)
+  }
+  idleShapes.delete(entry);
+  entry.users++;return entry
+ }
+ function releaseShape(entry){
+  if(!entry||--entry.users)return;
+  idleShapes.add(entry);
+  if(idleShapes.size>(mobile?2:4)){
+   const first=idleShapes.values().next().value;
+   idleShapes.delete(first);shapes.delete(first.key);first.geo.dispose()
+  }
+ }
  function bindHuman(root,body,head,arms,legs,skin,index,frame){
   // Build only the LOD that actually goes to the screen. In particular
   // the lobby never needs to sculpt both a game and portrait mesh.
-  let matchGeo,portraitGeo;
+  let matchShape,portraitShape;
   const rest=athleteData.b.map(p=>V(...p)),bones=[body,head,...rest.slice(2).map(()=>group(root))];
   const human=new T.SkinnedMesh(undefined,skinSurface(skin,index));
   human.bind(new T.Skeleton(bones,rest.map(p=>new T.Matrix4().makeTranslation(-p.x,-p.y,-p.z))),new T.Matrix4());
-  human.userData.release=()=>{matchGeo?.dispose();portraitGeo?.dispose()};
+  human.userData.release=()=>{releaseShape(matchShape);releaseShape(portraitShape);matchShape=portraitShape=null};
   human.castShadow=human.receiveShadow=true;human.frustumCulled=false;root.add(human);
   const palm=V(),cross=V(),rotation=new T.Matrix4();
   // The thumb stays on the medial side when the palm turns from dribble to gather.
@@ -5049,15 +5083,18 @@ function createView(canvas,art=createCourtArt()){
   const update=(p,m,guardPose,dt)=>{
    // Keep the two home players at matching detail in pairs. Close-range detail in
    // the final depends on distance from the lens, never on who holds the controls.
-   const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitGeo?9.5:8.7);
+   const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitShape?.geo?9.5:8.7);
    const sharp=m.origin||m.walkOn==='fitting'||m.walkOn==='lobby'||(m.photo?(!mobile&&!quality||p.i===0):(!m.full&&!p.team&&!quality||closeLens||m.portrait||m.demo||m.walkOn&&!quality));
-   if(sharp)human.geometry=portraitGeo??=sculpt((detailedBody??=anatomy(athleteData)).clone(),index,frame);
-   else human.geometry=matchGeo??=sculpt((baseBody??=anatomy(athleteData.lod)).clone(),index,frame);
-   const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%7.9;
+   if(sharp)human.geometry=(portraitShape??=shape(index,frame,true)).geo;
+   else human.geometry=(matchShape??=shape(index,frame,false)).geo;
+   const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%(12.3+.16*(index%5));
    const blink=t=>smooth01(t/.069)*smooth01((.166-t)/.084);
-   human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11):0;
+   human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11)+blink(phase-10.62):0;
    human.material.userData.salute.value=p.cue?.salute?1:0;
-   human.material.userData.expression.set(p.cue?.glance||0,
+   const idleEyes=sharp&&inkFaces[index]&&(m.walkOn==='lobby'||m.walkOn==='fitting');
+   const glance=idleEyes?.0046*(smooth01((phase-2.81)/.14)-smooth01((phase-3.74)/.15))
+    -.0033*(smooth01((phase-7.65)/.1)-smooth01((phase-8.22)/.16)):0;
+   human.material.userData.expression.set(p.cue?.glance??glance,
     m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
     const i=2+j*6,l=legs[j],a=arms[j],hand=bones[i+2],w=a.hand.position;
@@ -5394,7 +5431,9 @@ function createView(canvas,art=createCourtArt()){
       q.x+=r*sign*t;q.y+=r*(1-t);q.z+=r*(1-u);
       xyz.push(q.x,q.y,q.z);
       const sheen=Math.exp(-(((t-.34+.11*u)/.091)**2));
-      const light=.94+.12*g+.088*Math.sin(141*u)+.61*sheen;
+      // Break up the smooth highlight into bands which follow the curved part.
+      const fibre=.13*Math.sin(103*u+1.7*Math.cos(5*t))+.09*Math.cos(63*u-4*t);
+      const light=(.96+.15*g+fibre+sheen*(.54+fibre))*(.79+.21*smooth01(u/.14));
       color.push(baseTint.r*light,baseTint.g*light,baseTint.b*light);
       const a=j*(cols+1)+k,b=a+cols+1;
       if(j<rows&&k<cols)idx.push(...(sign>0?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,b,b+1,a+1]))
@@ -6111,7 +6150,7 @@ function createView(canvas,art=createCourtArt()){
    const paint=m.photo||m.teamShot?0xffbe17:m.fixture?.team?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):slot===0?(uniform?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);jersey.emissive.setHex(m.full?(p.team?0x610408:0x664000):0);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
   }
-  // The slot owns the jersey map and its two LODs. Shared textures live for the view.
+  // The slot owns its shirt and borrows its body buffers. Shared textures live for the view.
   function dispose(){
    for(const obj of [root,shade,gear.bar]){
     obj.removeFromParent();
@@ -6370,7 +6409,7 @@ function createView(canvas,art=createCourtArt()){
   renderer.render(scene,camera)
  }
  resize();
- return {render,resize,portrait,get wide(){return zoom},toggle(){zoom=1-zoom},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
+ return {render,resize,portrait,get wide(){return zoom},toggle(){zoom=1-zoom},recover(){if(quality>0){quality--;resize()}},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
 }
 
 </script><script>'use strict';
@@ -6410,6 +6449,8 @@ const League=(()=>{
   const sent=new Map(),unlocked=new Set(),pending=new Map();
   const api=()=>!preview&&host(), available=()=>!!api()&&(!!api().getLeaderboardManager||!!api().getUserInfo||!!api().createAchievementManager);
   const allowed=()=>enabled&&available();
+  const hasBoards=()=>typeof api()?.getLeaderboardManager==='function';
+  const hasBadges=()=>typeof api()?.createAchievementManager==='function';
   const boardManager=()=>rank??=api().getLeaderboardManager();
   function medalManager(){
    if(!medal){
@@ -6425,11 +6466,11 @@ const League=(()=>{
   function sync(data){
    latest=data;if(!allowed())return;
    const now=Date.now();
-   if(api().createAchievementManager)for(const id of data.won){
+   if(hasBadges())for(const id of data.won){
     if(unlocked.has(id)||now-pending.get(id)<30000)continue;
     try{pending.set(id,now);medalManager().unlockAchievement({achievementId:id})}catch{pending.delete(id)}
    }
-   if(!api().getLeaderboardManager||inProgress&&now-inProgress<30000)return;
+   if(!hasBoards()||inProgress&&now-inProgress<30000)return;
    const scores=boards.map(([leaderboardId],i)=>({leaderboardId,score:data.values[i]}))
     .filter(o=>o.score>(sent.get(o.leaderboardId)||0));
    if(!scores.length)return;
@@ -6510,7 +6551,7 @@ const League=(()=>{
    if(!available())return fail();
    try{if(api().requirePrivacyAuthorize)api().requirePrivacyAuthorize({success:start,fail});else start()}catch{fail()}
   }
-  return {enable,use,allowed,available,open,show,nick,unmount,sync}
+  return {enable,use,allowed,available,hasBoards,hasBadges,open,show,nick,unmount,sync}
  }
  return {boards,badges,tally,connect}
 })();
@@ -6744,14 +6785,16 @@ function createCourtTrack(c,readMode,file,onError){
  const source=c.createMediaElementSource(player);
  source.connect(bus);
  const levels={quiet:.075,lobby:.16,play:.25,rush:.27,final:.28};
- let timer=null,mode='',removed=false;
+ let timer=null,mode='',removed=false,playId=0;
  function update(){
   const next=readMode();
   if(next===mode)return;
   mode=next;
+  bus.gain.cancelScheduledValues(c.currentTime);
   bus.gain.setTargetAtTime(levels[mode],c.currentTime,.095)
  }
  function stop(){
+  playId++;bus.gain.cancelScheduledValues(c.currentTime);
   clearInterval(timer);timer=null;mode='';
   player.pause()
  }
@@ -6772,7 +6815,14 @@ function createCourtTrack(c,readMode,file,onError){
   play(){
    if(timer!==null||removed)return;
    update();timer=setInterval(update,110);
-   player.play()?.catch(e=>{if(e.name!=='AbortError'&&!removed)fail()})
+   const id=++playId;
+   const interrupted=e=>{
+    if(removed||id!==playId)return;
+    // A foregrounded WebView may require a fresh tap to resume audio.
+    if(e?.name==='AbortError'||e?.name==='NotAllowedError')stop();
+    else fail()
+   };
+   try{player.play()?.catch(interrupted)}catch(e){interrupted(e)}
   },stop,dispose,
   duck(){
    if(timer===null)return;
@@ -6789,6 +6839,8 @@ function createCourtTrack(c,readMode,file,onError){
 // are complete snapshots. Only replace the other slot after a verified read.
 function createCourtSaves(tap,web,prefix='',preview=false){
  const career='kungfu.changle.career.3',prefs='kungfu.court.v2';
+ let webSafe=false;
+ const mirror='kungfu.hoops.save.mirror';
  const key=i=>'kungfu.hoops.save.'+i;
  const cache=new Map(),targets=[];
  let rev=0,ready=false,problem=false,unread=false,last='',pending=null,writing=false,notify=()=>{};
@@ -6875,8 +6927,8 @@ function createCourtSaves(tap,web,prefix='',preview=false){
  function status(){
   if(problem||unread)return 'error';
   if(!targets.length)return tap&&!prefix?'web':'ok';
-  if(targets.some(t=>t.ok===rev&&rev))return 'ok';
-  return writing||pending?'pending':'web'
+  if(!rev||targets.some(t=>t.ok===rev))return 'ok';
+  return writing||pending?'pending':webSafe?'web':'error'
  }
  async function drain(){
   writing=true;
@@ -6908,6 +6960,9 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   if(data===last&&!force)return;
   last=data;
   const o={v:1,rev:++rev,hero,prefs:settings},s=JSON.stringify(o);
+  // Keep the revision with both records. The web fallback can be newer
+  // even when the player has not played another match (outfit, consent).
+  webSafe=webWrite(mirror,s);
   for(const t of targets)if(!t.blocked&&t.sync)syncWrite(t,o,s);
   if(targets.some(t=>!t.sync&&!t.blocked)){pending={o,s};if(!writing)drain()}
  }
@@ -6915,8 +6970,17 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   const local=Road.load({getItem:webRead});
   const raw=decode(webRead(prefs))||decode(webRead('kungfu.court.v1'));
   const states=targets.map(t=>t.snapshot).filter(Boolean);
+  const replica=nativeValue(webRead(mirror));
+  if(replica){states.push(replica);rev=Math.max(rev,replica.rev)}
   const chosen=[{hero:local,rev:0},...states].sort((a,b)=>compare(b,a))[0];
-  const options=states.filter(o=>o.prefs).sort((a,b)=>b.rev-a.rev)[0]?.prefs;
+  const settingsSource=states.filter(o=>o.prefs).sort((a,b)=>b.rev-a.rev)[0];
+  // Never revive an opt-in from a previous, unrelated web profile.
+  let options=chosen.rev&&!chosen.prefs&&chosen.rev>settingsSource?.rev?null:settingsSource?.prefs;
+  // A revocation in either same-revision copy wins. The standalone settings
+  // key still records revocations if there was no room for a complete mirror.
+  if(options?.tapConsent===1&&(raw?.tapConsent===0&&replica?.prefs?.tapConsent!==0||
+     states.some(o=>o.rev===settingsSource.rev&&o.prefs?.tapConsent===0)))options={...options,tapConsent:0};
+  if(!options&&object(raw)&&raw.tapConsent===1&&chosen.rev)raw.tapConsent=0;
   if(chosen.hero){
    const text=JSON.stringify(chosen.hero);
    cache.set(career,text);
@@ -6927,13 +6991,15 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   }
   if(options||object(raw)){
    const settings=JSON.stringify(options||raw);cache.set(prefs,settings);
-   if(options&&settings!==webRead(prefs))webWrite(prefs,settings)
+   if(settings!==webRead(prefs))webWrite(prefs,settings)
   }
   // A failed read is not a new player. Never overwrite an unreadable slot.
   for(const t of targets)if(t.corrupt&&!t.snapshot)t.blocked=true;
   if(!chosen.hero&&(targets.every(t=>t.blocked)||targets.some(t=>t.corrupt)))unread=true;
   ready=true;
-  if(states.length&&targets.every(t=>!t.corrupt&&!t.blocked&&t.snapshot?.rev===chosen.rev)&&chosen.rev){
+  const restored=JSON.stringify({v:1,rev,hero:chosen.hero,prefs:options||null});
+  if(rev&&targets.every(t=>!t.corrupt&&!t.blocked&&JSON.stringify(t.snapshot)===restored)){
+   webSafe=webRead(mirror)===restored||webWrite(mirror,restored);
    for(const t of targets)t.ok=t.snapshot.rev;
    last=JSON.stringify([chosen.hero,options||null])
   }else commit()
@@ -6977,14 +7043,19 @@ function createCourtSaves(tap,web,prefix='',preview=false){
   const written=webWrite(k,v);
   problem=false;
   cache.set(k,v);
-  if(targets.length)commit(!written&&status()==='web');
-  if(!written&&status()!=='pending'&&!(targets.length&&status()==='ok')){
+  if(targets.length)commit(!written&&['web','error'].includes(status()));
+  if(!written&&status()!=='pending'&&!(targets.length&&(status()==='ok'||webSafe&&!unread))){
    problem=true;throw Error('save unverified')
   }
   problem=false
  }
  return {open,unread:()=>unread,getItem:k=>preview?null:value(k),setItem,status,
-  onStatus(fn){notify=fn},retry(){if(!preview&&ready&&!writing&&!unread&&status()!=='ok')commit(true)}}
+  onStatus(fn){notify=fn},retry(){
+   if(!preview&&ready&&targets.length&&!writing&&!unread&&status()!=='ok'){
+    const before=rev;commit(true);
+    if(rev!==before&&!writing)notify(status())
+   }
+  }}
 }
 
 </script><script>'use strict';
@@ -7414,38 +7485,61 @@ function goHome(){
 function pause(page){
  if(!['play','pause'].includes(state))return;
  if(state==='play')selectedGear=-1;
- state='pause';clear();cancelAnimationFrame(film);
+ state='pause';hideCoach();clear();cancelAnimationFrame(film);
  if(!courtLost)view.render(match,0);
  locker(page==='bag'?page:'main')
 }
 function resume(){
  if(courtLost)return;
  if(drill){drill.release(true);drill=null}
+ slow=sampleN=sampleSum=steady=0;
  if(state==='pause')view.render(match,0);state='play';overlay.hidden=true;hud.hidden=false;last=performance.now();cancelAnimationFrame(film);film=requestAnimationFrame(frame)
 }
 // First possession only. Hints follow the live button labels. They never
 // pause a clock, inject a move, change the opponent or block a touch.
-let firstRun=false,usingKeys=keysMode;
+let firstRun=false,usingKeys=keysMode,highlighted='';
+function highlight(action){
+ if(highlighted!==action){
+  highlighted=action;
+  $('actions').setAttribute?.('data-hint',action)
+ }
+}
+function hideCoach(){$('firstPlay').hidden=true;highlight('')}
+function showMeter(power,charging){
+ const bar=$('meter');
+ bar.hidden=!charging;
+ if(charging)bar.lastElementChild.style.left=100*power+'%';
+ bar.classList.toggle('inZone',charging&&power>=.58&&power<=.82)
+}
 function firstPlay(m,p,moving){
  const ui=$('firstPlay');
- if(!firstRun||m.elapsed>23||m.dead||m.finished||m.action||m.fly||p.down||p.stun||m.elapsed<notice){
-  ui.hidden=true;return
+ if(!firstRun||m.elapsed>23||m.dead||m.finished||m.action||m.fly||p.down||p.stun||p.dash||p.jump||p.shoot||m.elapsed<notice){
+  hideCoach();return
  }
  const key=keyLabels(),press=(action,name)=>usingKeys?'按 '+key[action]:'点「'+name+'」';
- let line='';
- if(m.charge!==null)line='白线进绿区就松手';
+ let line='',hint='';
+ if(m.charge!==null){
+  line=m.power>.82?'等白线回到绿区':m.power>=.58?(usingKeys?'松开 '+key.shot+'！':'现在松手！'):'白线进绿区就松手';
+  hint='shot'
+ }
  else if(m.owner===p){
   const type=m.finishType(p);
-  if(type!=='jump')line=press('shot',type==='dunk'?'扣篮':'上篮')+'，直接攻筐';
+  if(type!=='jump')hint='shot',line=press('shot',type==='dunk'?'扣篮':'上篮')+'，直接攻筐';
   else if(m.elapsed<3.8&&!moving&&!p.cd&&!m.stats.shots)
-   line=usingKeys?'方向键移动　'+key.move+' 突破　'+key.shot+' 投篮':'左手拖动　右手点「突破」';
+   hint='move',line=usingKeys?'方向键移动　'+key.move+' 突破　'+key.shot+' 投篮':'左手拖动　右手点「突破」';
   else if(dist(m.enemy(p),p)<1.58&&!p.punch&&!p.fightCD)
-   line=press('fight','出招')+'打出空当';
-  else if(!m.stats.shots&&!p.dash)line=(usingKeys?'按住 '+key.shot:'按住「投篮」')+'，进绿区松手';
-  else if(m.size>1&&m.stats.shots===1&&!p.dash)line=press('pass','传球')+'，换队友进攻'
+   hint='fight',line=press('fight','出招')+'打出空当';
+  else if(!m.stats.shots&&!p.dash)hint='shot',line=(usingKeys?'按住 '+key.shot:'按住「投篮」')+'，进绿区松手';
+  else if(m.size>1&&m.stats.shots===1&&!p.dash)hint='pass',line=press('pass','传球')+'，换队友进攻'
  }else if(m.team&&m.owner&&m.elapsed<17&&!p.cd&&!m.stats.steals){
-  line=dist(p,m.owner)>1.38?'贴近持球人，准备抢断':(moving?'松开方向，':'')+press('move','抢断')
+  if(dist(p,m.owner)>=1.38)line='贴近持球人，准备抢断';
+  else if(!m.owner.dash&&m.grace<=0){
+   if(moving)line=usingKeys?'松开方向键，再按 '+key.move+' 抢断':'先松开摇杆，再点抢断';
+   else if(m.canCounter(p))hint='move',line=press('move','反抢');
+   else hint='move',line=press('move','抢断')
+  }
  }
+ highlight(hint);
  if(line&&ui.textContent!==line)ui.textContent=line;
  ui.hidden=!line
 }
@@ -7476,7 +7570,7 @@ function start(trial=-1,stage=-1){
  $('roadTag').hidden=stage<0&&!match.fixture?.team;
  if(stage>=0)$('roadTag').textContent=opponent(match.stage)+'　·　'+match.goal+' 分制';
  firstRun=trial===-1&&!match.hard&&match.size<=2&&
-  (stage===0&&!hero.runs[0].games||stage<0&&!prefs.played&&!hero?.played);
+  (stage===0&&hero.rank===0&&hero.runs[0].games<2||stage<0&&prefs.played<2&&!prefs.win&&!hero?.played);
  lastGear="";known=0;lastTip=null;notice=0;round=0;slow=0;
  $('actions').classList.toggle('compact',!prefs.classic);$('pass').hidden=match.size===1;$('actions').classList.toggle('solo',match.size===1);$('super').hidden=!!match.apprentice;
  $('notice').textContent='';lastHud=-1;slow=0;sampleN=0;sampleSum=0;
@@ -7503,15 +7597,15 @@ function stats(){
  const m=match,s=m.stats;
  show('<h2>战报</h2><div class="numbers">'+[['投中',s.hits+'/'+s.shots],['上篮',s.layups],['暴扣',s.dunks],['抢断',s.steals],['盖帽',s.blocks],['拾取',s.loot],['命中对手',s.hitsLanded],['三连击',s.combos],['击倒',s.knocks]].map(([key,n])=>'<div><strong>'+n+'</strong>'+key+'</div>').join('')+'</div><p>'+(m.practice>=0?'试装局 · 不计战绩':'本局收集 '+m.found.size+' 种　图鉴 '+prefs.seen.length+' / '+codex.length)+'</p><footer>'+btn('result','返回')+btn('start',m.practice>=0?'正式比赛':'再来一场','gold')+'</footer>')
 }
-let lastHud=-1,sampleN=0,sampleSum=0;
+let lastHud=-1,sampleN=0,sampleSum=0,steady=0;
 function update(){
  const m=match,p=m.user,sec=Math.ceil(m.time),off=m.team===0;
  // The label belongs to the shirt under the cursor, even on the first frame after a catch.
  const shirt=m.uniform?.[p.i];
  txt($('me'),m.size===1?'我':m.stage?shirt.name.slice(0,3):'#'+(shirt?.no||(p.i?'23':'1')));
  function txt(el,str){if(el.textContent!==String(str))el.textContent=str}
- $('meter').hidden=m.charge===null;
- if(m.charge!==null)$('meter').lastElementChild.style.left=100*m.power+'%';
+ showMeter(m.power,m.charge!==null);
+ if(firstRun&&(m.charge!==null||m.action&&highlighted==='shot'))firstPlay(m,p,false);
  if(lastHud>=0&&m.elapsed-lastHud<.048&&!m.finished&&known===m.found.size)return;
  lastHud=m.elapsed;
  txt($('us'),m.score[0]);txt($('them'),m.score[1]);txt($('clock'),m.golden?'金球':('0'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')));
@@ -7544,7 +7638,7 @@ function update(){
   const lesson=coach&&m.elapsed<4.2&&off?coach:m.rule==='relay'&&off?'传球　'+Math.min(2,m.passes)+' / 2':m.rule==='breakaway'&&off&&m.clock>18?'快攻　'+Math.ceil(m.clock-18)+' 秒':'';
   txt($('roadTag'),lesson||(m.full?(off?'进攻　→':'←　回防'):m.fixture.quick?'3V3 半场　·　21 分制':opponent(m.stage)+'　·　'+m.goal+' 分制'));
  }
- firstPlay(m,p,moving);
+ if(m.charge===null||!firstRun)firstPlay(m,p,moving);
  panelGear(m,p,txt)
 }
 function axis(){
@@ -7558,7 +7652,11 @@ function frame(t){
  if(match.elapsed>1&&raw>0&&raw<.5){
   sampleN++;sampleSum+=raw;if(raw>.025)slow++;
   if(sampleN===32){
-   if(slow>16&&sampleSum>.834)view.reduce();
+   // Require five healthy windows before restoring a single quality step.
+   if(slow>16&&sampleSum>.834){view.reduce();steady=0}
+   else if(slow<=2&&sampleSum<.608){
+    if(++steady>=5){view.recover?.();steady=0}
+   }else steady=0;
    slow=sampleN=sampleSum=0
   }
  }
@@ -7727,7 +7825,7 @@ $('court').addEventListener('webglcontextrestored',()=>{
   }catch{offerReload()}
  })
 });
-try{window.tap?.onHide?.(hide);window.tap?.onShow?.(foreground)}catch{}
+try{window.tap?.onHide?.(hide)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
 const demoIds=['bounce','combo','jumper','fingerRoll','slam','face'];
 let demoIndex=0,demoFrame=0,playRate=.65;
@@ -7931,15 +8029,17 @@ function renameCard(value=''){
 }
 function hub(tab='rank',active=0){
  platformPage=tab;const data=totals(),isRank=tab==='rank',online=bridge.allowed();
+ const supported=isRank?bridge.hasBoards():bridge.hasBadges();
  const tabBar='<header>'+btn('t-back',backIcon+'大厅')+'<nav>'+btn('t-rank','排行榜',isRank?'current':'')+btn('t-badges','成就',isRank?'':'current')+'</nav>'+
- (bridge.available()?btn('t-terms',online?'已开启同步':'连接 TapTap','switchTap'):'<small>本机战绩</small>')+'</header>';
+ (supported||online?btn('t-terms',online?'已开启同步':'连接 TapTap','switchTap'):'<small>本机战绩</small>')+'</header>';
  const badge=League.badges[active],has=id=>data.won.includes(id),value=data.values;
  const ranks=League.boards.map(([id,title,rule,unit],i)=>'<div class="ranking">'+crest(i?6:3)+'<div><strong>'+title+'</strong><small>'+rule+'</small></div><div class="rankValue"><b>'+ (value[i]||'—')+'</b>'+unit+'</div>'+
- (bridge.available()?btn('t-open',online?'查看榜单':'开启同步','gold',i):'')+'</div>').join('');
+ (bridge.hasBoards()?btn('t-open',online?'查看榜单':'开启同步','gold',i):'')+'</div>').join('');
  const tiles=League.badges.map(([id,label],i)=>btn('t-badges',crest(i)+'<span>'+label+'</span>',(i===active?'current ':'')+(has(id)?'earned':'dim'),i)).join('');
  const medals='<div class="trophyRoom"><div class="tiles">'+tiles+'</div><div class="badgeInfo">'+crest(active)+'<strong>'+badge[1]+'</strong><span>'+badge[2]+'</span><b>'+(has(badge[0])?'已解锁':'待挑战')+'　·　'+data.won.length+' / 9</b>'+
- (bridge.available()?btn('t-show',online?'TapTap 成就':'开启同步','gold'):'')+'</div></div>';
- const tip=online?'TapTap　·　上榜和解锁状态以平台为准':bridge.available()?'可开启同步，提交本机最佳成绩与成就':'进入 TapTap 小游戏后，可查看平台排行榜和成就';
+ (bridge.hasBadges()?btn('t-show',online?'TapTap 成就':'开启同步','gold'):'')+'</div></div>';
+ const tip=!supported?(inClient?'当前客户端暂不支持此功能，已显示本机记录':'进入 TapTap 小游戏后，可查看平台排行榜和成就'):
+  online?'TapTap　·　上榜和解锁状态以平台为准':isRank?'开启同步后可提交本机最佳成绩':'开启同步后可提交本机成就';
  show('<div class="hall">'+tabBar+'<div class="case">'+(isRank?ranks:medals)+'</div><div class="hallHint">'+tip+'</div></div>');
  if(online)bridge.sync(data)
 }
@@ -7985,9 +8085,19 @@ function shirt(u){
 const stamp=n=>String(n).padStart(2,'0');
 const caption=()=>rehearsal?'预览 · 不存档':!writeOK||saves.status()==='error'?'存档异常 · 请勿关闭':
  saves.status()==='pending'?'正在存档…':saves.status()==='web'?'仅网页存档 · 重进可能丢失':'本机自动存档';
+const savedDetail=()=>writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption();
+function refreshSaving(){
+ $('roadSave').textContent=caption();
+ const note=panel.querySelector?.('[data-save-state]');
+ if(note)note.textContent=note.dataset.saveState==='short'?savedDetail():caption();
+ const bonus=panel.querySelector?.('.bonusXP[data-waiting]');
+ if(bonus&&saves.status()==='ok'&&match&&canOfferBonus(match)){
+  bonus.hidden=false;bonus.removeAttribute('data-waiting')
+ }
+}
 saves.onStatus(status=>{
  if(!hero)return;
- $('roadSave').textContent=caption();
+ refreshSaving();
  if(status==='web'||status==='error')flash('未能确认平台存档，请勿关闭游戏')
 });
 const titleTag=()=>hero?'继续生涯':'江湖生涯';
@@ -8000,7 +8110,7 @@ function persist(completed){
  else if(hero&&!rehearsal&&saves.status()==='web'&&!warnedStore){
   warnedStore=true;flash('仅保存到网页，平台存档暂不可用')
  }
- $('beginText').textContent=titleTag();$('roadSave').textContent=caption()
+ $('beginText').textContent=titleTag();refreshSaving()
 }
 $('beginText').textContent=titleTag();
 function openCareer(){
@@ -8305,8 +8415,7 @@ function walk(t){
  }
  const note=!writeOK||rehearsal?caption():yard.rewardTime>yard.age?'修为 +100':yard.path>=0?'前往'+stops[yard.path].label:'';
  if($('roadSave').textContent!==note)$('roadSave').textContent=note;
- $('meter').hidden=yard.charge===null;
- if(yard.charge!==null)$('meter').lastElementChild.style.left=100*yard.power+'%';
+ showMeter(yard.power,yard.charge!==null);
  view.render(yard,dt);film=requestAnimationFrame(walk)
 }
 stops.forEach((spot,i)=>on('stop'+i,()=>travel(i)));
@@ -8455,7 +8564,7 @@ function archive(detail=0){
  const id='<div class="caseId">'+name+'<span>'+Road.badges(hero)+'</span></div>';
  const links='<div class="caseLinks">'+cb('bio','我的故事'+arrow,1)+
   (bridge.available()?btn('t-rename','使用 TapTap 昵称','restyle'):'')+'</div>';
- sheet('archive',7,caption(),title,(detail?log:id+record+trail+links),
+ sheet('archive',7,'<span data-save-state>'+caption()+'</span>',title,(detail?log:id+record+trail+links),
   foot(cb('profile','修炼'),cb('map','江湖路'+arrow,0,'gold')))
 }
 function champion(confirm=false){
@@ -8465,8 +8574,8 @@ function champion(confirm=false){
   foot(cb(confirm?'map':'yard',confirm?'回顾赛程':'回院里开灯'),cb(confirm?'newSeason':'confirm',confirm?'确认新赛季':'宗师赛季',0,'gold')))
 }
 // Keep the match award, stars and story independent of the optional video.
-function canOfferBonus(m){
- return writeOK&&video.available()&&VictoryVideo.eligible(hero,m,performance.now()-sessionStart,Date.now())
+function canOfferBonus(m,waiting=false){
+ return writeOK&&(saves.status()==='ok'||waiting&&saves.status()==='pending')&&video.available()&&VictoryVideo.eligible(hero,m,performance.now()-sessionStart,Date.now())
 }
 function watchBonus(button){
  const game=match,player=hero;
@@ -8491,7 +8600,8 @@ function watchBonus(button){
 }
 function seasonResult(){
  const m=match,s=m.stage,r=m.reward,avatar=r.joined?s.join:r.won?7:s.rival;
- const extra=canOfferBonus(m)?btn('bonus',svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>')+'看完广告 · 额外 +'+VictoryVideo.amount+' 修为','bonusXP'):'';
+ let extra=canOfferBonus(m,true)?btn('bonus',svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>')+'看完广告 · 额外 +'+VictoryVideo.amount+' 修为','bonusXP'):'';
+ if(extra&&saves.status()==='pending')extra=extra.replace('<button ','<button hidden data-waiting ');
  const line=s.team?m.players.filter(p=>!p.team).map(p=>m.uniform[p.i].name.slice(0,3)+' '+m.scorers[p.i]).join('　'):'';
  const hint=r.won?s.after:s.index===0&&!m.stats.hits?
   (usingKeys?'先按 '+keyLabels().move+' 突破，靠近篮筐按 '+keyLabels().shot+'。':'先点「突破」，靠近篮筐再点「上篮」。'):C[s.rival].tip;
@@ -8505,7 +8615,7 @@ function seasonResult(){
  pending=-1;
  sheet('seasonEnd',avatar,'第 '+stamp(s.index+1)+' 战　'+s.title,ribbon(r.won?'胜　利':'惜　败',star(r.rating)),
   '<div class="settledScore"><div class="bigscores">'+m.score[0]+' <i>:</i> '+m.score[1]+'</div>'+extra+'</div><p class="clue">修为 +'+(r.xp+(r.bonus||0))+'　·　Lv.'+Road.level(hero)+(r.up?'　修炼点 +'+(r.up*2):'')+'</p>'+message+
-  '<p class="scout">'+detail+(writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption())+'</p>',
+  '<p class="scout">'+detail+'<span data-save-state="short">'+savedDetail()+'</span></p>',
   foot(cb('profile','修炼'+(Road.points(hero)?'　+'+Road.points(hero):'')),right),'yard',0,s.venue)
 }
 function roadKey(a,n){
@@ -8600,8 +8710,10 @@ $('game').classList.toggle('inTap',!rehearsal&&bridge.available());if(!rehearsal
 refreshHome();honor();
 // Platform services are optional. Consent follows a deliberate action in the hub.
 if(saves.unread())$('beginStage').textContent='读取异常 · 点此重试';
-window.addEventListener('online',()=>{if(bridge.allowed())honor()});
-window.addEventListener('pageshow',()=>{if(bridge.allowed())honor()});
+const retrySync=()=>{if(bridge.allowed())honor()};
+window.addEventListener('online',retrySync);
+window.addEventListener('pageshow',retrySync);
+try{window.tap?.onShow?.(()=>{foreground();saves.retry();retrySync()})}catch{}
 if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
  guide()
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('rules=1')){
