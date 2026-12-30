@@ -3,14 +3,18 @@
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn;
 const home=$('home'),hud=$('hud'),overlay=$('overlay'),panel=$('panel'),stick=$('stick');
 let state='home',match,view,context,film=0,last=0,slow=0,notice=0,stickId=null,ax=0,az=0,keys={},held={},round=0;
-const rehearsal=window.location?.search?.split(/[?&]/).includes('preview=1');
+const inClient=!!(window.tap?.login||window.tap?.getFileSystemManager||window.tap?.getStorageSync||window.tap?.getStorage);
+const rehearsal=!inClient&&window.location?.search?.split(/[?&]/).includes('preview=1');
 // The public trial runs on the same origin as the original homepage.
 // Import existing progress, but keep every subsequent write in its own slots.
-const trialPrefix=window.location?.pathname?.endsWith('/court360.html')?'court360.':'';
-const saves={
- getItem(k){return localStorage.getItem(trialPrefix+k)??(trialPrefix?localStorage.getItem(k):null)},
- setItem(k,v){localStorage.setItem(trialPrefix+k,v)}
-};
+const trialPrefix=!inClient&&window.location?.pathname?.endsWith('/court360.html')?'court360.':'';
+const saves=createCourtSaves(window.tap,()=>localStorage,trialPrefix,rehearsal);
+const restore=saves.open();
+if(restore){
+ window.courtBoot?.stage(38,'正在读取生涯');
+ restore.then(startCourt).catch(()=>window.courtBoot?.fail('存档读取中断，请重试'));
+}else startCourt();
+function startCourt(){
 let prefs={size:1,school:0,hard:false,sound:true,win:0,played:0};
 try{if(!rehearsal)Object.assign(prefs,JSON.parse(saves.getItem('kungfu.court.v2')||saves.getItem('kungfu.court.v1')))}catch{}
 // A damaged preferences record must never lock a valid career out of the game.
@@ -189,6 +193,7 @@ function show(html){
  if(act==='pick')pick();if(act==='stats')stats();if(act==='result')result();
  if(act==='book')book(0);if(act==='tab')book(+el.value);if(act==='select')book(page,+el.value);
  if(act==='trial'&&state==='home')start(+el.value);
+ if(act==='retryCareer')return window.location.reload();
  if(act==='save'){save();drawPrefs();goHome()}
  if(act==='size'||act==='school'||act==='hard'){prefs[act]=act==='hard'?!!+el.value:+el.value;pick()}
  }})
@@ -490,7 +495,7 @@ function start(trial=-1,stage=-1){
 }
 function finish(){
  let m=match,won=m.score[0]>m.score[1];state='end';clear();
- if(m.stage){Road.settle(hero,m);honor(m);persist();seasonResult();return}
+ if(m.stage){Road.settle(hero,m);persist(m);seasonResult();return}
  if(m.practice<0){prefs.played++;if(won)prefs.win++;honor(m);save()}
  result()
 }
@@ -681,7 +686,7 @@ document.onkeyup=e=>{
  else action(cmd,false)
 };
 document.oncontextmenu=e=>e.preventDefault();
-function hide(){away=true;if(video.loading())video.cancel();track?.stop();drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
+function hide(){if(!writeOK&&hero&&!rehearsal)writeOK=Road.save(hero,saves);saves.retry();away=true;if(video.loading())video.cancel();track?.stop();drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
 function foreground(){if(!courtLost&&!document.hidden){away=false;audio()}}
 document.addEventListener('visibilitychange',()=>document.hidden?hide():foreground());
 window.addEventListener('focus',foreground);window.addEventListener('pageshow',foreground);
@@ -817,7 +822,7 @@ gallery.onpointerup=gallery.onlostpointercapture=gallery.onpointercancel=e=>{
  if(e.pointerId===dragPlayer?.id)dragPlayer=null
 };
 // Local career hub. Test previews never touch a user's save or collection.
-let hero=null,writeOK=true,draft={name:Road.defaultName(),num:1,root:0,look:Looks.preset()},yard=null,card='',pending=-1,detail=0;
+let warnedStore=false,hero=null,writeOK=true,draft={name:Road.defaultName(),num:1,root:0,look:Looks.preset()},yard=null,card='',pending=-1,detail=0;
 try{if(!rehearsal)hero=Road.load(saves)}catch{}
 let toastTimer,platformPage='',resumeAt='home',nameTyped=false;
 const crest=i=>'<i class="crest" style="--mx:'+i%3*50+'%;--my:'+Math.floor(i/3)*50+'%"></i>';
@@ -832,7 +837,7 @@ function honor(m){
  if(rehearsal||m&&(!m.finished||m.practice!==-1))return;
  const data=League.tally(prefs,hero,m),old=prefs.earned||[];
  const diff=League.badges.filter(([id])=>data.won.includes(id)&&!old.includes(id));
- if(diff.length||data.combo!==prefs.triple||prefs.duoBest!==data.values[1]){
+ if(diff.length||data.combo!==!!prefs.triple||(prefs.duoBest||0)!==data.values[1]){
   prefs.duoBest=data.values[1];prefs.earned=data.won;prefs.triple=data.combo;save();
   if(diff.length&&(m||state!=='home'))flash('成就解锁　'+diff.map(b=>b[1]).join(' · '),League.badges.indexOf(diff[0]))
  }
@@ -989,18 +994,33 @@ function shirt(u){
  return '<svg class="shirt" viewBox="0 0 50 54" aria-hidden="true"><path fill="'+paint+'" stroke="#fff5d355" d="M9 5 18 2Q25 16 32 2L41 5Q38 18 46 21L45 51H5L4 21Q12 18 9 5Z"/><path stroke="'+ink+'" opacity=".66" stroke-width="1.6" fill="none" d="M15 4Q25 22 35 4M6 46H44"/><text x="25" y="37" text-anchor="middle" fill="'+ink+'" font-size="24" font-family="Arial" font-weight="900">'+u.no+'</text></svg>'
 }
 const stamp=n=>String(n).padStart(2,'0');
-const caption=()=>rehearsal?'预览 · 不存档':writeOK?'本机自动存档':'存档失败 · 请勿关闭';
+const caption=()=>rehearsal?'预览 · 不存档':!writeOK||saves.status()==='error'?'存档异常 · 请勿关闭':
+ saves.status()==='pending'?'正在存档…':saves.status()==='web'?'仅网页存档 · 重进可能丢失':'本机自动存档';
+saves.onStatus(status=>{
+ if(!hero)return;
+ $('roadSave').textContent=caption();
+ if(status==='web'||status==='error')flash('未能确认平台存档，请勿关闭游戏')
+});
 const titleTag=()=>hero?'继续生涯':'江湖生涯';
-function persist(){
- honor();
+function persist(completed){
  const previous=writeOK;
  if(!rehearsal)try{writeOK=Road.save(hero,saves)}catch{writeOK=false}
- if(previous&&!writeOK)flash('存档失败，进度只保留在本次游戏中')
+ honor(completed);
+ if(previous&&!writeOK)flash('存档失败，请勿关闭游戏')
  else if(!previous&&writeOK)flash('已恢复自动存档')
+ else if(hero&&!rehearsal&&saves.status()==='web'&&!warnedStore){
+  warnedStore=true;flash('仅保存到网页，平台存档暂不可用')
+ }
  $('beginText').textContent=titleTag();$('roadSave').textContent=caption()
 }
 $('beginText').textContent=titleTag();
-on('journey',()=>{audio();sound('tick');hero?enterYard():beginLook()});
+function openCareer(){
+ if(!hero&&saves.unread()){
+  show('<h2>暂时读不到生涯</h2><p>为保护原有进度，暂不创建新档。你可以先玩快速赛，或重新读取存档。</p><footer>'+btn('home','回大厅')+btn('retryCareer','重新读取','gold')+'</footer>');return
+ }
+ hero?enterYard():beginLook()
+}
+on('journey',()=>{audio();sound('tick');openCareer()});
 const ribbon=(label,small='')=>'<div class="scriptTitle"><strong>'+label+'</strong><span>'+small+'</span></div>';
 
 const foot=(left,right)=>'<div class="chapterFoot">'+left+right+'</div>';
@@ -1147,6 +1167,7 @@ function sheet(name,pic,tag,title,body,buttons,back='yard',value=0,venue=0){
 // Changes stay in the fitting room until the player confirms.
 let fitting=null,fitBack='yard';
 function beginLook(){
+ if(!hero&&saves.unread())return openCareer();
  fitBack=hero&&state!=='home'?card==='clothes'?'clothes':'yard':'home';
  fitting=Looks.normal(hero?.look||draft.look);
  editLook(true)
@@ -1247,7 +1268,7 @@ function enterYard(){
  closeMenus();updateAccount();
  $('roadSave').textContent=caption();
  $('trip').innerHTML=(hero.rank===S.length?'冠军堂':'<span><small>第 '+stamp(hero.rank+1)+' 战</small>'+S[hero.rank].title+'</span>')+arrow;
- $('roadSave').textContent=rehearsal||!writeOK?caption():'';
+ $('roadSave').textContent=rehearsal||!writeOK||saves.status()!=='ok'?caption():'';
   $('practiceText').textContent=hero.training>=3?'':hero.training+' / 3';
  $('me').hidden=true;last=performance.now();round=0;
  view.render(yard,0);film=requestAnimationFrame(walk)
@@ -1445,7 +1466,7 @@ function archive(detail=0){
  const id='<div class="caseId">'+name+'<span>'+Road.badges(hero)+'</span></div>';
  const links='<div class="caseLinks">'+cb('bio','我的故事'+arrow,1)+
   (bridge.available()?btn('t-rename','使用 TapTap 昵称','restyle'):'')+'</div>';
- sheet('archive',7,rehearsal||!writeOK?caption():'',title,(detail?log:id+record+trail+links),
+ sheet('archive',7,caption(),title,(detail?log:id+record+trail+links),
   foot(cb('profile','修炼'),cb('map','江湖路'+arrow,0,'gold')))
 }
 function champion(confirm=false){
@@ -1495,7 +1516,7 @@ function seasonResult(){
  pending=-1;
  sheet('seasonEnd',avatar,'第 '+stamp(s.index+1)+' 战　'+s.title,ribbon(r.won?'胜　利':'惜　败',star(r.rating)),
   '<div class="settledScore"><div class="bigscores">'+m.score[0]+' <i>:</i> '+m.score[1]+'</div>'+extra+'</div><p class="clue">修为 +'+(r.xp+(r.bonus||0))+'　·　Lv.'+Road.level(hero)+(r.up?'　修炼点 +'+(r.up*2):'')+'</p>'+message+
-  '<p class="scout">'+detail+(writeOK&&!rehearsal?'':'　·　'+caption())+'</p>',
+  '<p class="scout">'+detail+(writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption())+'</p>',
   foot(cb('profile','修炼'+(Road.points(hero)?'　+'+Road.points(hero):'')),right),'yard',0,s.venue)
 }
 function roadKey(a,n){
@@ -1588,7 +1609,8 @@ async function prepareEntry(){
 function launch(){
 $('game').classList.toggle('inTap',!rehearsal&&bridge.available());if(!rehearsal&&prefs.tapConsent===1&&bridge.available())bridge.use(true);
 refreshHome();honor();
-// New players start locally. Sync and nickname access require a deliberate action.
+// Platform services are optional. Consent follows a deliberate action in the hub.
+if(saves.unread())$('beginStage').textContent='读取异常 · 点此重试';
 window.addEventListener('online',()=>{if(bridge.allowed())honor()});
 window.addEventListener('pageshow',()=>{if(bridge.allowed())honor()});
 if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
@@ -1631,4 +1653,5 @@ startLobby(!!lobbyScene);
 }
 if(window.courtBoot)window.courtBoot.open(prepareEntry,launch,rehearsal&&window.location.search.split(/[?&]/).includes('loading=1'));
 else launch();
+}
 })();

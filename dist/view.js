@@ -1023,7 +1023,12 @@ function createView(canvas,art=createCourtArt()){
      float eyes=1.-smoothstep(.43,1.15,dot(orbital,orbital));
      float feature=max(eyes,max(lip,.76*bridge));
      edgeFade=vFacePoint.z*(1.-smoothstep(spacing>0.?.154:.124,spacing>0.?.181:.156,side));
-     vec3 tint=mix(diffuseColor.rgb,albedo,.13+.87*feature);
+     // Blend the cheeks into both the skin and the colour of the lip.
+     // Keep dark lip detail, but suppress the baked highlight on the chin.
+     float highlight=lip*smoothstep(.015,.153,albedo.g-diffuseColor.g);
+     vec3 tint=mix(diffuseColor.rgb,albedo,(.17+.83*feature)*(1.-.64*highlight));
+     vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
+     tint*=mix(vec3(1.),vec3(1.015,.95,.943),1.-smoothstep(.0,1.,dot(cheek,cheek)));
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
     }`).replace('#include <opaque_fragment>',`
      // Soft diffuse bounce with a warm terminator on the jaw and forearms.
@@ -1037,7 +1042,7 @@ function createView(canvas,art=createCourtArt()){
       vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
       float marks=1.-smoothstep(.28,1.,min(dot(eye,eye),dot(lip,lip)));
       float wrap=.89+.105*nv+.07*normal.y;
-      vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.035,marks);
+      vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.013,marks);
       outgoingLight=mix(outgoingLight,portraitColor,(.26+.72*marks)*edgeFade);
      }
      float edge=1.-nv;
@@ -1310,7 +1315,7 @@ function createView(canvas,art=createCourtArt()){
     const guiding=m.action||m.charge!==null||p.catchTime>.09||p.pass;
     const weapon=m.teams[p.team].gear[0],holding=weapon&&(weapon==='fist'||a.s===1);
     const fist=!controlling&&(p.cue?.fists||p.cue?.salute||guardPose>.01||p.guard||p.windup!==null||holding);
-    const goal=controlling?(p.cue?.grasp ? .265 : p.cue?.salute ? .09 : guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
+    const goal=controlling?(p.cue?.grasp ? .265 : p.cue?.salute ? .19 : guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
     const grip=human.material.userData.grip;
     const curl=interpolate(grip.getComponent(j),goal,dt?1-Math.exp(-dt*(fist?68:29)):1);
     grip.setComponent(j,curl);hand.scale.setScalar(.985-.031*curl);
@@ -1423,21 +1428,21 @@ function createView(canvas,art=createCourtArt()){
   // Layer tapered locks over a fitted scalp. Batch into the existing clothing skin.
   const cropped=cut===1,tied=cut===3||cut===6||cut===7,silver=cut===4;
   const hair=female?0x25181a:silver?0x292726:0x191516;
-  const line=female?[0x211416,0x2b1917,0x352321,0x402a23]:silver?[0x2d2c2b,0x3d3834,0x615a52,0x3b3837]:[0x100e11,0x191619,0x201c1b,0x28201e];
+  const line=female?[0x211416,0x2b1917,0x352321,0x402a23]:silver?[0x302f2e,0x373431,0x49443e,0x3d3936]:[0x100e11,0x191619,0x201c1b,0x28201e];
   const spikes=!female&&cut===8,waves=!female&&cut===9;
   const fringe=!female&&(cut===0||cut===5||spikes||waves);
   let wave=179+i*76+cut*431;
   const jitter=()=>((wave=Math.imul(1664525,wave)+1013904223>>>0)/4294967296);
   const strand=(g,color,path,r,thin=.03)=>{
    const curve=new T.CatmullRomCurve3(path.map(p=>V(...p)));
-   const steps=female&&path.length>=5?18:8;
+   const steps=female&&path.length>=5?18:silver?13:8;
    const tube=new T.TubeGeometry(curve,steps,r,6,false),pos=tube.attributes.position;
    for(let j=0;j<=steps;j++){
     const t=j/steps,a=curve.getPointAt(t),f=(1-(1-thin)*t*t)*(.82+.18*Math.sin(Math.PI*t))*(female?.2+.8*smooth01(t/.13):1);
     for(let n=0;n<=6;n++){const k=7*j+n,q=V().fromBufferAttribute(pos,k).lerp(a,1-f);pos.setXYZ(k,q.x,q.y,q.z)}
    }
    tube.computeVertexNormals();
-   if(female){
+   if(female||silver){
     const n=tube.attributes.normal;
     for(let j=0;j<=steps;j++){
      const k=7*j,v=V().fromBufferAttribute(n,k).add(V().fromBufferAttribute(n,k+6)).normalize();
@@ -1576,12 +1581,12 @@ function createView(canvas,art=createCourtArt()){
   if(!female&&(cut===2||silver)){
    for(let j=0;j<26;j++){
     const t=j/25,x=(t-.5)*.165,side=t<.37?-1:1;
-    const bend=silver?.017*(1-.63*Math.abs(2*t-1)):side*.031;
+    const bend=silver?.023*(1-.63*Math.abs(2*t-1))+.004*Math.sin(t*9.):side*.031;
     strand(head,line[j%4],[[x,.058,.085],[x,.089,.105-.043*Math.abs(2*t-1)],[x+bend*.7,.144+.011*jitter()-.052*(2*t-1)**2,.043],[x+bend,.129-.055*(2*t-1)**2,-.052],[x*.94,.057,-.1+.031*Math.abs(2*t-1)]],.009+.004*jitter())
    }
    if(silver)for(const sign of [-1,1])for(let j=0;j<8;j++){
     const d=j*.003;
-    strand(head,j%3===0?0x83776b:0x4d443f,[[sign*(.071-d),.068,.081],[sign*(.086-d*.52),.08,.056+1.4*d],[sign*.092,.067,.021+d],[sign*.087,.02,.016+d ]],.0017)
+    strand(head,j%3===0?0x756e65:0x4d4946,[[sign*(.071-d),.068,.081],[sign*(.086-d*.52),.08,.056+1.4*d],[sign*.092,.067,.021+d],[sign*.087,.02,.016+d ]],.0017)
    }
    if(!silver)for(let j=0;j<6;j++)strand(head,line[j%4],[[-.011,.112,.081],[.025,.117,.103],[.064,.085,.096],[.081,.011+.01*j,.054]],.009)
   }
@@ -1666,13 +1671,18 @@ function createView(canvas,art=createCourtArt()){
    pony=group(head,0,.105,-.105);
    tube(head,cloth,V(0,.092,-.098),V(0,.121,-.139),.038,.033);
    tube(head,0xffdf88,V(0,.114,-.128),V(0,.118,-.133),.036,.035);
-   for(let j=0;j<12;j++){
-    const a=j*2.4,x=.029*Math.cos(a),y=.024*Math.sin(a);
-    const end=-.352+.064*jitter()+.028*Math.abs(Math.sin(a));
-    strand(pony,line[j%4],[[x*.57,y*.41,0],[x*.74,.025+y*.8,-.055],
-      [x*1.23,.022+y,-.108],[x*1.36,-.046,-.166+y],[x*1.13,-.155,-.174+y],
-      [x*.91+.016,-.257,-.182+1.36*y],[x*1.07+.037,end,-.225+1.67*y]],
-      .015+.008*jitter(),.026)
+   // Thick inner mass and finer flyaways share one draw. Twist the locks
+   // through the arc so the silhouette stays soft in profile as well as front-on.
+   for(let j=0;j<16;j++){
+    const a=j*2.40,outer=j>=9,r=outer?.035:.026*Math.sqrt(j/8);
+    const x=r*Math.cos(a),y=r*Math.sin(a),roll=.63+.51*jitter();
+    const dx=r*Math.cos(a+roll),dy=r*Math.sin(a+roll);
+    const end=-.386+.062*jitter()+(outer?.032:0);
+    const curl=(jitter()-.5)*.036;
+    strand(pony,line[outer?j%4:j%3],[[x*.55,y*.35,0],[x*.78,.025+y*.75,-.055],
+      [x*1.19,.026+y,-.105],[x+.31*dx,-.05,-.163+y],[dx*1.13+.009,-.156,-.177+dy],
+      [dx*.9+.032,-.257,-.196+dy*1.23],[dx+.027+curl,end,-.247+dy+curl]],
+      outer?.0028+.003*jitter():.023+.005*jitter(),outer?.034:.016)
    }
    batchDetails(pony)
   }
@@ -2177,7 +2187,12 @@ function createView(canvas,art=createCourtArt()){
      const carry=crossover?(s===p.oldSide?1-exchange:exchange):s===side?1:0;
      const pressDown=smooth01((p.beat-.48)/.32)*(1-smooth01((p.beat-.85)/.15));
      const radius=.146/scale;
-     b.set(s*.393,hip+.257+.027*Math.sin(t*5),.402);
+     if(m.walkOn==='lobby'){
+      // Relax the free arm in front of the ribs. The dribbling hand still
+      // follows the exact simulated bounce, including through a crossover.
+      const lift=Math.sin(t*2.44+.36)+.38*Math.cos(t*4.17);
+      b.set(s*(.285+.018*lift),hip+.168+.02*lift,.316+.026*lift)
+     }else b.set(s*.393,hip+.257+.027*Math.sin(t*5),.402);
      if(shift)b.lerp(reachAim.set(s*.366,hip+.122,.397),shift);
      if(split&&s===p.side)b.lerp(reachAim.set(s*.486,hip+.126,-.128),split);
      if(thread&&s!==p.stepDir)b.lerp(reachAim.set(s*.31,hip+.442,.463),thread);
@@ -2272,7 +2287,7 @@ function createView(canvas,art=createCourtArt()){
      if(pose.grasp){
       normal.set(-s,.153,.25);tangent.set(-s*.134,.35,1);l.control=1
      }else if(pose.salute&&s>0){
-      normal.set(-.48,-.24,-.9);tangent.set(-.54,.88,.026);l.control=1
+      normal.set(-.53,-.18,-.84);tangent.set(-.73,.74,.05);l.control=1
      }else if(pose.under&&s<0){
       normal.set(0,1,.083);tangent.set(.17,-.021,1);l.control=1
      }else if(pose.palms){

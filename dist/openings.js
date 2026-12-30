@@ -471,7 +471,7 @@ class OriginScene extends Faceoff{
    const y=1.305+.059*raise-.078*bow,z=.338+.063*bow;
    this.stand(b,.54,4.92,-.57,{hip:.971-.042*bow,lean:.056+.153*bow,nod:.132*bow,
     turn:-.05,gaze:-.235,glance:-.007,spread:.179,stagger:.047,
-    right:[-.085,y,z],left:[.094,y-.024,z+.069],salute:true});
+    right:[-.073,y,z],left:[.074,y-.027,z+.063],salute:true});
    this.lens(-.053+.068*u,1.52,7.64+.048*u,.002,1.338*top-.01,4.97,27.8+14*(top-1),1.88)
   }else{
    // Dusk, before the two championship floodlights are installed.
