@@ -9,5 +9,5 @@ html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>{
 });
 html=html.replace('</head>',()=>'<\x21--\n'+src('THREE-LICENSE.txt')+src('MODEL.txt')+'\n-->\n</head>');
 assert(!/url\(\w+\.webp/.test(html));assert(!html.includes(' src="'));assert(!/'\w+\.(?:webp|jpg)'/.test(html));
-fs.writeFileSync('功夫篮球-v3.6.8.html',html);
+fs.writeFileSync('功夫篮球-v3.6.10.html',html);
 console.log('Standalone bytes',Buffer.byteLength(html))

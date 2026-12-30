@@ -1,12 +1,12 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.6.8.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.6.10.html','utf8');
 let els={},handlers={},next=null,now=0;
 function elem(){
  return {style:{setProperty(){}},classList:{toggle(){}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
   if(selector==='.steps b')return [elem(),elem(),elem()];
-  this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3]}));return this.buttons
+  this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3],isConnected:true}));return this.buttons
  }}
 }
 for(let m of html.matchAll(/ id="([a-zA-Z0-9]+)"/g))els[m[1]]=elem();
@@ -235,6 +235,14 @@ assert.equal(readRoad().played,0);
 els.trip.onclick();route('play',0);active.score=[0,6];active.finished=true;step(2);
 assert.equal(readRoad().rank,0);assert.equal(readRoad().xp,25);
 assert(!els.panel.innerHTML.includes(Road.stages[0].after));route('yard');
+// Run a real season in the DOM harness, with only TapTap's native video mocked.
+now+=61000;
+let vLoad,vClose,views=0,vCreates=0;
+window.tap={createRewardedVideoAd(opts){
+ assert.equal(opts.orientation,'landscape');vCreates++;
+ return {onLoad(f){vLoad=f},onClose(f){vClose=f},onError(){},show(){views++},load(){}}
+}};
+const offered=()=>els.panel.buttons.some(b=>b.dataset.do==='bonus');
 for(let j=0;j<Road.stages.length;j++){
  els.trip.onclick();step(3);assert.equal(active.intro,j+1);
  if(j===16||j===19||j===20||j===22){
@@ -267,6 +275,16 @@ for(let j=0;j<Road.stages.length;j++){
  active.score=[active.goal,0];active.finished=true;step(3);
  const saved=readRoad();assert.equal(saved.rank,j+1);
  assert(els.panel.innerHTML.includes(Road.stages[j].after));
+ if(j===1){
+  assert(offered());assert.equal(vCreates,0);
+  btn('bonus');btn('bonus');assert.equal(views,0);vLoad();vClose({isEnded:false});
+  assert.deepEqual(readRoad(),saved);assert.equal(views,1);
+  btn('bonus');vLoad();vClose({isEnded:true});vClose({isEnded:true});
+  const paid=readRoad();
+  assert.equal(vCreates,1);assert.equal(views,2);assert(!offered());
+  assert.equal(paid.xp,saved.xp+50);assert.equal(paid.videoBonus.count,1);
+  assert.equal(Road.stars(paid),Road.stars(saved));assert.equal(paid.wins,saved.wins);
+ }else assert(!offered());
  if(Road.stages[j].join!=null)assert(saved.crew.includes(Road.stages[j].join));
  Road.settle(saved,active);assert.equal(saved.played,j+2);
  if(j===0){
