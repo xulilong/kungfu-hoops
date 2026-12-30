@@ -56,16 +56,17 @@ function drawPrefs(){
  $('guide').innerHTML=icon(0)+'招式';
  $('quickInfo').textContent=prefs.size+'V'+prefs.size+' · '+(prefs.hard?'高手':'新秀')+' · '+schools[prefs.school].name;
 
- $('musicSlash').style.display=prefs.music?'none':'';
- $('music').title=prefs.music?'关闭背景音乐':'开启背景音乐';
+ const needsFile=musicUnavailable&&!track, enabled=!needsFile&&prefs.music;
+ $('musicSlash').style.display=enabled?'none':'';
+ $('music').title=needsFile?'选择本地音乐':enabled?'关闭背景音乐':'开启背景音乐';
  $('music').setAttribute?.('aria-label',$('music').title);
- $('music').setAttribute?.('aria-pressed',String(prefs.music));
+ $('music').setAttribute?.('aria-pressed',String(enabled));
  $('sound').setAttribute?.('aria-pressed',String(prefs.sound));
  $('waves').style.display=prefs.sound?'':'none';$('muted').style.display=prefs.sound?'none':''
 }
 // Create a single audio context after a gesture. Effects keep their own path
 // to the speakers, so muting either channel leaves the other one alone.
-let track=null,musicUnavailable=false,away=false,interacted=false,videoOpen=false;
+let track=null,musicUnavailable=!courtMusicFile,away=false,interacted=false,videoOpen=false;
 const sessionStart=performance.now();
 const video=VictoryVideo.create(()=>rehearsal||trialPrefix?null:window.tap,open=>{
  videoOpen=open;
@@ -358,7 +359,7 @@ function locker(page='main'){
   }else{
    body='<div class="options">'+btn('keyboard','键盘方案<span>'+(prefs.legacyKeys?'经典 · WASD 移动':'方向键移动 · ASDW 操作')+'　⇄</span>')+btn('keys','触屏布局<span>'+(prefs.classic?'独立按键':'精简按键')+'　⇄</span>')+btn('zoom','比赛视角<span>'+(view.wide?'全景':'近景')+'　⇄</span>')+btn('music','背景音乐<span>'+(musicUnavailable&&!track?'选择本地音乐　›':(prefs.music?'开启':'关闭')+'　⇄')+'</span>')+btn('audio','比赛音效<span>'+(prefs.sound?'开启':'关闭')+'　⇄</span>')+'</div>'
   }
-  inner='<header>'+back+'<span>'+(slotsPanel?'本局道具':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'道具图鉴'):btn('song','换一首'))+'</header><div class="drawer">'+body+'</div>'+resume
+  inner='<header>'+back+'<span>'+(slotsPanel?'本局道具':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'道具图鉴'):musicUnavailable&&!track?'':btn('song','换一首'))+'</header><div class="drawer">'+body+'</div>'+resume
  }
  show('<div class="locker" data-page="'+page+'">'+inner+'</div>')
 }

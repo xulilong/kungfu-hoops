@@ -10,11 +10,14 @@ function courtMix(state,m){
  return 'play'
 }
 
+// Only a reviewed game mix may be bundled. Without it, use the local file picker.
+const courtMusicFile='fastbreak.mp3';
 // Browser-local music. No URL leaves the device and no audio is saved in a player profile.
 // Use a streaming element so long tracks never have to be decoded fully into game memory.
 function createCourtTrack(c,readMode,file,onError){
  const bundled=file==null;
- const url=bundled?'lamps.mp3':URL.createObjectURL(file);
+ const url=bundled?courtMusicFile:URL.createObjectURL(file);
+ if(!url)throw new Error('No built-in court music');
  const player=new Audio();
  player.loop=true;
  const bus=c.createGain();
