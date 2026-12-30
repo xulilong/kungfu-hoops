@@ -250,6 +250,20 @@ for(const [model,cut] of [[0,8],[1,0],[0,9],[1,1],[0,5]]){
    fibres++;
    const a=o.geometry.attributes;
    assert.equal(a.uv.count,a.position.count);
+   assert.equal(a.uv.getY(0),0);assert.equal(a.uv.getY(16*7),1);
+   const shader={fragmentShader:'#include <normal_fragment_begin>'};
+   o.material.onBeforeCompile(shader);assert(shader.fragmentShader.includes('normal=normalize(vNormal)'));
+   if(cut===8){
+    // All 25 primary front locks start at the hairline and end above it.
+    let first=0;
+    for(let j=-12;j<=12;j++){
+     for(let row=0;row<16;row++){
+      const centre=first+row*7+3;
+      assert(a.position.getY(centre+7)>a.position.getY(centre))
+     }
+     first+=17*7+(Math.abs(j/12)<.91&&j%3!==0?10*5:0)
+    }
+   }
    assert(a.position.array.every(Number.isFinite));
    assert(a.uv.array.every(n=>n>=0&&n<=1))
   }
