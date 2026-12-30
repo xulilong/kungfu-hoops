@@ -27,7 +27,7 @@ env.Audio=class {
 env.URL={createObjectURL:file=>'blob:'+file,revokeObjectURL:url=>revoked.push(url)};
 const c={get currentTime(){return clock},destination:{},
  createMediaElementSource(){return {connect(){},disconnect(){}}},
- createGain(){return {connect(){},disconnect(){},gain:{setTargetAtTime(...args){levels.push(args)},cancelScheduledValues(t){assert.equal(t,clock)}}}}
+ createGain(){return {connect(){},disconnect(){},gain:{setTargetAtTime(...args){levels.push(args)},cancelScheduledValues(t){assert.equal(t,clock);while(levels.length&&levels.at(-1)[1]>t)levels.pop()}}}}
 };
 let errors=0;
 const track=createCourtTrack(c,()=>mode,'mock',()=>errors++);
@@ -37,7 +37,7 @@ const lobbyGain=levels.at(-1)[0];
 mode='play';step(5);const gameGain=levels.at(-1)[0];assert(gameGain>lobbyGain);
 track.duck();assert(levels.at(-2)[0]<gameGain);assert.equal(levels.at(-1)[0],gameGain);
 assert(levels.at(-1)[1]>levels.at(-2)[1]);
-mode='quiet';step(5);assert(levels.at(-1)[0]<lobbyGain);
+mode='quiet';step(1);assert(levels.every(([,t])=>t<=clock));step(4);assert(levels.at(-1)[0]<lobbyGain);
 track.stop();assert.equal(active.size,0);assert.equal(players[0].pauses,1);
 track.play();assert.equal(players[0].plays,2);track.dispose();track.dispose();
 assert.deepEqual(revoked,['blob:mock']);assert.equal(errors,0);
@@ -52,3 +52,17 @@ assert.equal(players.at(-1).src,'lamps.mp3');assert.equal(players.at(-1).preload
 assert.equal(players.at(-1).plays,0);builtIn.play();assert.equal(players.at(-1).plays,1);
 const revokedBefore=revoked.length;builtIn.dispose();assert.equal(revokedBefore,revoked.length);
 assert(fs.statSync('dist/lamps.mp3').size<500000);
+
+(async()=>{
+ const audio=createCourtTrack(c,()=>mode,null,()=>errors++),player=players.at(-1);
+ for(const name of ['AbortError','NotAllowedError']){
+  player.play=()=>Promise.reject({name});audio.play();await Promise.resolve();
+  assert.equal(active.size,0);assert.equal(errors,1)
+ }
+ let reject;
+ player.play=()=>new Promise((_,no)=>reject=no);audio.play();audio.stop();
+ player.play=()=>Promise.resolve();audio.play();reject({name:'NotSupportedError'});
+ await Promise.resolve();assert.equal(active.size,1);assert.equal(errors,1);
+ audio.dispose();assert.equal(active.size,0);
+ console.log('Interrupted playback, foreground retry and stale playback rejection passed')
+})().catch(e=>{console.error(e);process.exitCode=1})

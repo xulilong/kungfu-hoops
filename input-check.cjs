@@ -4,7 +4,7 @@ function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
 const html=fs.readFileSync('功夫篮球-v3.7.0.html','utf8');
 let els={},handlers={},next=null,now=0;
 function elem(){
- return {style:{setProperty(){}},classList:{toggle(){}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
+ return {setAttribute(k,v){this[k]=v},style:{setProperty(){}},classList:{toggle(k,v){this[k]=v}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
   if(selector==='.steps b')return [elem(),elem(),elem()];
   this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3],isConnected:true}));return this.buttons
  }}
@@ -238,8 +238,11 @@ route('rules',0);assert(els.panel.innerHTML.includes('扣篮得分'));assert.equ
 route('brief',0);assert(!els.panel.innerHTML.includes('扣篮得分'));assert.equal(active,warm);
 route('play',0);step(5);assert(!els.firstPlay.hidden);
 document.onkeydown({code:'KeyS',preventDefault(){}});step(7);
-assert(els.firstPlay.textContent.includes('绿区'));
-document.onkeyup({code:'KeyS'});step(3);assert(els.firstPlay.hidden);
+assert(els.firstPlay.textContent.includes('绿区'));assert.equal(els.actions['data-hint'],'shot');
+active.charge=.62;step(1);assert(els.firstPlay.textContent.includes('松开 S'));assert(els.meter.classList.inZone);
+active.charge=.89;step(1);assert(els.firstPlay.textContent.includes('回到绿区'));assert(!els.meter.classList.inZone);
+active.charge=1.25;step(1);assert(els.meter.classList.inZone);
+document.onkeyup({code:'KeyS'});step(3);assert(els.firstPlay.hidden);assert.equal(els.actions['data-hint'],'');
 els.pause.onclick();route('yard');
 assert.equal(readRoad().played,0);
 els.trip.onclick();route('play',0);active.score=[0,6];active.finished=true;step(2);
@@ -308,7 +311,7 @@ for(let j=0;j<Road.stages.length;j++){
 assert.equal(readRoad().learned.length,3);assert.equal(readRoad().wins,Road.stages.length);
 assert(active.lit);
 const beforeReel=readRoad(),captionNode=elem(),toggle=elem();
-els.panel.querySelector=key=>key==='.holdStory'?toggle:captionNode;
+els.panel.querySelector=key=>key==='.holdStory'?toggle:key.includes('data-save-state')||key.includes('data-waiting')?null:captionNode;
 els.atlas.onclick();route('scene',0);step(3);assert.equal(active.intro,1);
 route('holdStory');step(570);assert.equal(active.intro,1);
 route('holdStory');step(530);assert.equal(active.intro,2);

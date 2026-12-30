@@ -7,6 +7,7 @@ const read=f=>fs.readFileSync('dist/'+f,'utf8');
 const html=read('index.html'),ids=Array.from(html.matchAll(/\bid="([a-zA-Z0-9]+)"/g),m=>m[1]);
 const code=new vm.Script([...html.matchAll(/<script src="([^"]+)"/g)]
  .filter(m=>m[1]!=='three.js').map(m=>read(m[1])).join('\n'));
+const codeIsCurrent=read('game.js').includes('data-save-state');
 async function launch(device,mode){
  const events={},web=new Map(),els={};let next,now=0,active;
  const unexpected=()=>assert.fail('unexpected platform request');
@@ -24,8 +25,10 @@ async function launch(device,mode){
  function elem(){return {
   style:{setProperty(){}},classList:{toggle(){},add(){},remove(){},contains(){return false}},
   firstElementChild:{style:{}},lastElementChild:{style:{}},addEventListener(){},setAttribute(){},setPointerCapture(){},
-  getBoundingClientRect:()=>({width:100,height:100,x:60,y:290}),querySelector(){return null},
+  getBoundingClientRect:()=>({width:100,height:100,x:60,y:290}),querySelector(selector){return selector==='[data-save-state]'?this.saveNote:null},
   querySelectorAll(){
+   const note=this.innerHTML.match(/<span data-save-state="short">([^<]*)<\/span>/);
+   this.saveNote=note?{dataset:{saveState:'short'},textContent:note[1]}:null;
    this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)]
     .map(b=>({dataset:{do:b[1]},value:b[3],isConnected:true}));return this.buttons
   }
@@ -52,6 +55,8 @@ async function run(mode){
  const device=new Map();
  let ui=await launch(device,mode);
  assert.equal(ui.els.beginText.textContent,'江湖生涯');
+ ui.events.show();ui.events.hide();ui.events.show();assert.equal(device.size,0);
+ assert(!ui.els.glory.innerHTML);
  ui.els.journey.onclick();ui.step();ui.click('sex',1);ui.click('acceptLook');
  ui.els.heroName={value:'阿琳'};ui.els.heroNum={value:'17'};ui.click('make');
  // 3.6.10 takes a new player via the courtyard. 3.7 goes straight to tip-off.
@@ -59,7 +64,10 @@ async function run(mode){
  else{ui.click('yard');ui.els.trip.onclick();ui.step()}
  ui.click('play',0);
  const m=ui.active();assert.equal(m.stage.index,0);
- m.score=[m.goal,0];m.finished=true;ui.step();ui.events.hide();await ui.settle();
+ m.score=[m.goal,0];m.finished=true;ui.step();
+ if(mode==='async'&&codeIsCurrent)assert.match(ui.els.panel.saveNote.textContent,/正在存档/);
+ ui.events.hide();await ui.settle();
+ if(codeIsCurrent)assert.equal(ui.els.panel.saveNote.textContent,'');
  assert(device.size>0);
  for(let j=0;j<3;j++){
   ui=await launch(device,mode);

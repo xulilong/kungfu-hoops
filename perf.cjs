@@ -67,6 +67,10 @@ for(let size of [1,2]){
  let bodies=0;
  scene.traverseVisible(o=>{if(o.geometry?.attributes.facePoint)bodies++});
  assert.equal(scene.fog.density,.019);assert.equal(renderer.ratio,1.35);
+ view.reduce();view.reduce();view.render(game,0);assert.equal(renderer.ratio,1.35*.66);
+ assert(!renderer.shadowMap.enabled);view.recover();view.render(game,0);
+ assert.equal(renderer.ratio,1.35*.82);assert(renderer.shadowMap.enabled);
+ view.recover();view.recover();view.render(game,0);assert.equal(renderer.ratio,1.35);
  assert.equal(bodies,4);console.log('Gallery skeleton, landmarks, finger attributes, 4 orientations, return to 2V2 OK')
 }
 {
@@ -157,4 +161,24 @@ for(let size of [1,2]){
   assert(stats.closest>.132&&stats.farthest<.236,'lost contact with the basketball');
   assert(stats.wrist<.15&&stats.ankle<.145,'discontinuous limb target')
  }
+}
+
+{
+ const assert=require('node:assert/strict'),m=new Arena(1,0,false);
+ const models=()=>{
+  view.render(m,0);
+  const list=[];scene.traverseVisible(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.facePoint)list.push(o)});
+  assert.equal(list.length,2);
+  // Replacing an actor changes scene insertion order. The controlled
+  // player is the detailed mesh in this 1v1 fixture.
+  return list.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count)
+ };
+ m.uniform=[{model:0,cut:5,no:1,name:'阿龙',color:0xffc312,body:1}];
+ const initial=models()[0],geo=initial.geometry;
+ for(const cut of [8,9,0,5]){
+  m.uniform[0].cut=cut;const next=models()[0];
+  assert.equal(next.geometry===geo,true);assert.notEqual(next.skeleton===initial.skeleton,true)
+ }
+ m.uniform[0].body=2;assert.notEqual(models()[0].geometry===geo,true);
+ console.log('Hair changes reused bind-space geometry with a separate skeleton. Quality recovered in two steps.')
 }

@@ -85,6 +85,29 @@ async function run(){
  const guard=await start({...host(corrupt),...file(emptyFiles)});
  assert(guard.unread());assert(!Road.save(old,guard));assert.equal(emptyFiles.size,0);
  console.log('Sync exceptions, silent writes, stale fallbacks and damaged sole backup passed');
+ const staged=db(),delayed=new Map(),device=host(delayed);
+ const backup=await start(device,staged),profile=Road.make('阿龙',1);
+ assert(Road.save(profile,backup));backup.setItem(prefs,'{"tapConsent":1}');
+ device.setStorageSync=()=>{};
+ profile.num=33;profile.look=Looks.preset(2,2,181,1);
+ assert(Road.save(profile,backup));backup.setItem(prefs,'{"tapConsent":0}');
+ assert.equal(backup.status(),'web');
+ for(const storage of [staged,db()]){
+  const healed=await start(host(delayed),storage);
+  same(Road.load(healed),profile);assert.equal(JSON.parse(healed.getItem(prefs)).tapConsent,0);
+  assert.equal(healed.status(),'ok')
+ }
+ const conflict=db();
+ conflict.setItem('kungfu.hoops.save.mirror',JSON.stringify({v:1,rev:17,hero:profile,prefs:{tapConsent:0}}));
+ const oldOptIn=new Map([[slot(0),JSON.stringify({v:1,rev:17,hero:profile,prefs:{tapConsent:1}})]]);
+ const safe=await start(host(oldOptIn),conflict);
+ assert.equal(JSON.parse(safe.getItem(prefs)).tapConsent,0);
+ assert.equal(JSON.parse((await start(host(oldOptIn))).getItem(prefs)).tapConsent,0);
+ const noSpace=await start({...slow(new Map()),setStorage(o){o.fail(Error('quota'))}},blocked);
+ const result=new Promise(resolve=>noSpace.onStatus(resolve));
+ Road.save(profile,noSpace);assert.equal(noSpace.status(),'pending');
+ assert.equal(await result,'error');assert.equal(noSpace.status(),'error');
+ console.log('Same-stage changes and consent survive native write failure and repair. Total storage failure reported.');
  await bootTest()
 }
 async function bootTest(){

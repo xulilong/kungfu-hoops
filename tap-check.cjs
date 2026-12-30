@@ -48,3 +48,10 @@ const part=source.slice(source.indexOf('const inClient='),source.indexOf('if(res
 const fork=vm.runInNewContext(fs.readFileSync('dist/saves.js','utf8')+'\n'+part+';saves',{window:{location:{search:'',pathname:'/kungfu-hoops/court360.html'}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
 assert.equal(fork.getItem('a'),'old');fork.setItem('a','trial');assert.equal(fork.getItem('a'),'trial');assert.equal(store.get('a'),'old');
 console.log('Cancelled consent and separate trial save slots passed');
+
+const partial={getUserInfo(){}},selective=League.connect(()=>partial,()=>{});
+assert(selective.available());assert(!selective.hasBadges()&&!selective.hasBoards());
+partial.getLeaderboardManager=host.getLeaderboardManager;
+assert(selective.hasBoards()&&!selective.hasBadges());
+partial.createAchievementManager=host.createAchievementManager;
+assert(selective.hasBoards()&&selective.hasBadges());
