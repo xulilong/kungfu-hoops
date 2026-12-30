@@ -862,6 +862,42 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 }
 @media(orientation:portrait){#game{--u:min(1vw,.68dvh);--pad:max(4%,env(safe-area-inset-top),env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){#game *{animation:none!important;transition:none!important}}
+/* One action per lesson. Touch and keyboard cues never compete for space. */
+#overlay:has(.playbook) #panel:not(.result),#overlay:has(.book) #panel:not(.result){width:min(94%,53em);padding:1.1em 1.6em 1.12em}
+#panel .playbook header,#panel .playbook nav,#panel .playbook header>div{display:flex;align-items:center;gap:.4em}
+#panel .playbook header{justify-content:space-between}
+#panel .playbook h2{margin:0;font-size:1.8em}
+#panel .playbook header button{font-size:1em;min-width:5em;clip-path:var(--cut);background:#0c1513}
+#panel .playbook header button.picked{color:#ffdf91;background:#715033a1;box-shadow:inset 0 0 0 .1em #ffcc69}
+#panel .playbook nav{margin:.58em 0 .9em;border-bottom:1px solid var(--rule)}
+#panel .playbook nav button{flex:1;min-height:2.5em;font:900 1.18em var(--print);color:#d5d3c2}
+#panel .playbook nav .picked{color:#ffdf8d;box-shadow:inset 0 -.16em #e9af5a;background:linear-gradient(transparent,#edbf611a)}
+.training{display:grid;grid-template-columns:24% 1fr;gap:1.64em;text-align:left;min-height:14.8em}
+.training aside{display:grid;gap:.37em;grid-template-rows:repeat(4,1fr)}
+#panel .training aside button{font:900 1.17em var(--print);color:#ebdcc1;background:#05110e88;clip-path:var(--cut);border-left:.14em solid #e7c27d32}
+#panel .training aside .picked{color:#fff7d9;background:linear-gradient(108deg,#ad311e,#71291b);border-color:#ffb858}
+.tips{display:flex;flex-direction:column;justify-content:space-between;gap:.54em}
+.tips>strong{font:900 1.54em/1.23 var(--print);color:#ffdf99}
+.tips ol{margin:0;list-style:none;padding:0}
+.tips li{display:flex;align-items:center;gap:.65em;font-size:1.08em;color:#fff4db;line-height:1.4;min-height:2.02em}
+.tips li i{display:grid;place-items:center;width:1.49em;flex:none;height:1.49em;color:#ffdc92;border:1px solid #bf864960;font:italic 800 .93em var(--num);background:#be823319;clip-path:var(--cut)}
+.shotDrill,.keyHint{display:flex;align-items:center;gap:1.1em;padding:.48em 1.13em;min-height:4.58em;background:#03100fb3;border:1px solid var(--rule);clip-path:var(--cut);color:#fae7bb}
+.shotDrill{display:grid;grid-template-columns:1fr 6em;column-gap:1.5em;row-gap:.25em;text-align:center}
+#panel .practiceKey,.keyHint strong{color:#281404;background:linear-gradient(120deg,#ecab54,#ffe8a3);clip-path:var(--cut);display:grid;place-items:center;font-size:1.19em;min-height:2.78em;width:100%;grid-column:2;grid-row:1/3}
+.keyHint strong{min-width:4.9em;width:auto;padding:0 .8em;min-height:2.4em}
+#panel .practiceKey.held{background:#6ee1ac;transform:scale(.94)}
+.drillBar{height:.8em;background:#263743;border:1px solid #bbbfae;position:relative;margin-top:.45em}
+.drillBar i,.drillBar u{position:absolute;top:0;left:58%;height:100%;width:24%;background:#46ed94}
+.drillBar u{left:0;top:-47%;height:194%;width:.26em;background:white;box-shadow:0 0 .3em #000}
+#panel .playbook footer{margin-top:1em}
+#panel .book .lootRule{display:flex;align-items:center;justify-content:center;gap:.45em;color:#ffd78e;font-weight:700;font-size:1em;line-height:1.42;margin:.28em auto .5em}
+#panel .book .lootRule svg{height:1.1em;width:1.1em}
+#panel .book nav{margin:.46em 0 .64em}
+#panel .book .desc .howTo{font-size:.92em;line-height:1.5;padding-top:.42em;border-top:1px solid var(--rule);color:#fad18a}
+#panel .book .desc p{font-size:1em;margin:.42em 0}
+#panel .book .desc button{margin-top:.38em}
+#panel .book footer{margin-top:.72em}
+#panel .book footer span{flex:1.72;font-size:.92em;color:#eedcba}
 </style><!--
 The MIT License
 
@@ -904,7 +940,7 @@ To rebuild player.js, place the three source files together in a directory and r
  <div id="me">我</div><i id="passCue" aria-hidden="true" hidden></i>
  <button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
  <div id="status"><em><i id="stamina"></i></em><em><i id="poise"></i></em></div>
- <button id="loadout" aria-label="查看本局装备"></button><div id="buffs" hidden></div><div id="dropTip" hidden></div><div id="notice" hidden></div>
+ <button id="loadout" aria-label="查看本局道具"></button><div id="buffs" hidden></div><div id="dropTip" hidden></div><div id="notice" hidden></div>
  <div id="meter" hidden><i></i><b></b></div>
  <div id="roadTag" hidden></div>
  <div id="neighborhood" hidden>
@@ -934,7 +970,7 @@ To rebuild player.js, place the three source files together in a directory and r
  </button>
  <div id="homeTools">
   <button id="wardrobe" aria-label="球员造型"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 3-6 3 2 6 3-1.5V21h10V10.5l3 1.5 2-6-6-3q-4 5.1-8 0ZM7 17.8h10M10.5 10.5l2-1.5v5.5"/></svg>造型</button>
-  <button id="book" aria-label="装备图鉴">图鉴</button>
+  <button id="book" aria-label="道具图鉴">道具图鉴</button>
   <button id="guide" aria-label="招式谱">招式</button>
   <button id="demo" aria-label="看动作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9.6"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>演示</button>
  </div>
@@ -1930,12 +1966,13 @@ if(typeof module!=='undefined')module.exports={Arena,items,builds,rarity,codex};
 // Only indices and centimetres are persisted. Keep order stable for existing players.
 const Looks=(()=>{
  const faces=['阳光','痞帅','硬朗','棱角','霜须','长脸','宽颌','英气','鹅蛋','高颧','圆脸','心形'];
- const hair=['束带','板寸','偏分','发髻','背头','短碎','马尾','双髻'];
+ const hair=['束带','板寸','偏分','发髻','背头','短碎','马尾','双髻','前刺','纹理烫'];
+ const cuts=model=>model>=8?[0,1,2,3,4,5,6,7]:[0,1,2,3,4,5,8,9,6,7];
  const frame=['精瘦','匀称','健壮','厚实'];
  const preset=(model=0,cut=5,height=186,body=1)=>({model,cut,height,body});
  const normal=u=>{
   const pick=(key,lo,hi,fallback)=>Number.isInteger(u?.[key])&&u[key]>=lo&&u[key]<=hi?u[key]:fallback;
-  return preset(pick('model',0,11,0),pick('cut',0,7,u?.model?0:5),pick('height',165,210,186),pick('body',0,3,1))
+  return preset(pick('model',0,11,0),pick('cut',0,u?.model>=8?7:9,u?.model?0:5),pick('height',165,210,186),pick('body',0,3,1))
  };
  const wear=u=>{
   const a=normal(u);
@@ -1945,7 +1982,7 @@ const Looks=(()=>{
   preset(7,0,176,0),preset(4,4,182,1),preset(8,6,174,1),preset(6,1,205,3),
   preset(9,7,183,0),preset(1,5,191,2),preset(3,3,198,2),preset()
  ];
- return {faces,hair,frame,preset,normal,wear,rivals}
+ return {faces,hair,cuts,frame,preset,normal,wear,rivals}
 })();
 const Road=(()=>{
  const cast=[
@@ -3793,7 +3830,7 @@ function createView(canvas){
   if(!m.full)while(actors.length>Math.max(4,m.players.length))actors.pop().dispose();
   for(const p of m.players){
    const u=m.uniform?.[p.i],idx=u?.model??p.i,cut=u?.cut??[5,1,2,3][p.i],frame=u?.body??1;
-   const key=idx*32+cut*4+frame;
+   const key=idx*64+cut*4+frame;
    if(actors[p.i]?.key===key)continue;
    const old=actors[p.i];
    actors[p.i]=makeActor(idx,cut,frame);
@@ -4440,6 +4477,27 @@ function createView(canvas){
    }
   }
  }
+ // A shared, mipmapped comb of fine fibres. Its alpha separates individual
+ // strands near the tip of a curved lock without sorting transparent meshes.
+ let fibreMat;
+ function hairMaterial(){
+  if(fibreMat)return fibreMat;
+  const map=tex(256,512,(c,w,h)=>{
+   let seed=723;
+   const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let j=0;j<460;j++){
+    const u=next(),x=8+240*u,x1=x+(next()-.5)*28;
+    const y=h*(.006+.135*next()+.24*(2*u-1)**2);
+    const v=Math.round(17+next()**2*42);
+    c.lineWidth=.7+next()*2.1;c.lineCap='round';
+    c.strokeStyle='rgb('+v+','+Math.round(.855*v)+','+Math.round(.798*v)+')';
+    c.beginPath();c.moveTo(x,h);c.bezierCurveTo(x-11,h*.62,x1+12,h*.33,x1,y);c.stroke()
+   }
+  });
+  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  fibreMat=new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.38,side:T.DoubleSide,roughness:.71});
+  return fibreMat
+ }
  function makeActor(i,cut,frame){
   const foe=i%2,female=i>=8;
   const skin=[0xeab18c,0xb47656,0xd79b73,0x9e6243,0xb67e5e,0xd69a76,0xac6947,0xc78662,0xf5c3a3,0xefbc9e,0xe2a681,0xf3bda0][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
@@ -4482,7 +4540,8 @@ function createView(canvas){
   const cropped=cut===1,tied=cut===3||cut===6||cut===7,silver=cut===4;
   const hair=female?0x25181a:silver?0x292726:0x191516;
   const line=female?[0x211416,0x2b1917,0x352321,0x402a23]:silver?[0x2d2c2b,0x3d3834,0x615a52,0x3b3837]:[0x100e11,0x191619,0x201c1b,0x28201e];
-  const fringe=!female&&(cut===0||cut===5);
+  const spikes=!female&&cut===8,waves=!female&&cut===9;
+  const fringe=!female&&(cut===0||cut===5||spikes||waves);
   let wave=179+i*76+cut*431;
   const jitter=()=>((wave=Math.imul(1664525,wave)+1013904223>>>0)/4294967296);
   const strand=(g,color,path,r,thin=.03)=>{
@@ -4516,17 +4575,19 @@ function createView(canvas){
     // Taper through the occipital curve into the nape. Terminate within
     // the neck at the centre and rise around the ears.
     const side=Math.abs(Math.sin(a)),rear=1-front;
-    p.z+=rear*[.042,.012,.001,0][j];
-    p.x*=1-rear*[.28,.105,.058,0][j];
+    p.z+=rear*[.032,.008,.001,0][j];
+    p.x*=1-rear*[.128,.071,.038,0][j];
     const edge=.002*Math.sin(17*a)+.0018*Math.sin(31*a+.4);
-    p.y+=rear*(.011+.031*side**3+edge)*[1,.45,.1,0][j];
+    const ear=Math.exp(-(((Math.cos(a)-.04)/.39)**2));
+    p.y+=rear*(.005+.007*side**3+.029*ear+.36*edge)*[1,.39,.08,0][j];
     if(fringe){
      const split=Math.exp(-(((Math.sin(a)+.23)/.28)**2));
-     p.y+=front*(.011+.012*split+edge)*[1,.73,.4,.24][j];
+     p.y+=front*(.009+.012*split+edge+(spikes?.016:0))*[1,.73,.4,.24][j];
     }
    }
    const t=smooth01((p.y-.055)/.097);
-   if(cropped){p.x*=.96;p.y-=t*.013;p.z*=.989}
+   if(cropped||spikes){p.x*=.962;p.y-=t*.012;p.z*=.987}
+   if(fringe&&j<5)p.x*=.965;
    if(j>1&&j<9){
     const angle=a+t*(cut===2?-.66:.54);
     const ridge=(Math.cos(29*angle)+.52*Math.sin(11*angle))*(cropped?.00044:.0017);
@@ -4544,48 +4605,73 @@ function createView(canvas){
   if(fringe){
    // Broad, curved locks follow the scalp, narrowing and separating at the
    // fringe. Build one indexed surface for all layers, including the flyaways.
-   const xyz=[],norm=[],rgb=[],idx=[],baseTint=new T.Color(0x211916);
+   const xyz=[],norm=[],rgb=[],uv=[],idx=[];
    const lock=(centre,width,from,to,lift,lean,tip,steps,cols)=>{
-    const phase=6.28*jitter(),tint=.69+.47*jitter();
+    const phase=6.28*jitter(),tint=.78+.62*jitter(),flip=jitter()<.5;
     for(let k=0;k<=steps;k++){
      const t=k/steps,arc=Math.sin(t*PI),end=smooth01((t-.47)/.53);
      const a=from+(to-from)*t;
-     const sweep=lean*arc+tip*end+.032*Math.sin(2*PI*t+phase);
-     const spread=width*(.75+.25*arc)*(1-.985*end**2);
+     const sweep=lean*arc+tip*end+(waves?.106:.041)*Math.sin((waves?3.4:2)*PI*t+phase);
+     const spread=width*(.82+.19*arc)*(1-(spikes?.83:.56)*end**2);
      for(let j=0;j<=cols;j++){
       const s=2*j/cols-1,w=centre+s*spread+sweep;
       const groove=Math.sin(7*s+phase+.85*t),h=1-s*s;
       const r=lift*(.28+.72*arc)*(.36+.64*h)+.00052*groove;
       const theta=a-.075*s*s*t,cs=Math.cos(w);
       const dir=V(Math.sin(w),cs*Math.cos(theta),cs*Math.sin(theta));
-      const x=(.099+r)*dir.x,y=.032+(.12+r)*dir.y,z=-.005+(.132+r)*dir.z;
+      const frontSpike=spikes&&to>1&&Math.abs(centre)<1.07;
+      const push=frontSpike?end**1.55*Math.max(0,1-1.25*centre*centre):0;
+      const height=waves?.009*Math.cos(t*12+phase)*arc:0;
+      const x=((spikes?.093:.098)+r)*dir.x+.012*Math.sin(phase)*push;
+      const y=.032+((spikes?.112:.12)+r+height)*dir.y+(.06+.022*Math.cos(phase))*push;
+      const z=-.005+(.132+r+height)*dir.z+.025*push;
       const n=V(Math.cos(w),-Math.sin(w)*Math.cos(theta),-Math.sin(w)*Math.sin(theta));
       n.multiplyScalar(.34*s+.049*groove).add(dir).normalize();
-      const light=tint*(.71+.42*h+.17*groove+.16*arc);
+      const light=tint*(.45+.49*h+.18*groove+.25*arc+.12*t);
       const b=xyz.length/3,e=b+cols+1;
       xyz.push(x,y,z);norm.push(n.x,n.y,n.z);
-      rgb.push(baseTint.r*light,baseTint.g*light,baseTint.b*light);
+      rgb.push(light,light,light);uv.push(flip?1-j/cols:j/cols,t);
       if(j<cols&&k<steps)idx.push(b,e,b+1,b+1,e,e+1)
      }
     }
    };
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
-    const fall=1.554-.205*part+.194*(jitter()-.5)+.13*u*u-(cut===0?.135:0);
-    const drift=w<-.23?-.14:.21;
-    lock(w,.134+jitter()*.064,-.83,fall,.006+.005*jitter(),drift,drift*.50+.09*(jitter()-.5),14,6);
+    const fall=(spikes?1.255:waves?1.70:1.655)-(spikes?0:.154)*part+.19*(jitter()-.5)+.11*u*u-(cut===0?.155:0);
+    const drift=spikes?-.06*w:w<-.23?-.16:.21;
+    lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
-    if(Math.abs(u)<.91)lock(w+.033,.022+.04*jitter(),.51,fall+.012+.06*jitter(),
-     .01,.72*drift,-.04+.145*(jitter()-.5),8,4)
+    if(Math.abs(u)<.91)lock(w+.033,.059+.045*jitter(),.43,fall+.025+.075*jitter(),
+     .012,.72*drift,-.04+.145*(jitter()-.5),9,4)
    }
    for(let j=-9;j<=9;j++){
     const w=j*.131;
-    lock(w,.13+.05*jitter(),-1.08,.64+.61*jitter(),.012+.009*jitter(),
+    lock(w,.14+.068*jitter(),-1.21,.56+.43*jitter(),(spikes?.015:.009)+.012*jitter(),
      -.13+.18*jitter(),.16+.12*jitter(),12,6)
+   }
+   // Short layers blend the temples and back, following the head as it turns.
+   for(let j=0;j<48;j++){
+    const angle=1.1+j*(2*PI-2.2)/47;
+    const side=Math.abs(Math.sin(angle)),ear=Math.exp(-(((Math.cos(angle)-.04)/.45)**2));
+    const endY=-.059+.025*side+.032*ear+.011*(jitter()-.5);
+    for(let k=0;k<=7;k++){
+     const t=k/7,y=.095+(endY-.095)*t;
+     for(let n=0;n<=3;n++){
+      const u=n/3,a=angle+(u-.5)*(.27-.085*t)+.17*(1-t);
+      const radius=1-.13*(1-t)**3-.168*t**4+(spikes?-.05:0);
+      const x=.095*radius*Math.sin(a),z=-.011+.126*radius*Math.cos(a);
+      const b=xyz.length/3;
+      xyz.push(x,y,z);norm.push(Math.sin(a),.31-.4*t,Math.cos(a));
+      const tint=.65+.31*t+.16*Math.cos(angle*39);
+      rgb.push(tint,tint,tint);uv.push(u,t);
+      if(n<3&&k<7)idx.push(b,b+4,b+1,b+1,b+4,b+5)
+     }
+    }
    }
    const locks=new T.BufferGeometry();
    for(const [key,data] of [['position',xyz],['normal',norm],['color',rgb]])locks.setAttribute(key,new T.Float32BufferAttribute(data,3));
-   locks.setIndex(idx);mesh(head,locks,hair)
+   locks.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   locks.setIndex(idx);mesh(head,locks,hairMaterial())
   }
   if(!female&&(cut===2||silver)){
    for(let j=0;j<26;j++){
@@ -5728,7 +5814,7 @@ if(!prefs.lane24){prefs.size=2;prefs.lane24=true}
 prefs.seen=[...new Set((Array.isArray(prefs.seen)?prefs.seen:[]).filter(id=>items[id]))];
 function save(){if(rehearsal)return;try{saves.setItem('kungfu.court.v2',JSON.stringify(prefs))}catch{}}
 function drawPrefs(){
- $('book').innerHTML=icon(5)+'图鉴';
+ $('book').innerHTML=icon(5)+'道具图鉴';
  $('guide').innerHTML=icon(0)+'招式';
  $('quickInfo').textContent=prefs.size+'V'+prefs.size+' · '+(prefs.hard?'高手':'新秀')+' · '+schools[prefs.school].name;
 
@@ -5765,6 +5851,7 @@ function sound(id){
 }
 on('sound',()=>{prefs.sound=!prefs.sound;audio();sound('tick');save();drawPrefs()});
 function show(html){
+ if(drill){drill.release(true);drill=null}
  if(state==='home')cancelAnimationFrame(film);
  bridge.unmount();
  overlay.classList.toggle('story',html.startsWith('<div class="chapter '));
@@ -5775,6 +5862,12 @@ function show(html){
  if(act.startsWith('t-'))return leagueAction(act.slice(2),+el.value);
  if(act.startsWith('c-'))return roadKey(act.slice(2),+el.value);
  if(act==='home')goHome();if(act==='start')start();if(act==='resume')resume();
+ if(act==='lesson'){lesson=+el.value;return playbook()}
+ if(act==='device'){keysMode=!!+el.value;return playbook()}
+ if(act==='lessonDemo'){
+  if(drill){drill.release(true);drill=null}
+  lessonDemo=true;$('exitDemo').textContent='‹　招式谱';return demo(+el.value)
+ }
  if(act==='guide')guide();if(act==='pause')pause();if(act==='zoom'){view.toggle();view.render(match,0);locker('options')}
  if(act==='options'||act==='bag')locker(act)
  if(act==='keys'){prefs.classic=!prefs.classic;save();$('actions').classList.toggle('compact',!prefs.classic);locker('options')}
@@ -5810,12 +5903,68 @@ const symbols=[
 ];
 function icon(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[n]+'"/></svg>'}
 drawPrefs();
-function guide(){
- const playTip=state==='pause'&&match.stage?.team?'<b>传球</b>青圈是接球人。推方向再传，松开自动选人。防守时点换人。':'<b>夺宝</b>靠近自动装备。三连击可掉秘籍，每队间隔 8 秒。';
- const combos=prefs.classic?'按住格挡 G，传球 L，绝技 C。':'出招键下滑按住格挡，上滑放绝技。';
- const art=state==='pause'?match.user.art:null;
- const personal=art?'<p><b>'+art.name+'</b>'+art.steps+'　'+art.desc+'</p>':'';
- show('<h2>招式谱</h2><div class="guide">'+personal+'<p><b>运球</b>左侧拖动，点突破 J 过人。防守时松开方向再点可抢断。</p><p><b>投篮</b>轻点快投，长按 K 在绿区松手。近筐自动上篮或扣篮。</p><p><b>连招</b>轻点出招 F 连击，长按使出个人招式。冷却时长按打收招。持球前两击命中可接突破、投篮或传球。</p><p><b>反抢</b>'+combos+'完美格挡后，贴身点反抢。</p><p>'+playTip+'</p><p>'+(state==='pause'&&match.stage?match.goal:21)+' 分制　·　'+(state==='pause'&&match.apprentice?'第三战后可拜师习得绝技':'真气满后可用「'+schools[state==='pause'?match.school:prefs.school].skill+'」。')+'</p></div><footer>'+btn(state==='pause'?'pause':'home','返回')+(state==='pause'?btn('book','查看装备','gold'):cb('arts','人物招式　›',0,'gold'))+'</footer>')
+// Interactive playbook. Only the shot meter advances while a game is paused.
+let lesson=0,keysMode=!window.matchMedia?.('(pointer:coarse)').matches&&!(globalThis.navigator?.maxTouchPoints>0);
+let lessonDemo=false,drill=null;
+function guide(){lesson=0;playbook()}
+function playbook(){
+ const pause=state==='pause',touch=!keysMode,compact=touch&&!prefs.classic;
+ const button=(mobile,key)=>touch?'「'+mobile+'」':key+' 键';
+ const move=button('突破','J'),shot=button('投篮','K'),hit=button('出招','F');
+ const stick=touch?'左手拖动摇杆':'用 WASD 或方向键',stop=touch?'松开左手摇杆':'松开方向键和 WASD';
+ const guard=compact?'从「出招」向下滑，按住别松':'按住'+button('格挡','G');
+ const school=pause?match.school:prefs.school,skill=schools[school].skill;
+ const art=pause?match.user.art:Arts.styles[12+(hero?.root??0)];
+ const solo=(pause?match.size:prefs.size)===1;
+ const entries=[
+  ['投篮','怎么投得准？','持球，站在篮下以外的位置。','按住'+shot+'，看白线移动。','白线进入绿色区域时松手。',touch?'投篮':'K',2],
+  ['突破','怎么绕过防守？','带球靠近防守人。',stick+'，朝对手身旁的空当移动。','保持方向，点一下'+move+'。',touch?'突破':'J'],
+  ['上篮扣篮','怎么扣篮？','持球向篮筐跑，观察投篮键。','显示「上篮」时点一下就能上篮。','再靠近，显示「扣篮」时按'+button('扣篮','K')+'。',touch?'扣篮':'K',4],
+  ['传球','怎么把球给队友？',solo?'单挑没有队友，搭档赛里可以传球。':'自己拿球，等队友跑出空位。','点一下'+button('传球','L')+'，接球后你控制队友。','全场赛可推方向选人，青圈标出接球人。',touch?'传球':'L'],
+  ['抢断','怎么把球抢回来？',stick+'靠近带球的对手。',stop+'，等「闪避」变成「抢断」。','马上点一下'+button('抢断','J')+'。',touch?'抢断':'J'],
+  ['盖帽','怎么拦住投篮？','站到持球人和篮筐之间。','对手抬手投篮时，点一下'+button('盖帽','K')+'。','球掉到地上时，同一个键可以抢篮板。',touch?'盖帽':'K'],
+  ['格挡反抢','对手出拳怎么办？','等持球的对手靠近、准备出拳。',guard+'。','挡准后出现「反抢」，立刻点'+button('反抢','J')+'。',compact?'↓ 按住':touch?'格挡':'G'],
+  ['换人','怎么换队友防守？',solo?'单挑不能换人，搭档赛里可以换。':'等对方持球，或球落地。','点一下'+button('换人','L')+'。','看脚下的金圈，移动新球员去防守。',touch?'换人':'L'],
+  ['三连击','怎么打出三连击？','贴近对手，轻点'+hit+'。','第一拳打中，再轻点两次，别长按。','持球时前两拳命中，也可以接投篮。',touch?'出招':'F',1],
+  ['个人招式','怎么用'+(art?.name||'重击')+'？','靠近对手，等出招键的倒计时结束。','按住'+hit+'约半秒再松开。',art?.desc||'没有个人招式时会打出重击。',touch?'出招':'F'],
+  ['门派绝技','怎么用'+skill+'？',pause&&match.apprentice?'先打完第三战，拜师学会绝技。':'先攒满 100 点真气。',['持球跑到篮筐 5 米内。','自己持球，找一个空位。','对手持球时，靠近到 4 米内。'][school],compact?'从「出招」向上滑。':'点一下'+button('绝技','C')+'。',compact?'↑ 上滑':touch?'绝技':'C'],
+  ['捡道具','球场的宝箱怎么开？','等宝箱落地，找到发光的圆圈。',stick+'，跑进光圈就能自动拾取。','队友也能捡，效果只留在这一局。',touch?'摇杆':'WASD']
+ ];
+ const row=entries[lesson],group=Math.floor(lesson/4);
+ const choice=(id,name,j,selected)=>btn(id,name,selected?'picked':'',j);
+ const tabs=['进攻','防守','功夫与道具'].map((t,j)=>choice('lesson',t,4*j,group===j)).join('');
+ const menu=entries.slice(group*4,group*4+4).map(([name],j)=>choice('lesson',name,j+4*group,lesson%4===j)).join('');
+ const steps=row.slice(2,5).map((v,j)=>'<li><i>'+(j+1)+'</i><span>'+v+'</span></li>').join('');
+ const hint=lesson===0?'<div class="shotDrill"><div class="drillBar"><i></i><u id="needle"></u></div><span id="verdict" role="status">'+(touch?'按住右边的投篮键试试':'按住 K 键试试')+'</span>'+btn('drill',row[5],'practiceKey').replace('<button','<button id="tryShot"')+'</div>':
+  '<div class="keyHint"><strong>'+row[5]+'</strong><span>'+['','朝空当移动时点一下','靠近篮筐再按','持球时传球','停住再抢','跟着对手起跳','挡住后马上反抢','防守时切换球员','轻点三次','长按约半秒','真气满时使用','跑进光圈，无需开箱'][lesson]+'</span></div>';
+ const watch=!pause&&row[6]!=null?btn('lessonDemo','看'+['跳投','','扣篮','','','','','','连招'][lesson]+'演示','gold',row[6]):'';
+ const more=lesson===11||pause?btn('book','道具图鉴'):cb('arts','人物招式',0,'');
+ show('<div class="playbook"><header><h2>招式谱</h2><div>'+choice('device','手机',0,touch)+choice('device','键盘',1,!touch)+'</div></header><nav>'+tabs+'</nav><div class="training"><aside>'+menu+'</aside><div class="tips"><strong>'+row[1]+'</strong><ol>'+steps+'</ol>'+hint+'</div></div><footer>'+btn(pause?'pause':'home','返回')+more+watch+'</footer></div>');
+ if(lesson===0)shotLesson()
+}
+function shotLesson(){
+ const target=$('tryShot'),pin=$('needle'),verdict=$('verdict');
+ if(!target||!pin||!verdict)return;
+ let start=null,raf=null,ptr=null;
+ const power=()=>1-Math.abs(1-(performance.now()-start)*.00118%2);
+ function tick(){pin.style.left=power()*100+'%';raf=requestAnimationFrame(tick)}
+ const press=()=>{
+  if(start!==null)return;
+  start=performance.now();target.classList.toggle('held',true);verdict.textContent='进绿区就松手';tick()
+ };
+ const release=(cancel=false)=>{
+  if(start===null)return;
+  const p=power();cancelAnimationFrame(raf);pin.style.left=p*100+'%';target.classList.toggle('held',false);
+  verdict.textContent=cancel?'再试一次':Math.abs(p-.7)<.121?'好球！时机正好':p<.58?'还没到绿区，再多按一会儿':'过了绿区，下次早一点松手';
+  start=null;ptr=null
+ };
+ drill={press,release};
+ target.onpointerdown=e=>{if(start!==null)return;e.preventDefault();ptr=e.pointerId;target.setPointerCapture(ptr);press()};
+ target.onpointerup=e=>{if(e.pointerId===ptr)release()};
+ target.onpointercancel=target.onlostpointercapture=e=>{if(e.pointerId===ptr)release(true)}
+}
+function exitMotion(){
+ const back=lessonDemo;goHome();if(back)playbook()
 }
 let page=0,selected=0;
 function book(n=page,sel=0){
@@ -5824,12 +5973,16 @@ function book(n=page,sel=0){
  let tabs=slots.concat('套装').map((name,j)=>btn('tab',name,n===j?'chosen':'',j)).join('');
  let list=tab.map((it,j)=>{
   const name=sets?it[0]:it.name,mark=sets?it[1].every(owned):owned(it.id);
-  return btn('select','<i style="color:'+(sets?'#ffcc60':hues[it.rank])+'">'+(sets?icon(n):kitGlyph(n,it.id))+'</i><span>'+name+'</span><small>'+(mark?'已收集':sets?'可试装':qualities[it.rank])+'</small>',j===selected?'chosen':'',j)
+  return btn('select','<i style="color:'+(sets?'#ffcc60':hues[it.rank])+'">'+(sets?icon(n):kitGlyph(n,it.id))+'</i><span>'+name+'</span><small>'+(sets?(mark?'都捡过':'可试装'):mark?'捡到过':qualities[it.rank])+'</small>',j===selected?'chosen':'',j)
  }).join('');
  const head=sets?current[0]:current.name,body=sets?current[2]:current.desc;
- const subtitle=sets?current[1].map(id=>items[id].name).join(' ＋ '):qualities[current.rank]+' · '+slots[n]+(owned(current.id)?'　已收集':'　未收集');
+ const subtitle=sets?current[1].map(id=>items[id].name).join(' ＋ '):qualities[current.rank]+' · '+slots[n]+(owned(current.id)?'　捡到过':'　还没捡到');
+ const rule=sets?'同一局中凑齐对应道具，套装自动生效。':n===5?'三连击命中后，跑进卷轴光圈拾取。':n===4?'场上会出现奇物，跑进光圈就能使用。':'宝箱落地后跑进光圈，随机捡到一件道具。';
+ const giftId=sets?-1:Road.cast.slice(0,7).findIndex(p=>p.gift===current.id);
+ const source=giftId<0?'':'生涯战胜'+Road.cast[giftId].name+'可解锁同款信物，在裁缝铺选带。';
+ const how=sets?(selected===2?'先后拾取两件护具即可熔合。':'同队共享效果，换掉其中一件会失效。'):n>=4?(n===5?'捡到立即生效。每队每 8 秒最多掉一本。':'捡到立即使用，无法留到下一局。'):'全队共享。'+(n===1&&['iron','thorn'].includes(current.id)?'铁布衫与反震甲可熔合。':'同类道具会替换。')+source;
  const back=state==='pause'?'pause':'home';
- show('<div class="book"><header>装备图鉴 <small>收集 '+prefs.seen.length+' / '+codex.length+'</small></header><nav>'+tabs+'</nav><div class="page"><div class="index">'+list+'</div><div class="desc"><div style="color:'+(sets?'#ffcc60':hues[current.rank])+'">'+(sets?icon(n):kitGlyph(n,current.id))+'<strong>'+head+'</strong></div><small>'+subtitle+'</small><p>'+body+'</p>'+(sets&&back==='home'?btn('trial','试装开练','gold',selected):'')+'</div></div><footer>'+btn(back,'返回')+(sets?'<span>试装局不计战绩与收集</span>':btn('tab','套装搭配','gold',6))+'</footer></div>')
+ show('<div class="book"><header>道具图鉴 <small>捡到过 '+prefs.seen.length+' / '+codex.length+'</small></header><div class="lootRule">'+icon(5)+rule+'</div><nav>'+tabs+'</nav><div class="page"><div class="index">'+list+'</div><div class="desc"><div style="color:'+(sets?'#ffcc60':hues[current.rank])+'">'+(sets?icon(n):kitGlyph(n,current.id))+'<strong>'+head+'</strong></div><small>'+subtitle+'</small><p>'+body+'</p><div class="howTo">'+how+'</div>'+(sets&&back==='home'?btn('trial','试用这套搭配','gold',selected):'')+'</div></div><footer>'+btn(back,'返回')+'<span>'+(sets?'试用不计战绩，也不点亮图鉴':'只记录捡过的道具，效果当局有效')+'</span>'+(sets?btn('tab','看道具','',0):btn('tab','套装搭配','gold',6))+'</footer></div>')
 }
 on('book',()=>book(0));on('loadout',()=>pause('bag'));
 let selectedGear=-1;
@@ -5855,7 +6008,7 @@ function locker(page='main'){
   const team=(name,score)=>'<div class="club"><strong>'+score+'</strong><span>'+name+'</span></div>';
   inner='<header>'+btn(match.stage?'c-yard':'home',leave+'退出')+'<span>'+heading+'</span>'+btn('options',tune+'设置')+'</header>'+
    '<div class="scoreline">'+team(match.stage?'长乐里':'龙门',match.score[0])+'<time>'+time+'</time>'+team(match.stage?.team?opponent(match.stage):match.stage?C[match.stage.rival].name:'虎门',match.score[1])+'</div>'+resume+
-   '<nav>'+btn('bag',icon(1)+'装备'+(count?'<sup>'+count+'</sup>':''))+btn('inspect',face+'球员')+btn('guide',icon(0)+'招式')+btn('book',icon(5)+'图鉴')+'</nav>'
+   '<nav>'+btn('bag',icon(1)+'本局道具'+(count?'<sup>'+count+'</sup>':''))+btn('inspect',face+'球员')+btn('guide',icon(0)+'招式')+btn('book',icon(5)+'道具图鉴')+'</nav>'
  }else{
   const slotsPanel=page==='bag';
   const back=btn('pause',svg('M14 5l-7 7 7 7')+'返回');
@@ -5868,12 +6021,12 @@ function locker(page='main'){
     const owned=items[id];
     return btn('gear','<i style="color:'+hues[owned.rank]+'">'+kitGlyph(i,id)+'</i><span>'+owned.name+'</span>','slot'+(i===selectedGear?' current':''),i)
    }).join('');
-   const detail=item?'<b style="color:'+hues[item.rank]+'">'+qualities[item.rank]+'</b>'+item.desc:'靠近宝箱，自动装备';
+   const detail=item?'<b style="color:'+hues[item.rank]+'">'+qualities[item.rank]+'</b>'+item.desc:'等待宝箱落地，跑进光圈就能拾取';
    body='<div class="rack">'+strip+'</div><div class="perk">'+detail+'</div><small>'+sets+'</small>'
   }else{
    body='<div class="options">'+btn('keys','操作布局<span>'+(prefs.classic?'独立按键':'精简按键')+'　⇄</span>')+btn('zoom','比赛视角<span>'+(view.wide?'全景':'近景')+'　⇄</span>')+btn('audio','比赛音效<span>'+(prefs.sound?'开启':'关闭')+'　⇄</span>')+'</div>'
   }
-  inner='<header>'+back+'<span>'+(slotsPanel?'本局装备':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'图鉴'):'')+'</header><div class="drawer">'+body+'</div>'+resume
+  inner='<header>'+back+'<span>'+(slotsPanel?'本局道具':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'道具图鉴'):'')+'</header><div class="drawer">'+body+'</div>'+resume
  }
  show('<div class="locker" data-page="'+page+'">'+inner+'</div>')
 }
@@ -5928,6 +6081,8 @@ function clear(){
  if(match)match.cancelHeld()
 }
 function goHome(){
+ if(drill){drill.release(true);drill=null}
+ lessonDemo=false;$('exitDemo').textContent='‹　大厅';
  bridge.unmount();refreshHome();
  hud.classList.toggle('walking',false);$('neighborhood').hidden=true;$('roadTag').hidden=true;
  pending=-1;card='';
@@ -5942,6 +6097,7 @@ function pause(page){
  view.render(match,0);locker(page==='bag'?page:'main')
 }
 function resume(){
+ if(drill){drill.release(true);drill=null}
  if(state==='pause')view.render(match,0);state='play';overlay.hidden=true;hud.hidden=false;last=performance.now();cancelAnimationFrame(film);film=requestAnimationFrame(frame)
 }
 function start(trial=-1,stage=-1){
@@ -6122,6 +6278,8 @@ for(let key of ['move','pass','shot','super','fight','guard']){
 const map={KeyF:'fight',KeyG:'guard',KeyH:'heavy',KeyJ:'move',KeyK:'shot',Space:'shot',KeyL:'pass',KeyC:'super'};
 document.onkeydown=e=>{
  if(e.repeat||e.target?.tagName==='INPUT')return;
+ if(drill&&(e.code==='KeyK'||e.code==='Space')){e.preventDefault();drill.press();return}
+ if(lessonDemo&&e.code==='Escape')return exitMotion();
  if(state==='yard'){
   if(e.code==='Escape'){
    if(!$('routeList').hidden||!$('shortcuts').hidden)return closeMenus();
@@ -6137,9 +6295,9 @@ document.onkeydown=e=>{
  if(state!=='play')return;
  keys[e.code]=true;if(map[e.code]){e.preventDefault();action(map[e.code],true)}
 };
-document.onkeyup=e=>{if(state==='yard'&&(e.code==='KeyK'||e.code==='Space'))shootAround(false);keys[e.code]=false;if(map[e.code])action(map[e.code],false)};
+document.onkeyup=e=>{if(drill&&(e.code==='KeyK'||e.code==='Space')){drill.release();return}if(state==='yard'&&(e.code==='KeyK'||e.code==='Space'))shootAround(false);keys[e.code]=false;if(map[e.code])action(map[e.code],false)};
 document.oncontextmenu=e=>e.preventDefault();
-function hide(){if(state==='play')pause();else if(state==='yard')clear()}
+function hide(){drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
 window.addEventListener('blur',hide);window.addEventListener('pagehide',hide);
 window.addEventListener('resize',()=>{view?.resize();if(card==='creation'&&!platformPage&&bridge.allowed()&&!nameTyped)mountName();if(platformPage==='rename'&&!newName)readRename();if(state==='story'&&sceneCard)view.render(sceneCard,0);if(state==='pause'){if(overlay.classList.contains('inspect'))view.portrait(match);else view.render(match,0)}if(stickId!==null)resetStick()});
@@ -6204,7 +6362,7 @@ function demoFrameLoop(t){
  while(round>=1/120){stepDemo();round-=1/120}
  view.render(match,dt);film=requestAnimationFrame(demoFrameLoop)
 }
-on('demo',()=>demo(4));on('exitDemo',goHome);
+on('demo',()=>demo(4));on('exitDemo',exitMotion);
 demoIds.forEach((id,i)=>on(id,()=>demo(i)));
 on('rate',()=>{playRate=playRate===1?.35:playRate===.35?.65:1;$('rate').textContent=playRate+'×'});
 let modelId=0,modelYaw=-.26,dragPlayer=null,fullBody=false;
@@ -6583,7 +6741,10 @@ function fitAction(key,n){
   if((f.model>=8)===!!n)return;
   fitting=Looks.preset(n?8:0,n?6:5,f.height,f.body)
  }else if(key==='frame')f.body=(f.body+n+4)%4;
- else if(key==='hair')f.cut=(f.cut+n+8)%8;
+ else if(key==='hair'){
+  const choices=Looks.cuts(f.model);
+  f.cut=choices[(choices.indexOf(f.cut)+n+choices.length)%choices.length]
+ }
  else if(key==='height')f.height=cap(f.height+n,165,210);
  else if(key==='face')f.model=f.model>=8?8+(f.model-8+n+4)%4:(f.model+n+8)%8;
  editLook(!['height','frame'].includes(key))
@@ -6798,10 +6959,10 @@ function clothes(index=hero.wear){
  const tab=colors.map((n,i)=>cb('color','<i class="dye" style="background:'+['#ffbe17','#f4ead2','#62e0b9','#f58a40'][i]+'"></i>'+n,i,(i===hero.color?'picked ':'')+(hero.rank<gates[i]&&!hero.history.length?'closed':''))).join('');
  const list=C.slice(0,7).map((p,i)=>cb('inspectGift',kitGlyph(items[p.gift].slot,p.gift),i,(index===i?'picked ':'')+(!Road.gift(hero,i)?'await':''))).join('');
  const owned=Road.gift(hero,index),it=items[C[index]?.gift];
- const desc=it?it.name+'　'+(owned?it.desc:'击败'+C[index].name+'后获得。'):'赢得对手的信物，开场携带一件。';
+ const desc=it?it.name+'　'+(owned?it.desc:'击败'+C[index].name+'后获得。'):'战胜对手解锁信物，之后每场生涯赛可选一件。';
  sheet('clothes',7,'裁缝铺　#'+Road.jerseyNo(hero.num),ribbon('出战行装',cb('looks','改造型　›',0,'restyle')),
   '<div class="tabs">'+tab+'</div><p class="scout">通关第 4、9、16 战解锁新配色</p>'+
-  '<div class="allies gifts">'+list+'</div><p class="clue">'+desc+'</p><p>当前携带　'+(items[C[hero.wear]?.gift]?.name||'无')+'　·　徒手赛除外</p>',
+  '<div class="allies gifts">'+list+'</div><p class="clue">'+desc+'</p><p>长期解锁，每场带一件　'+(items[C[hero.wear]?.gift]?.name||'无')+'　·　徒手赛除外</p>',
   foot(cb('wear','卸下信物',-1),owned?cb('wear','装备信物',index,'gold'):cb('yard','回大院',0,'gold')));
  detail=index
 }
@@ -6840,7 +7001,7 @@ function roadKey(a,n){
  if(a==='scoutArt'||a==='allyArt'){
   returnFromDojo=a==='allyArt'?()=>friends(n):()=>previewGame(pending,true);return dojo(n)
  }
- if(a==='arts')return dojo(n);
+ if(a==='arts'){if(state==='home')returnFromDojo=()=>{goHome();playbook()};return dojo(n)}
  if(a==='pace'&&sceneCard instanceof Sparring){
   sceneCard.slow=!sceneCard.slow;
   panel.querySelector('.slowArt').textContent=sceneCard.slow?'常速':'慢放';return
