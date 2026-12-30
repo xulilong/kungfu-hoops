@@ -554,7 +554,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 .subtitles .narrated,.reel.after .spoken{display:none}
 .reel.after .narrated{display:block}
 #panel .spoken b{color:#ffce76;margin-right:1em}
-#panel .reel .takeFloor{display:flex;align-items:center;gap:.6em;font-size:1.22em;background:#251d1299;border:1px solid #ffdf99a6;padding:.6em 1.15em}
+#panel .reel .takeFloor{width:max-content;min-width:7.8em;min-height:3.1em;white-space:nowrap;justify-content:center;display:flex;align-items:center;gap:.6em;font-size:1.22em;background:#251d1299;border:1px solid #ffdf99a6;padding:.6em 1.15em}
 .reelTime{position:absolute;bottom:0;left:0;height:.18em;width:100%;transform-origin:left center;transform:scaleX(var(--played,0));background:#e7ad52}
 #panel .chapter .scouting .backstory{font-size:.96em;border-top:1px solid #f3d49766;padding-top:.6em;line-height:1.45;margin:.65em 0 .1em}
 .scouting{width:min(28em,52%);font-size:1em;line-height:1.45;padding:1em 1.2em;max-height:60%;overflow-y:auto;touch-action:pan-y}
@@ -2888,7 +2888,7 @@ class Sparring extends SeasonGame{
   super(Road.make(),id===6?3:0);
   this.style=id;this.walkOn='dojo';this.duel=true;this.spinBall=0;this.venue=0;
   this.uniform[0]=id>=12?outfit(actor):Road.cast[id];
-  this.uniform[1]=Road.cast[id===5?3:5];
+  this.uniform[1]={...Road.cast[id===5?3:5],color:0x274566};
   if(id===6)this.uniform[2]=Road.cast[2];
   Arts.set(this,this.players[0],id);
   this.rule='plain';this.timer=0;this.slow=false;this.setRound(false)
@@ -3343,11 +3343,20 @@ function createView(canvas){
    box(bleachers,0xb18a50,-8.86,.802,i*3,.27,.055,2.97)
   }
   batchDetails(bleachers);
-  const banner=tex(1024,96,(c,w,h)=>{
+  // Repaint the same texture only when the round changes.
+  let round=-1;
+  const banner=tex(1024,96,()=>{});
+  hall.roundSign=stage=>{
+   const next=stage?.index??25;
+   if(round===next)return;
+   round=next;
+   const c=banner.image.getContext('2d'),w=1024,h=96;
+   const legend=['三 人 合 練','四 人 快 攻','弱 側 接 應','首 輪','八 強','四 強','決 賽'][round-19]||'全 場';
    c.fillStyle='#511a13';c.fillRect(0,0,w,h);
    c.fillStyle='#ffde9e';c.font='bold 58px KaiTi,serif';c.textAlign='center';
-   c.fillText('天 下 籃 球 大 會     ◆     決 賽',w/2,68)
-  });
+   c.fillText((round<22?'市 立 訓 練 館':'天 下 籃 球 大 會')+'     ◆     '+legend,w/2,68);
+   banner.needsUpdate=true
+  };
   const ad=plane(mid,basic(0xffffff,{map:banner}),-8.78,.428,0,8.4,.74);ad.rotation.y=PI/2;
   const away=group(hall,0,0,COURT_SPAN);away.rotation.y=PI;
   secondRim=hoop.clone();secondNet=secondRim.children[hoop.children.indexOf(net)];
@@ -3453,7 +3462,7 @@ function createView(canvas){
    cat.rotation.y=Math.cos(m.elapsed*.22)>0?0:PI
   }
   if(m.full){
-   finals??=stadium();
+   finals??=stadium();finals.roundSign(m.stage);
    finals.visible=true;ground.visible=laundry.visible=journeys.visible=props.visible=lamp.visible=false;
    if(lastPlace!==8){
     for(const o of houses)o.visible=false;
