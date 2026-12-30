@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>功夫篮球 · 少年出江湖 v3.1.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>功夫篮球 · 少年出江湖 v3.2.0</title>
 <style>*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}html,body{overflow:hidden;margin:0;background:#071814;color:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
 #game{position:absolute;overflow:hidden;inset:0;width:100%;height:100%;--u:min(1dvh, .68vw);--pad:max(4%,env(safe-area-inset-left),env(safe-area-inset-right));font-size:calc(3 * var(--u))}
@@ -519,6 +519,16 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #practiceShot small:empty{display:none}
 #roadSave{bottom:3%;white-space:nowrap}
 #visit{font-size:1.1em;bottom:9%;min-width:9em}
+/* Finals: only the four adjustable spots need a touch target. */
+.squad .scriptTitle{margin-bottom:0}
+.starters{display:flex;gap:.35em;margin:1em 0}
+#panel .starters button{flex:1;gap:.25em;padding:.55em .08em;min-width:0;font-size:1.08em}
+.starters .shirt{height:3.55em}
+.starters strong{font-size:1.14em}
+.starters small{color:#f4d9aa}
+.bench{display:flex;align-items:center;flex-wrap:wrap;gap:.3em;color:#fff1d5}
+#panel .bench button{padding:.55em .72em;border:1px solid #ffe2a862;background:#251f12aa;color:#ffd181}
+#panel .squad .chapterFoot .gold{font-size:1.23em;width:9em}
 </style><!--
 The MIT License
 
@@ -586,7 +596,7 @@ To rebuild player.js, place the three source files together in a directory and r
  </div>
  <button id="fullscreen" aria-label="全屏切换" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
  <div id="homeTools"><button id="start">快速赛</button><button id="pick" aria-label="选门派与赛制">2V2 · 飞龙</button><button id="demo" aria-label="看动作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.6"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>演示</button><button id="guide" aria-label="招式谱">招式</button><button id="book" aria-label="装备图鉴">图鉴</button></div>
- <small class="edition">少年出江湖　v3.1.0</small>
+ <small class="edition">少年出江湖　v3.2.0</small>
 </section>
 <button id="sound" aria-label="音效开关"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
 <section id="showcase" hidden>
@@ -609,10 +619,16 @@ const schools=[
  {name:'流云',skill:'流云穿心',desc:'任意位置凌空出手，无视干扰，弧外得三分。'},
  {name:'伏虎',skill:'伏虎擒球',desc:'防守时隔空夺球，范围 4 米。突破冷却更快。'}
 ];
+// World +Z points to the visitors' basket. Half-court players share the near rim.
+const COURT_SPAN=24.84;
+const rimDistance=p=>Math.hypot(p.x,p.z-(p.rimZ||0));
 class Match {
  constructor(size,school,hard,emit=()=>{}){
   Object.assign(this,{size,school,hard,emit,score:[0,0],time:180,elapsed:0,golden:false,energy:60,players:[],stats:{shots:0,hits:0,blocks:0,steals:0,dunks:0,layups:0},ball:{x:0,y:1,z:0},finished:false,net:0,shake:0});
   for(let i=0;i<size*2;i++)this.players.push({i,team:i%2,phase:0});
+  this.full=size===5;
+  this.endZ=this.full?COURT_SPAN+1.16:8.5;
+  if(this.full)for(const p of this.players)p.rimZ=p.team?COURT_SPAN:0;
   this.reset(0);
  }
  reset(team){
@@ -639,7 +655,7 @@ class Match {
    if(key==='shot'&&this.charge!==null&&o===p){this.shoot(p,false,this.charge<.158?.46:this.power);this.charge=null}
    return;
   }
-  if(key==='pass'&&this.size===2){
+  if(key==='pass'&&this.size>1){
    if(o===p&&!this.action&&this.charge===null)this.throwTo(p);
    else if(this.team===1||this.loose)this.user=this.mate(p);
    return
@@ -653,7 +669,7 @@ class Match {
     this.energy=0;this.steal(p,true)
    }else{
     if(o!==p||this.action)return this.say('持球时使用');
-    if(!this.school&&dist(p)>5)return this.say('进入篮下 5 米范围');
+    if(!this.school&&rimDistance(p)>5)return this.say('进入篮下 5 米范围');
     this.energy=0;this.shoot(p,true,.7)
    }return
   }
@@ -688,20 +704,20 @@ class Match {
  }
  // Select once at gather so an approach cannot turn into another move midair.
  finishType(p){
-  const d=dist(p);
+  const d=rimDistance(p);
   if(this.teams&&this.buff(p,'giant')&&d<4)return 'dunk';
   if(d<1.82||p.drive>0&&d<2.45)return 'dunk';
   return d<3.24?'layup':'jump'
  }
  shoot(p,ult,timing){
-  const d=dist(p),type=ult?(this.school===0?'dunk':'jump'):this.finishType(p);
+  const d=rimDistance(p),type=ult?(this.school===0?'dunk':'jump'):this.finishType(p);
   const dunk=type==='dunk',layup=type==='layup',close=dunk||layup;
   const hand=close?(Math.abs(p.x)>.38?-Math.sign(p.x):p.side):-1;
   const scale=this.teams?this.scale(p):1;
   const len=dunk?(ult?.69:.534):layup?.56:.365;
   const descent=dunk?.46:layup?.39:.37;
   const peak=dunk?3.33-2.025*scale:layup?Math.max(.48,2.77-1.94*scale):.62;
-  const direction=Math.atan2(-p.x,-p.z);
+  const direction=Math.atan2(-p.x,(p.rimZ||0)-p.z);
   const origin=p.angle,turn=Math.atan2(Math.sin(direction-origin),Math.cos(direction-origin));
   this.action={p,d,dunk,layup,ult,timing,charged:this.charge!==null&&this.charge>.13,t:0,len,x:p.x,z:p.z,start:this.localBall(p),origin,turn,points:d>=6.25&&!dunk?3:2};
   // Lock the takeoff point and preserve the original scoring distance.
@@ -724,7 +740,7 @@ class Match {
    if(f.fade&&p.follow&&f.releaseX!==undefined){
     const coast=f.fade*.29*t*(2-t);
     p.x=cap(f.releaseX-Math.sin(f.dir)*coast,-6.55,6.55);
-    p.z=cap(f.releaseZ-Math.cos(f.dir)*coast,-.78,8.5)
+    p.z=cap(f.releaseZ-Math.cos(f.dir)*coast,-.78,this.endZ)
    }
   }
  }
@@ -812,10 +828,10 @@ class Match {
   const perfect=Math.abs(timing-.7)<.121;
   const contest=def.stun?0:cap((1.95-gap)/1.3,0,1)*(m.orb==="ghost"?.22:1);
   const chance=(dunk?.97:d<4?.84:d<6.25?.72:.55)-(dunk?0:Math.abs(timing-.7)*.84)-contest*(def.jump?.53:.25)+(p.team?(this.hard?.1:-.1):.08)+(m.accuracy||0);
-  const good=ult||m.orb==="dragon"&&perfect||!p.team&&perfect&&!dunk&&contest<.85||Math.random()<chance;
-  const len=dunk?.105:m.layup?.523:.64+d*.055,theta=Math.random()*Math.PI*2;
+  const good=ult||m.orb==="dragon"&&perfect||(!this.full||d<=8.4?(!p.team&&perfect&&!dunk&&contest<.85||Math.random()<chance):Math.random()<Math.min(.55,chance)*Math.exp(-.38*(d-8.4)));
+  const len=dunk?.105:m.layup?.523:.64+Math.min(d,12)*.055,theta=Math.random()*Math.PI*2;
   const miss=good?.032:.235;
-  let end={x:Math.cos(theta)*miss,z:Math.sin(theta)*miss,y:3.05};
+  let end={x:Math.cos(theta)*miss,z:(p.rimZ||0)+Math.sin(theta)*miss,y:3.05};
   p.follow=dunk?.425:m.layup?.435:.56;
   p.finish.releaseX=p.x;p.finish.releaseZ=p.z;
   this.fly={type:'shot',from:p,t:0,len,start:{...this.ball},end,points,ult,dunk,layup:m.layup,good,perfect};
@@ -829,7 +845,7 @@ class Match {
   if(this.action&&o.finish){
    o.finish.peak=o.lift;o.shoot=o.finish.descent=Math.max(.14,Math.sqrt(o.lift/5))
   }
-  this.rebound((p.x-o.x)*-2.6,3.5,1.25);
+  this.rebound((p.x-o.x)*-2.6,o.rimZ?-3.5:3.5,1.25);
  }
  rebound(vx,vz,vy){
   this.owner=null;this.action=null;this.fly={type:'loose',vx,vz,vy,t:0};this.charge=null
@@ -845,8 +861,8 @@ class Match {
   if(f.type==='loose'){
    f.vy-=9.81*dt;b.x+=f.vx*dt;b.y+=f.vy*dt;b.z+=f.vz*dt;
    if(b.y<.135){b.y=.135;f.vy*=-.61;f.vx*=.78;f.vz*=.78;if(f.vy>.8)this.emit('','bounce')}
-   if(Math.abs(b.x)>6.6)f.vx*=-.7;if(b.z>8.6||b.z<-.84)f.vz*=-.7;
-   b.x=cap(b.x,-6.6,6.6);b.z=cap(b.z,-.84,8.6);
+   if(Math.abs(b.x)>6.6)f.vx*=-.7;if(b.z>this.endZ+.1||b.z<-.84)f.vz*=-.7;
+   b.x=cap(b.x,-6.6,6.6);b.z=cap(b.z,-.84,this.endZ+.1);
    const q=this.players.filter(q=>!q.stun&&f.t>.16&&b.y<(q.jump?2.68:1.65)&&dist(q,b)<(this.buff(q,"magnet")?3.25:q.jump?1.36:.97)).sort((a,c)=>dist(a,b)-dist(c,b))[0];
    if(q){this.own(q);this.say(q.team?'对方篮板':'抢到篮板');if(!q.team)this.gain(14)}
    return
@@ -871,7 +887,7 @@ class Match {
    const blocker=this.players.find(p=>p.team!==f.from.team&&!p.stun&&p.jump>.12&&p.jump<.61&&dist(p,b)<(this.combo(p,3)?2.2:1.15)&&b.y<(this.has(p,"spring")||p.airJump?3.43:2.97));
    if(blocker&&!f.protected)return this.block(blocker);
    if(u===1){
-    if(f.good)this.basket(f);else{this.say('抢篮板','rim');this.rebound(f.end.x*11,2+Math.random()*1.7,1.65)}
+    if(f.good)this.basket(f);else{this.say('抢篮板','rim');this.rebound(f.end.x*11,(f.from.rimZ?-1:1)*(2+Math.random()*1.7),1.65)}
    }
   }
  }
@@ -944,7 +960,7 @@ class Match {
    let factor=p===this.owner&&this.charge!==null?.24:p.jump?.55:1;
    p.x+=p.vx*factor*dt;p.z+=p.vz*factor*dt;const speed=Math.hypot(p.vx,p.vz)*factor;
    p.phase+=Math.min(18,Math.min(1,speed*1.6)*(6.6+speed*1.24))*dt;
-   let look=this.demo===2&&p.team?this.user:p.pass&&this.fly?.from===p&&this.fly.type==='pass'?this.fly.target:p===this.owner?{x:0,z:0}:this.ball;
+   let look=this.demo===2&&p.team?this.user:p.pass&&this.fly?.from===p&&this.fly.type==='pass'?this.fly.target:p===this.owner?{x:0,z:p.rimZ||0}:this.ball;
    let ang=Math.atan2(look.x-p.x,look.z-p.z);
    if(!p.shoot&&!p.punch&&!p.down)p.angle+=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle))*Math.min(1,dt*15);
    if(!p.shoot)p.lift=p.jump?.76*(this.has(p,"spring")?1.5:p.airJump?1.4:1)*Math.sin(Math.PI*p.jump/.68):0;
@@ -954,7 +970,7 @@ class Match {
     let d=dist(p,q)||.001;
     if(d<.75&&!p.down&&!q.down&&!p.dash&&!q.dash&&!p.shoot&&!q.shoot){let a=(.75-d)*.5/d,dx=(p.x-q.x)*a,dz=(p.z-q.z)*a;p.x+=dx;p.z+=dz;q.x-=dx;q.z-=dz}
    }
-   p.x=cap(p.x,-6.55,6.55);p.z=cap(p.z,-.78,8.5)
+   p.x=cap(p.x,-6.55,6.55);p.z=cap(p.z,-.78,this.endZ)
   }
   if(this.action){
    let m=this.action,p=m.p;m.t+=dt;let u=Math.min(1,m.t/m.len);
@@ -966,11 +982,11 @@ class Match {
     const dir=m.origin+m.turn,r=m.dunk?.415*p.finish.scale:Math.min(1.14,m.d*.52);
     const travel=u*(1.28-.28*u);
     p.x=interpolate(m.x,-Math.sin(dir)*r,travel);
-    p.z=interpolate(m.z,-Math.cos(dir)*r,travel)
+    p.z=interpolate(m.z,(p.rimZ||0)-Math.cos(dir)*r,travel)
    }else{
     const back=p.finish.fade*ascent*(1.35-.35*ascent);
     p.x=cap(m.x-Math.sin(p.finish.dir)*back,-6.55,6.55);
-    p.z=cap(m.z-Math.cos(p.finish.dir)*back,-.78,8.5)
+    p.z=cap(m.z-Math.cos(p.finish.dir)*back,-.78,this.endZ)
    }
    this.hand();
    const def=this.players.find(q=>q.team!==p.team&&!q.stun&&q.jump>.09&&q.jump<.62&&(close?dist(q,p):dist(q,this.ball))<(this.combo(q,3)?2.3:this.has(q,"spring")?1.85:1.48));
@@ -1062,7 +1078,7 @@ class Arena extends Match {
  toast(text,color='#ffdd81',detail=''){this.tip={text,color,detail,end:this.elapsed+2.4}}
  spark(p,type='hit'){this.impact={x:p.x,y:type==='loot'?.61:1.1,z:p.z,type,t:this.elapsed};this.shake=type==='loot'?.04:type==='knock'?.31:.117}
  spawn(x,z,kind='chest',rank=rarity(Math.random()),id=null,lock=-1){
-  const drop={x:cap(x,-5.95,5.95),z:cap(z,.3,7.55),kind,rank,id,uid:++this.serial,life:kind==='gold'?30:kind==='chest'?25:13,fall:id?.38:1.05,lock,delay:1.6};
+  const drop={x:cap(x,-5.95,5.95),z:cap(z,.3,this.full?COURT_SPAN-.3:7.55),kind,rank,id,uid:++this.serial,life:kind==='gold'?30:kind==='chest'?25:13,fall:id?.38:1.05,lock,delay:1.6};
   // Leave room for earned rewards. Replace spent drops first, then supplies.
   if(this.drops.length>=3){
    const j=this.drops.findIndex(d=>d.life<=0);
@@ -1076,7 +1092,7 @@ class Arena extends Match {
  randomBox(kind){
   let p;
   for(let i=0;i<10;i++){
-   p={x:Math.random()*9.7-4.85,z:Math.random()*5.2+1.15};
+   p={x:Math.random()*9.7-4.85,z:this.full?cap(this.ball.z+(this.team?1:-1)*(2+Math.random()*5),1.45,COURT_SPAN-1.45):Math.random()*5.2+1.15};
    if(this.players.every(a=>dist(a,p)>1.5)&&this.drops.every(a=>dist(a,p)>1.4))break
   }
   if(kind==='item'){const it=pickOne(codex.filter(a=>a.slot===4));return this.spawn(p.x,p.z,kind,it.rank,it.id)}
@@ -1128,11 +1144,11 @@ class Arena extends Match {
  // Only live play advances this clock. Scoring breaks cannot bunch up supplies.
  supply(){
   if(!this.finalBox&&(this.time<=30||Math.max(...this.score)>=18)){
-   this.finalBox=true;this.spawn(0,4.1,'gold',4);this.say('中场 · 传说宝箱','forge')
+   this.finalBox=true;this.spawn(0,this.full?COURT_SPAN/2:4.1,'gold',4);this.say('中场 · 传说宝箱','forge')
   }
   if(this.age<this.nextSupply)return;
   // One rotating slot. A crowded court skips the turn, without a catch-up burst.
-  this.nextSupply=this.age+(this.size===1?7:6);
+  this.nextSupply=this.age+(this.full?10:this.size===1?7:6);
   const kind=this.supplyTurn++%3===0?'item':'chest';
   if(this.drops.length<2&&this.age-this.lastDrop>=2.5)this.randomBox(kind)
  }
@@ -1270,7 +1286,7 @@ class Arena extends Match {
    p.guard=p.counter=0;this.steal(p,false);return
   }
   const exit=k==='shot'||(k==='move'&&!p.cd&&(p.stamina>=18||this.buff(p,'wind')))||
-   (k==='pass'&&this.size===2&&!this.mate(p).down&&!this.mate(p).stun&&!this.mate(p).shoot);
+   (k==='pass'&&this.size>1&&!this.mate(p).down&&!this.mate(p).stun&&!this.mate(p).shoot);
   if(exit&&p.punch&&!p.punch.landed&&this.owner===p&&!p.punch.heavy&&p.punch.chain<=2){
    p.punch.follow={key:k,x,z,released:false};return
   }
@@ -1281,7 +1297,7 @@ class Arena extends Match {
   // A quick tap during a drive or incoming pass survives the animation lock.
   const receive=this.fly?.type==='pass'&&!this.team?this.fly.target:null;
   if((k==='shot'||k==='pass')&&(receive||this.owner===p&&(p.dash||p.punch&&p.punch.len-p.punch.t<.155))){
-   this.buffer={player:(receive||p).i,key:k,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:.34)};return
+   this.buffer={player:(receive||p).i,key:k,x,z,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:.34)};return
   }
   if(k==='pass'&&(this.team||this.loose)){this.cancelHeld();return super.input(k,true,x,z)}
   if(k==='fight'&&p.punch&&!p.punch.heavy&&p.punch.t>.038){p.punch.follow=null;p.queued=true;return}
@@ -1300,7 +1316,7 @@ class Arena extends Match {
    let n=Math.hypot(x,z);const neutral=n<.15;
    if(n<.15){const target=this.loose?this.ball:{x:0,z:0};x=target.x-p.x;z=target.z-p.z;n=Math.hypot(x,z)||1}
    p.dx=x/n;p.dz=z/n;p.dash=.28;p.drive=.53;p.cd=this.school===2?.86:1.48;
-   if(this.has(p,'blink')){p.x=cap(p.x+p.dx*2.6,-6.55,6.55);p.z=cap(p.z+p.dz*2.6,-.78,8.5);p.dash=.1;p.cd=.7}
+   if(this.has(p,'blink')){p.x=cap(p.x+p.dx*2.6,-6.55,6.55);p.z=cap(p.z+p.dz*2.6,-.78,this.endZ);p.dash=.1;p.cd=.7}
    // With a neutral stick, cut around the defender then turn back to the rim.
    // Explicit direction, blink and reversed controls keep their normal behaviour.
    if(link&&neutral&&!this.has(p,'blink')&&!this.buff(p,'reverse')&&dist(p)>.96){
@@ -1361,12 +1377,12 @@ class Arena extends Match {
   super.basket(f);
   if(f.dunk){
    if(this.age>=this.nextDunk&&this.age-this.lastDrop>=2.5&&this.drops.length<2&&Math.random()<.4){
-    this.spawn(Math.random()<.5?-2:2,2,'chest',Math.random()<.7?2:3);
+    this.spawn(Math.random()<.5?-2:2,f.from.rimZ?COURT_SPAN-2:2,'chest',Math.random()<.7?2:3);
     this.nextDunk=this.age+9
    }
    if(this.combo(f.from,0)){
     this.volcano=1-f.from.team;
-    for(let q of this.players)if(q.team!==f.from.team&&dist(q)<3.5)this.fall(q,f.from);
+    for(let q of this.players)if(q.team!==f.from.team&&Math.hypot(q.x,q.z-(f.from.rimZ||0))<3.5)this.fall(q,f.from);
     this.say('火山暴扣  +2','smash')
    }
   }
@@ -1438,7 +1454,7 @@ class Arena extends Match {
    const p=this.players[b.player];
    if(this.elapsed>b.until||this.team||this.dead||this.loose||this.finished||p.stun)this.buffer=null;
    else if(this.owner===p&&!p.dash&&!p.punch){
-    this.buffer=null;this.input(b.key,true);
+    this.buffer=null;this.input(b.key,true,b.x,b.z);
     if(b.released)this.input(b.key,false)
    }
   }
@@ -1485,7 +1501,7 @@ const Road=(()=>{
  const chapters=['初入江湖','拜师学艺','街头扬名','码头风云','武馆争霸','黑夜球场','名震全城','天下第一'];
  const places=['长乐里大院','济生堂后院','南街夜市','黄浦码头','振武馆','地下擂台','市立体育馆','天下篮球大会'];
  const rules={
-  plain:'徒手赛 · 无宝箱',open:'街球夺宝',fast:'快攻 · 9 秒进攻',pair:'接传球得分多 1 分',
+  final:'全场 · 24 秒进攻',plain:'徒手赛 · 无宝箱',open:'街球夺宝',fast:'快攻 · 9 秒进攻',pair:'接传球得分多 1 分',
   chase:'逆转 · 落后 4 分开局',long:'远投 · 三分变四分',sky:'上篮、扣篮多 1 分',
   rush:'满气开局 · 回气加快',iron:'硬桥 · 双方免疫击倒',last:'决胜 · 双方 15 分开局'
  };
@@ -1516,7 +1532,7 @@ const Road=(()=>{
  [6,'全城瞩目',6,2,15,120,'long','arc','长乐里的？我看过你们打球。',2],
  [6,'一张入场券',6,2,17,130,'pair','assist','还剩一个名额，咱俩谁去？',4],
  [7,'四强会武',4,2,21,90,'last','guard','十五平。刚才那球，再来一个。',5],
- [7,'天下第一',6,2,21,180,'open','kung','阿炳那颗旧球，你还留着吗？',3]
+ [7,'天下第一',6,5,21,180,'final','assist','旧球还在？带上你那帮街坊，来吧。',3]
  ].map(([chapter,title,rival,size,goal,seconds,rule,feat,line,second],index)=>({chapter,title,rival,size,goal,seconds,rule,feat,line,second,index}));
  const attrs=[
   ['运球','突破冷却缩短'],['投篮','跳投准度提升'],['扣篮','起扣距离增加'],['传球','传球飞行加快'],['防守','抢断冷却缩短'],['弹跳','延长盖帽滞空'],['速度','跑动速度提升'],
@@ -1588,7 +1604,8 @@ const Road=(()=>{
    c.wins++;if(story)c.rank++;
    if(!r.best||margin>r.best[0]-r.best[1])r.best=m.score.slice();
    r.stars=Math.max(r.stars,rating);
-   if(m.partner>=0)c.bonds[m.partner]++;
+   if(m.full){for(const id of m.five)if(id>=0)c.bonds[id]++}
+   else if(m.partner>=0)c.bonds[m.partner]++;
   }
   return m.reward={won,xp,first,feat,rating,extra,up:level(c)-old,complete:won&&story&&c.rank===20}
  }
@@ -1637,7 +1654,166 @@ class Warmup extends Arena{
   this.hand()
  }
 }
+// The captain plays for the visitors even after a rematch. Negative ids are distinct reserves.
+const Cup=(()=>{
+ const available=[0,2,3,4,5];
+ const roles=['快攻','习武','远投','护筐','空切','破防','控场'];
+ function lineup(c){
+  const ids=[];
+  for(const id of [...(Array.isArray(c.starters)?c.starters:[]),c.buddy,...available]){
+   if(available.includes(id)&&c.crew.includes(id)&&!ids.includes(id))ids.push(id)
+  }
+  while(ids.length<4)ids.push(-1-ids.length);
+  return ids.slice(0,4)
+ }
+ const player=(name,no,look)=>({name,no,...Looks.wear(look)});
+ const bench=[
+  player('阿全','23',Looks.preset(1,1,179,1)),player('小梅','12',Looks.preset(10,6,178,1)),
+  player('大勇','27',Looks.preset(5,2,192,2)),player('老周','40',Looks.preset(4,5,203,3))
+ ];
+ const visitors=[Road.cast[6],player('伍震','21',Looks.preset(0,5,181,0)),
+  player('沈岚','08',Looks.preset(11,3,185,1)),player('石岩','35',Looks.preset(5,1,198,2)),
+  player('陆钧','44',Looks.preset(1,4,208,3))];
+ const member=id=>id>=0?Road.cast[id]:bench[-id-1];
+ return {lineup,available,roles,member,visitors}
+})();
+
 class SeasonGame extends Arena{
+ formTeam(c){
+  this.five=Cup.lineup(c);
+  this.bonds=c.bonds.slice();this.scorers=Array(10).fill(0);
+  this.drops=[];this.nextSupply=8;this.passes=0;
+  const used=new Set([this.uniform[0].no]);
+  for(let i=0;i<5;i++){
+   if(i){
+    const id=this.five[i-1],u=Cup.member(id);
+    let no=u.no;
+    while(used.has(no))no=String((+no+1)%100).padStart(2,'0');
+    used.add(no);this.uniform[i*2]={...u,no};
+    this.players[i*2].styleId=id
+   }
+   this.uniform[i*2+1]={...Cup.visitors[i],color:0xc32625};
+   this.foes[i*2+1]=[6,0,2,5,3][i];this.players[i*2+1].styleId=this.foes[i*2+1]
+  }
+  this.spawn(-4.9,COURT_SPAN*.5,'chest',2)
+ }
+ inbound(team,opening){
+  // A half-court check opens the game. After a basket restart at the conceding baseline.
+  const start=opening?COURT_SPAN*.5+.62:COURT_SPAN-.54;
+  for(const p of this.players){
+   const off=team===p.team,lane=p.i>>1;
+   const x=[.1,-4.87,4.8,-2.52,2.62][lane];
+   const lead=[0,3.56,2.9,6.79,7.73][lane];
+   const z=start-lead-(off?0:opening?1.83:lane?5.73:4.9);
+   Object.assign(p,{x:x*(off?1:.85),z:team?COURT_SPAN-z:z,angle:off!==!!team?Math.PI:0})
+  }
+  this.user=this.players[0];this.clock=24;this.grace=1;this.passes=0;this.hand()
+ }
+ cover(o){
+  let best=this.players[0],cost=Infinity;
+  for(const p of this.players)if(!p.team){
+   const v=dist(o,p)+(p.stun||p.jump||p.shoot?6:0)+(p.z<o.z?1.15:0);
+   if(v<cost){cost=v;best=p}
+  }
+  return best
+ }
+ mate(p){
+  if(!this.full)return super.mate(p);
+  const def=!p.team&&(this.team||this.loose);
+  const ref=this.owner||this.ball;
+  const a=!p.team&&this.aimPass,n=a?Math.hypot(a.x,a.z):0;
+  let best=null,top=-Infinity;
+  for(const q of this.players){
+   if(q===p||p.team!==q.team)continue;
+   const gap=dist(q,p)||.01,progress=(p.team?1:-1)*(q.z-p.z);
+   const lane=n>.24?((q.x-p.x)*a.x+(q.z-p.z)*a.z)/(gap*n):0;
+   let grade;
+   if(def)grade=n>.24?lane*25-gap*.16:-dist(q,ref)+(q.z>=ref.z?1:0);
+   else{
+    const space=Math.min(3.6,dist(q,this.enemy(q)));
+    grade=n>.24?lane*30-gap*.13+space*.16:
+     space*1.13+progress*.42-Math.max(0,gap-10)*.48+(rimDistance(q)<2.3?.85:0);
+    if(q.styleId===2&&rimDistance(q)>=6.25&&space>1.5)grade+=.58
+   }
+   if(q.down||q.stun||q.shoot)grade-=100;
+   if(grade>top){best=q;top=grade}
+  }
+  return best
+ }
+ cupAI(p,dt){
+  if(p.stun||p.shoot||p.punch||p.guard||p.windup!==null||p.dash)return [0,0];
+  const o=this.owner,b=this.ball,t=this.team,front=z=>t?COURT_SPAN-z:z;
+  const toward=(x,z,v)=>{let dx=x-p.x,dz=z-p.z,r=Math.max(.5,Math.hypot(dx,dz));return [dx*v/r,dz*v/r]};
+  const role=p.styleId,slot=p.i>>1,side=slot%2?-1:1;
+  const pace=(p.team?4.32-this.assist*.11:4.92)+(role===0?.54:role===3?-.15:0);
+  const depth=front(p.z),ballDepth=front((o||b).z);
+  if(this.loose){
+   if(!p.jump&&b.y>1.55&&b.y<2.63&&dist(p,b)<1.05)p.jump=.66;
+   const nearer=this.players.filter(a=>a.team===p.team&&dist(a,b)<dist(p,b)).length;
+   if(nearer<2)return toward(b.x,b.z,pace);
+   return toward(side*(slot<3?4.3:2.1),front(Math.max(1.4,ballDepth+(p.team===t?2:-2))),pace)
+  }
+  if(o===p){
+   this.aiTime+=dt;
+   const q=this.enemy(p),gap=dist(q,p),d=rimDistance(p),ready=!p.jump&&!this.action;
+   if(ready){
+    if(this.clock<1.05||d<1.76||d<7.1&&gap>1.86&&(role===2||role===6)&&this.aiTime>.45||d<5.4&&this.aiTime>2.35){
+     this.shoot(p,false,.59+Math.random()*.22);return [0,0]
+    }
+    if(this.aiTime>.52&&this.passes<3&&this.clock>3.1&&(gap<1.91||depth>11)){
+     const mate=this.mate(p);
+     if(mate&&!mate.stun&&!mate.down&&!mate.shoot&&front(mate.z)<depth+(gap<1.45?2:-3.4)&&dist(mate,this.enemy(mate))>.92){
+      this.throwTo(p);return [0,0]
+     }
+    }
+    if(gap<1.61&&d>2.3&&!p.cd&&this.grace<=0){
+     p.dash=.18;p.cd=1.63;p.dx=p.x>4?-1:p.x<-4?1:q.x>p.x?-1:1;p.dx*=.68;p.dz=.73;return [0,0]
+    }
+    if(gap<1.36&&!p.waitAI&&p.stamina>30&&!p.fightCD&&!this.action){
+     p.waitAI=2;this.strike(p);return [0,0]
+    }
+   }
+   return toward(cap(Math.sin(this.age*1.7)*1.65,-d*.42,d*.42),front(.65),pace)
+  }
+  if(this.fly?.target===p)return [0,0];
+  const fired=!!(this.action||this.fly?.type==='shot');
+  if(p.team===t){
+   // Five different lanes: point, two wings, a cutter and a low-post target.
+   const lead=role===0?9:role===4?7.2:slot>=3?5.7:3.6;
+   let x=[0,-5.68,5.62,-2.36,2.47][slot];
+   let z=[7.12,3.86,4.1,1.22,2.37][slot];
+   if(role===2){x=side*5.58;z=4.08}
+   if(role===3){x=side*1.65;z=1.48}
+   if((role===0||role===4)&&ballDepth<8.6){
+    const cut=.5+.5*Math.sin(this.age*2.2+slot);
+    x=side*(1.14+cut*3.12);z=1.23+cut*3.49
+   }
+   if(fired&&slot>=3){x=side*1.37;z=1}
+   if(ballDepth<8&&Math.abs(x-b.x)<1.8&&Math.abs(z-ballDepth)<2.22){x=x>0?x-2.76:x+2.76;z+=1.5}
+   return toward(x,front(Math.max(z,ballDepth-lead)),pace)
+  }
+  // Match up in transition. The closest unoccupied help defender protects the lane.
+  const mark=this.players[p.i^1],d=Math.hypot(mark.x,front(mark.z))||.1;
+  const lead=cap((d-3)*.24,.83,4.65);
+  let x=mark.x*(1-lead/d),z=Math.max(.55,front(mark.z)-lead);
+  if(o){
+   const gap=dist(o,p),near=dist(this.enemy(o),o);
+   if(mark===o||near>1.78&&gap<=near+.1||role===3&&ballDepth<3.18){
+    x=o.x*.89;z=Math.max(.46,ballDepth-(gap<2?.79:1.45));
+    if(gap<1.5&&!p.jump&&!p.cd&&!this.action&&this.grace<=0&&Math.random()<dt*.56){
+     this.steal(p,false);return [0,0]
+    }
+    if(gap<1.48&&!p.jump&&!fired&&!p.waitAI&&!p.fightCD&&!o.inv&&p.stamina>22){
+     p.waitAI=1.7+Math.random()*1.4;
+     if(Math.random()<.48){this.strike(p);return [0,0]}
+    }
+    if(this.action&&gap<1.7&&!p.jump&&!p.cd&&Math.random()<dt*1.46){p.jump=.66;p.cd=1.32}
+   }else if(role===3&&ballDepth<9){x=cap(x,-2,2);z=Math.min(z,2.46)}
+  }
+  if(fired&&slot>=3){x=side*1.19;z=1.51}
+  return toward(x,front(z),pace+(depth>ballDepth+1?.83:0))
+ }
+
  constructor(c,index,emit){
   const s=Road.stages[index];
   super(s.size,Math.max(0,c.school),index>=10||c.season>1,emit);
@@ -1648,6 +1824,7 @@ class SeasonGame extends Arena{
   this.skills=Road.attrs.map((_,i)=>Road.stat(c,i));
   this.foes=[-1,s.rival,-1,s.second===this.partner?(s.rival===5?3:5):s.second];
   this.uniform=[outfit(c),Road.cast[s.rival],Road.cast[this.partner]||{name:'街坊',no:'23',...Looks.wear(Looks.preset(10,2,178,2))},Road.cast[this.foes[3]]];
+  if(this.full)this.formTeam(c);
   this.passUntil=this.linkUntil=-1;this.pressure=0;
   this.tier=Math.min(1,(index+Math.min(c.season-1,3)*4)/19);
   this.assist=Math.min(3,c.runs[index].stars?0:c.runs[index].games);
@@ -1658,6 +1835,7 @@ class SeasonGame extends Arena{
   if(this.rule==='plain')this.drops=[];
   else if(c.wear>=0&&Road.gift(c,c.wear))this.take(this.user,Road.cast[c.wear].gift,true);
   this.setup()
+  if(this.full)this.inbound(0,true)
  }
  setup(){
   if(this.rule==='fast')this.clock=9;
@@ -1670,21 +1848,30 @@ class SeasonGame extends Arena{
  }
  reset(team){
   super.reset(team);
-  if(this.stage)this.setup()
+  if(this.stage){this.setup();if(this.full)this.inbound(team,false)}
  }
  own(p){
+  const turnover=this.team!==p.team;
   const from=this.fly?.type==='pass'&&this.fly.target===p;
   super.own(p);
   if(!this.stage)return;
   if(this.rule==='fast')this.clock=9;
+  if(this.full){
+   this.clock=24;
+   if(!from)this.passes=0;
+   if(turnover&&p.team&&!this.dead){
+    this.user=this.cover(p);
+    this.grace=.63
+   }
+  }
   this.passUntil=from?this.age+2.4:-1;
   if(p.team)this.linkUntil=-1;
-  if(from&&p.i===2&&this.partner===0)p.cd*=.48
+  if(from&&(this.full?this.five[p.i/2-1]===0:p.i===2&&this.partner===0))p.cd*=.48
  }
  supply(){
   if(this.rule==='plain')return;
   if(!this.finalBox&&Math.max(...this.score)>=this.goal-3){
-   this.finalBox=true;this.spawn(0,4.1,'gold',4);this.say('中场 · 传说宝箱','forge')
+   this.finalBox=true;this.spawn(0,this.full?COURT_SPAN/2:4.1,'gold',4);this.say('中场 · 传说宝箱','forge')
   }
   super.supply()
  }
@@ -1693,7 +1880,9 @@ class SeasonGame extends Arena{
  input(k,down,x=0,z=0){
   if(k==='super'&&this.apprentice)return;
   const p=this.user,cd=p.cd,jump=p.jump,link=down&&this.canLink(p),energy=this.energy;
+  if(this.full&&k==='pass'&&down)this.aimPass={x,z};
   super.input(k,down,x,z);
+  this.aimPass=null;
   if(!cd&&p.cd>0)p.cd*=1-.055*this.skills[p.dash?0:4];
   if(!jump&&p.jump>0)p.jump+=.021*this.skills[5];
   if(link&&(p.dash||p.shoot||this.charge!==null||this.fly?.type==='pass'))this.linkUntil=this.age+2.8;
@@ -1701,19 +1890,27 @@ class SeasonGame extends Arena{
  }
  throwTo(p){
   super.throwTo(p);
-  if(this.fly?.type==='pass'&&!p.team)this.fly.len*=1-.052*this.skills[3]-(this.partner===6?.12:0)-this.friend*.027
+  if(this.fly?.type!=='pass')return;
+  if(this.full){
+   this.passes++;
+   this.fly.len*=.86;
+   if(!p.team){
+    const id=this.five[this.fly.target.i/2-1];
+    this.fly.len*=1-.052*this.skills[3]-.027*Math.min(3,Math.floor((this.bonds[id]||0)/2))
+   }
+  }else if(!p.team)this.fly.len*=1-.052*this.skills[3]-(this.partner===6?.12:0)-this.friend*.027
  }
  finishType(p){
   const kind=super.finishType(p);
-  const reach=p.team?(this.foes[p.i]===3?.45:0):.105*this.skills[2]+(this.partner===4&&this.passUntil>this.age?.72:0);
-  return kind==='layup'&&dist(p)<1.82+reach?'dunk':kind
+  const reach=p.team?(this.foes[p.i]===3?.45:0):.105*this.skills[2]+((this.full?this.five[p.i/2-1]:this.partner)===4&&this.passUntil>this.age?.72:0);
+  return kind==='layup'&&rimDistance(p)<1.82+reach?'dunk':kind
  }
  shoot(p,ult,timing){
   super.shoot(p,ult,timing);
   const a=this.action;if(!a||a.p!==p)return;
   a.afterPass=this.passUntil>=this.age;a.linked=this.linkUntil>=this.age;
   if(!p.team&&!a.dunk){
-   a.accuracy=.027*this.skills[1]+(a.afterPass&&this.partner===2?.14:0)+this.assist*.015
+   a.accuracy=.027*this.skills[1]+(a.afterPass&&(this.full?this.five[p.i/2-1]:this.partner)===2?.14:0)+this.assist*.015
   }
   if(p.team){
    const id=this.foes[p.i];
@@ -1732,6 +1929,7 @@ class SeasonGame extends Arena{
    if(f.linked)this.stats.links++
   }
   if(this.rule==='plain')this.nextDunk=Infinity;
+  if(this.full)this.scorers[f.from.i]+=f.points;
   super.basket(f);
   if(f.afterPass||f.points>3)this.say((f.from.team?'对方':f.afterPass?'妙传得分':'远射')+'  +'+f.points,'net')
  }
@@ -1739,7 +1937,7 @@ class SeasonGame extends Arena{
   if(this.rule==='iron'){p.poise=82;return false}
   const falls=super.fall(p,q);
   if(falls){
-   const duration=p.team?1.1-.3*this.tier:1.08-.07*this.skills[13]-(this.partner===3?.21:0);
+   const duration=p.team?1.1-.3*this.tier:1.08-.07*this.skills[13]-((this.full?this.five.includes(3):this.partner===3)?.21:0);
    p.stun=p.down=p.fallTime=Math.min(p.down,duration);p.inv=p.down+.58
   }
   return falls
@@ -1774,6 +1972,7 @@ class SeasonGame extends Arena{
   super.combat(dt)
  }
  ai(p,dt){
+  if(this.full)return this.cupAI(p,dt);
   if(p.stun||p.shoot||p.punch||p.guard||p.windup!==null||p.jump||p.dash||this.loose||this.action||this.fly)return super.ai(p,dt);
   const o=this.owner;
   if(!o)return super.ai(p,dt);
@@ -2063,7 +2262,7 @@ function createView(canvas){
  for(let s of [-1,1])for(let i=0;i<20;i++)for(let j of [i,i+1]){
   const t=j/20;ropes.push(V(s*(4+6*t),5.15-.46*Math.sin(t*PI),-3.42+t*5.3))
  }
- scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(ropes),new T.LineBasicMaterial({color:0x372212})));
+ const laundry=new T.LineSegments(new T.BufferGeometry().setFromPoints(ropes),new T.LineBasicMaterial({color:0x372212}));scene.add(laundry);
  const pole=group(scene);
  box(pole,ink,0,.37,-2.48,1.22,.74,1.68);
  box(pole,0x282f36,0,1.49,-2.62,.36,2.98,.48);
@@ -2120,6 +2319,8 @@ function createView(canvas){
  }
  band(0,.54,0xffbf09,.09);band(.54,.63,0x221002,.76);band(.555,.614,0xffdf31).renderOrder=4;
  const anchor=V(),marker=typeof document.getElementById==='function'?document.getElementById('me'):null;
+ const targetRing=ring(scene,basic(0xa5ffe4,{transparent:true,opacity:.96,depthWrite:false}),.49,.038);
+ targetRing.visible=false;
  let tracked=null,flash=0,W=0,H=0;
  function track(m){
    const p=m.user;
@@ -2214,6 +2415,95 @@ function createView(canvas){
  }
  tube(cat,0x9b4a1c,V(-.155,.19,0),V(-.304,.38,0),.026);
  batchDetails(cat);
+ // Build the hardwood and the second end only when the final is actually played.
+ let finals=null,secondRim,secondNet,followZ=0,sideMatch=null;
+ const centre=COURT_SPAN/2;
+ function stadium(){
+  const hall=group(scene),mid=group(hall,0,0,centre);
+  const maple=tex(2048,1024,(c,w,h)=>{
+   c.fillStyle='#162d2b';c.fillRect(0,0,w,h);
+   c.save();c.translate(w/2,h/2);c.scale(54,54);
+   c.save();c.beginPath();c.rect(-14,-7.5,28,15);c.clip();
+   c.fillStyle='#ce995e';c.fillRect(-14,-7.5,28,15);
+   for(let y=-7.5;y<7.5;y+=.18){
+    for(let x=-14-rand()*2;x<14;){
+     const l=1+rand()*2.4;
+     c.fillStyle=['#61351018','#ffeab41a','#522f1b15','#ffe1ac2a','#ffc28d38'][Math.floor(rand()*5)];
+     c.fillRect(x,y,l,.18);
+     c.strokeStyle='#3d230f50';c.lineWidth=.01;c.strokeRect(x,y,l,.18);
+     for(let k=0;k<4;k++){c.fillStyle=k%2?'#ffe2b024':'#46261619';c.fillRect(x,y+rand()*.18,l*rand(),.01)}
+     x+=l
+    }
+   }
+   c.restore();
+   const arc=(x,y,r,a=0,b=2*PI)=>{c.beginPath();c.arc(x,y,r,a,b);c.stroke()};
+   const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
+   c.lineWidth=.06;c.strokeStyle='#fff2cb';c.strokeRect(-14,-7.5,28,15);
+   line(0,-7.5,0,7.5);
+   c.textAlign='center';c.textBaseline='middle';
+   for(const side of [-1,1]){
+    c.save();c.scale(side,side);
+    c.fillStyle='#773627e5';c.fillRect(8.32,-2.39,5.68,4.78);
+    c.strokeRect(8.32,-2.39,5.68,4.78);
+    arc(8.32,0,1.8,PI/2,PI*1.5);c.setLineDash([.22,.16]);arc(8.32,0,1.8,-PI/2,PI/2);c.setLineDash([]);
+    arc(centre,0,1.25,PI/2,PI*1.5);
+    arc(centre,0,6.25,PI/2,PI*1.5);
+    for(const j of [-1,1]){
+     line(centre,j*6.25,14,j*6.25);
+     for(let k=0;k<4;k++)line(9.3+k*.91,j*2.4,9.3+k*.91,j*2.62);
+     line(centre,1.25*j,centre+.45,1.25*j)
+    }
+    c.translate(14.64,0);c.rotate(-PI/2);c.fillStyle='#ffdf9c';c.font='bold 0.68px KaiTi,serif';c.fillText('天 下 籃 球 大 會',0,0);c.restore()
+   }
+   c.fillStyle='#112e28';arc(0,0,1.83);c.fill();c.strokeStyle='#ebc179';arc(0,0,1.65);
+   c.fillStyle='#f5cc83';c.font='900 2.22px KaiTi,serif';c.fillText('武',0,.16);
+   for(const x of [-11,-6,-1,4,9]){
+    const light=c.createRadialGradient(x,-6,.2,x,-6,6);
+    light.addColorStop(0,'#fff4d540');light.addColorStop(1,'#ffdc7a00');c.fillStyle=light;c.fillRect(x-6,-12,12,12)
+   }
+   c.restore()
+  });
+  const court=plane(mid,new T.MeshLambertMaterial({map:maple}),0,0,0,2048/54,1024/54);
+  court.rotation.set(-PI/2,PI/2,0,'YXZ');court.receiveShadow=true;
+  const backing=basic(0xffe9ca,{map:atlas,side:T.DoubleSide});
+  for(const [x,z,yaw,width] of [[-9.45,0,PI/2,34],[0,17,PI,22],[0,-17,0,22]]){
+   const wall=plane(mid,backing,x,6.65,z,width,13.35);wall.rotation.y=yaw;
+   const uv=wall.geometry.attributes.uv;
+   for(let k=0;k<uv.count;k++)uv.setXY(k,.503+.494*uv.getX(k),.005+.487*uv.getY(k))
+  }
+  const bleachers=group(mid);
+  for(let i=-5;i<=5;i++){
+   box(bleachers,0x32211d,-8.91,.39,i*3,.22,.78,2.97);
+   box(bleachers,0xb18a50,-8.86,.802,i*3,.27,.055,2.97)
+  }
+  batchDetails(bleachers);
+  const banner=tex(1024,96,(c,w,h)=>{
+   c.fillStyle='#511a13';c.fillRect(0,0,w,h);
+   c.fillStyle='#ffde9e';c.font='bold 58px KaiTi,serif';c.textAlign='center';
+   c.fillText('天 下 籃 球 大 會     ◆     決 賽',w/2,68)
+  });
+  const ad=plane(mid,basic(0xffffff,{map:banner}),-8.78,.428,0,8.4,.74);ad.rotation.y=PI/2;
+  const away=group(hall,0,0,COURT_SPAN);away.rotation.y=PI;
+  secondRim=hoop.clone();secondNet=secondRim.children[hoop.children.indexOf(net)];
+  away.add(pole.clone(),secondRim);
+  return hall
+ }
+ function broadcast(m,dt){
+  const b=m.ball,p=m.user,change=sideMatch!==m;
+  const pass=m.fly?.type==='pass',air=m.fly?.type==='shot';
+  const focus=pass?interpolate(b.z,m.fly.target.z,.36):air?interpolate(b.z,m.fly.end.z,.38):b.z;
+  const lead=(m.team?1:-1)*(air?0:1.63);
+  const z=cap(focus*.67+p.z*.33+lead,5.02,COURT_SPAN-5.02);
+  if(change){followZ=z;sideMatch=m}
+  followZ+=(z-followZ)*(1-Math.exp(-dt*(pass?8:5.5)));
+  // Keep the camera on the same sideline through steals and rebounds.
+  const extra=Math.max(0,1.86-camera.aspect)*4.8+zoom*4.85+Math.max(0,Math.abs(b.z-p.z)-8)*.55;
+  camera.clearViewOffset();camera.fov=46;
+  camera.position.set(14.8+extra,10.23+extra*.6,followZ);
+  camera.lookAt(.58,.58,followZ);camera.updateProjectionMatrix();
+  sun.position.z=followZ-7;sun.target.position.z=followZ;
+  track(m)
+ }
  let lastPlace=-1;
  function location(m){
   const ch=m.venue||0,yard=!!m.yard,active=ch>=2;
@@ -2221,6 +2511,19 @@ function createView(canvas){
   if(yard){
    cat.position.set(4.75*Math.sin(m.elapsed*.22),.008+.018*Math.abs(Math.sin(m.elapsed*9)),1.52+Math.cos(m.elapsed*.51)*.32);
    cat.rotation.y=Math.cos(m.elapsed*.22)>0?0:PI
+  }
+  if(m.full){
+   finals??=stadium();
+   finals.visible=true;ground.visible=laundry.visible=journeys.visible=props.visible=lamp.visible=false;
+   if(lastPlace!==8){
+    for(const o of houses)o.visible=false;
+    lastPlace=8;sun.intensity=3.04;rim.intensity=2.14
+   }
+   return
+  }
+  if(finals?.visible){
+   finals.visible=false;ground.visible=laundry.visible=true;
+   sun.position.z=-3;sun.target.position.z=4;sideMatch=null
   }
   if(ch===lastPlace)return;
   lastPlace=ch;journeys.visible=active;lamp.visible=ch===2||ch===5||ch===1;
@@ -2246,6 +2549,7 @@ function createView(canvas){
  // Models belong to people, while tactics, possession and jerseys use court slots.
  const actors=[];
  function callPlayers(m){
+  if(!m.full)while(actors.length>4)actors.pop().dispose();
   for(const p of m.players){
    const u=m.uniform?.[p.i],idx=u?.model??p.i,cut=u?.cut??[0,1,2,3][p.i],frame=u?.body??1;
    const key=idx*32+cut*4+frame;
@@ -2694,7 +2998,7 @@ function createView(canvas){
    bone.matrixAutoUpdate=false;bone.matrix.makeRotationFromQuaternion(rot).multiply(stretch).setPosition(a);bone.matrixWorldNeedsUpdate=true
   }
   return (p,m,guardPose,dt)=>{
-   const sharp=m.portrait||m.demo||m.walkOn&&!quality||p===m.user&&!quality;
+   const sharp=!m.full&&p===m.user&&!quality||m.portrait||m.demo||m.walkOn&&!quality;
    if(sharp&&!portraitGeo)portraitGeo=sculpt(detailedBody.clone(),index,frame);
    human.geometry=sharp?portraitGeo:matchGeo;
    for(let j=0;j<2;j++){
@@ -3352,7 +3656,7 @@ function createView(canvas){
    if(label!==printed){
     printed=label;const old=jersey.map;jersey.map=jerseyTexture(slot,uniform);old.dispose()
    }
-   const paint=m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):p===m.user?(m.uniform?.[0]?.color||0xffbe17):0x5dd9ff;
+   const paint=m.full?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):p===m.user?(m.uniform?.[0]?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
   }
   // The slot owns the jersey map and its two LODs. Shared textures live for the view.
@@ -3389,7 +3693,7 @@ function createView(canvas){
  }
  // A paused portrait uses the live player rig without changing any match state.
  function portrait(m){
-  studio(false);
+  studio(false);targetRing.visible=false;
   ball.visible=true;
   const player={...m.user,x:1.75,z:5.5,vx:0,vz:0,angle:-.35,lift:0,phase:0,spin:0,down:0,jump:0,shoot:0,stun:0,guard:0,inv:0,twins:0,dash:0,punch:null,windup:null,flash:0,follow:0,pass:0,swipe:0,catchTime:0};
   const stand=Object.assign(Object.create(m),{portrait:true,user:player,owner:player,action:null,fly:null,team:0,charge:null,scale:()=>m.scale(m.user),buff:()=>false});
@@ -3437,6 +3741,10 @@ function createView(canvas){
  }
  function render(m,dt){
   location(m);studio(m.demo===6);
+  targetRing.visible=!!(m.full&&m.passTarget&&m.owner===m.user&&!m.action&&!m.dead);
+  if(targetRing.visible)targetRing.position.set(m.passTarget.x,.046,m.passTarget.z);
+  if(m.full&&mobile)renderer.shadowMap.enabled=false;
+  else renderer.shadowMap.enabled=quality<2;
   if(m.walkOn){
    fill.position.set(1.3,3.4,7.4);fill.intensity=2.46;
    if(m.walkOn==='fitting'){fill.position.set(-3.9,2.8,7.2);fill.intensity=2.12}
@@ -3484,7 +3792,7 @@ function createView(canvas){
    arcs.forEach(o=>{o.material.opacity=power?.92:.56})
   }
   const event=m.net>.41||p.swipe>.24||p.dash>.25;
-  if(!trigger&&event){pulse=.33;if(m.net>.41)origin.set(0,3.08,0);else origin.set(p.x,.45,p.z)}
+  if(!trigger&&event){pulse=.33;if(m.net>.41)origin.set(0,3.08,m.full&&m.team?COURT_SPAN:0);else origin.set(p.x,.45,p.z)}
   if(m.impact&&m.impact.type!=='loot'&&m.impact!==lastImpact){
    lastImpact=m.impact;origin.copy(m.impact);pulse=.33;
    let color=m.impact.type==='parry'?0x74faff:m.impact.type==='knock'?0xff5b25:0xffd14a;
@@ -3505,6 +3813,11 @@ function createView(canvas){
    o.material.opacity=(power?.95:.19)*(1-j/trail.length);o.material.color.setHex(ballColors[m.fly?.orb]||(power?0xffb31d:0xff9341))
   }
   net.scale.y=1+Math.sin(m.net*19)*m.net*.58;net.rotation.z=m.net*Math.cos(m.net*23)*.3;hoop.rotation.x=m.net*Math.sin(m.net*27)*.17;
+  if(m.full){
+   secondNet.scale.y=m.team?net.scale.y:1;secondNet.rotation.z=m.team?net.rotation.z:0;secondRim.rotation.x=m.team?hoop.rotation.x:0;
+   if(m.team){net.scale.y=1;net.rotation.z=hoop.rotation.x=0}
+   rear.visible=false;broadcast(m,dt);renderer.render(scene,camera);return
+  }
   const k=1-Math.exp(-dt*5.8),far=zoom?2.56:0;
   const passing=m.fly?.type==='pass',shotView=!!(m.action||m.fly?.type==='shot');
   const partner=m.size===2?m.mate(p):null;
@@ -3819,12 +4132,21 @@ function update(){
  const link=m.canLink(p),counter=m.canCounter(p);
  $('actions').classList.toggle('opening',!!link);
  const cut=link&&!p.cd&&(p.stamina>=18||m.buff(p,'wind'));
- const mate=link&&m.size===2&&m.mate(p);
+ const mate=link&&m.size>1&&m.mate(p);
  $('actions').classList.toggle('linkPass',!!mate&&!mate.stun&&!mate.down&&!mate.shoot);
  $('actions').classList.toggle('linkMove',!!cut);
  $('actions').classList.toggle('counter',!!counter);
  txt($('move').firstElementChild,counter?'反抢':p.cd>0?p.cd.toFixed(1):m.loose?'冲刺':off?(cut&&!moving&&!m.has(p,'blink')&&!m.buff(p,'reverse')&&dist(p)>.96?'变向':'突破'):moving?'闪避':'抢断');
  txt($('pass').firstElementChild,off&&!m.loose?'传球':'换人');
+ if(m.full){
+  const [x,z]=gameAxis();
+  m.aimPass={x,z};
+  const receiver=m.owner===p&&!m.action&&m.charge===null?m.mate(p):null;
+  m.aimPass=null;
+  m.passTarget=receiver&&!receiver.down&&!receiver.stun&&!receiver.shoot?receiver:null;
+  txt($('roadTag'),off?'进攻　→':'←　回防');
+  txt($('me'),m.uniform[p.i].name.slice(0,3))
+ }else txt($('me'),'我');
  panelGear(m,p,txt)
 }
 function axis(){
@@ -3842,7 +4164,7 @@ function frame(t){
    slow=sampleN=sampleSum=0
   }
  }
- let [x,z]=axis();round+=dt;
+ let [x,z]=gameAxis();round+=dt;
  while(round>=1/120){match.tick(1/120,x,z);round-=1/120}
  update();view.render(match,dt);
  if(match.finished)finish();else film=requestAnimationFrame(frame)
@@ -3880,7 +4202,11 @@ for(const zone of [pad,stick]){
  zone.onpointermove=drag;
  zone.onpointerup=zone.onpointercancel=zone.onlostpointercapture=e=>{if(!e||stickId===e.pointerId)resetStick()}
 }
-function action(k,d){if(state==='play')match.input(k,d,...axis())}
+function gameAxis(){
+ const [x,z]=axis();
+ return match.full?[z,-x]:[x,z]
+}
+function action(k,d){if(state==='play')match.input(k,d,...gameAxis())}
 function special(m){
  return m.energy>=100&&(m.school===2?m.owner?.team===1&&dist(m.user,m.owner)<=4:m.owner===m.user&&(m.school===1||dist(m.user)<=5))
 }
@@ -3888,7 +4214,7 @@ function slide(e){
  const h=held[e.pointerId];if(!h||h.key!=='fight'||prefs.classic||state!=='play'||match.user!==h.p)return;
  const rot=innerHeight>innerWidth,dx=e.clientX-h.x,dy=e.clientY-h.y;
  const across=rot?dy:dx,down=rot?-dx:dy;
- const key=Math.abs(across)>Math.abs(down)?(across<-h.min&&match.size===2?'pass':null):down>h.min?'guard':down<-h.min&&special(match)?'super':null;
+ const key=Math.abs(across)>Math.abs(down)?(across<-h.min&&match.size>1?'pass':null):down>h.min?'guard':down<-h.min&&special(match)?'super':null;
  if(!key||(h.p.punch&&key!=='pass'))return;
  h.p.windup=null;h.key=key;action(key,true)
 }
@@ -4087,7 +4413,7 @@ function scenePage(name,pic,markup,venue=0){
  last=performance.now();view.render(sceneCard,0);film=requestAnimationFrame(warmFrame)
 }
 function sheet(name,pic,tag,title,body,buttons,back='yard',value=0,venue=0){
- const head='<div class="chapterHead">'+cb(back,backIcon+(back==='map'?'江湖路':'大院'),value)+'<span>'+tag+'</span></div>';
+ const head='<div class="chapterHead">'+cb(back,backIcon+(back==='brief'?'赛前':back==='map'?'江湖路':'大院'),value)+'<span>'+tag+'</span></div>';
  scenePage(name,pic,head+spinArea+'<div class="folio">'+title+body+'</div>'+buttons,venue)
 }
 // Changes stay in the fitting room until the player confirms.
@@ -4273,10 +4599,10 @@ function previewGame(i,details=false){
  const npc=C[s.rival],mate=Road.resolveMate(hero,s),r=hero.runs[i];
  const record=r.stars?'最佳比分　'+r.best.join(' : '):r.games?'已挑战 '+r.games+' 次':'';
  const label=s.size===2?'搭档　'+(C[mate]?.name||'街坊'):'修炼'+(Road.points(hero)?'　+'+Road.points(hero):'');
- const second=cb(s.size===2?'friends':'profile',label,0,'aux');
+ const second=s.size===5?cb('squad','首发阵容',0,'aux'):cb(s.size===2?'friends':'profile',label,0,'aux');
  const clock=stamp(Math.floor(s.seconds/60))+':'+stamp(s.seconds%60);
  const meta=s.size+'V'+s.size+'　'+s.goal+' 分制　'+clock;
- const tip=i===0?'摇杆推向篮筐，靠近后点投篮扣篮。':npc.tip;
+ const tip=s.size===5?'向右进攻。摇杆指向队友再传球，松手自动找空位。':i===0?'摇杆推向篮筐，靠近后点投篮扣篮。':npc.tip;
  const rule=Road.rules[s.rule];
  const variant=['plain','open'].includes(s.rule)?'':'<span>'+rule+'</span>';
  const popup=details?'<div class="scouting"><strong>'+meta+'</strong><div>'+rule+'</div><div class="rewardStar">★　'+Road.missions[s.feat][0]+'</div><div>'+tip+'</div><small>'+record+'</small></div>':'';
@@ -4287,6 +4613,35 @@ function previewGame(i,details=false){
   '<div class="tipoff">'+second+cb('play','开球'+arrow,i,'serve')+'</div>';
  scenePage('brief',s.rival,intro+popup,s.chapter)
 }
+// The four starter slots use the same ids as the tea stand and the save file.
+let swapSeat=0;
+function selection(seat=0){
+ pending=19;
+ const ids=Cup.lineup(hero);
+ swapSeat=cap(seat,0,3);
+ const chosen=ids[swapSeat],u=Cup.member(chosen);
+ const res=Cup.available.filter(i=>!ids.includes(i)&&Road.eligible(hero,i));
+ const starters=ids.map((id,i)=>{
+  const p=Cup.member(id);
+  return cb('seat',shirt({...p,color:0xffbe17})+'<strong>'+p.name+'</strong><small>'+(id>=0?Cup.roles[id]:'街坊')+'</small>',i,i===swapSeat?'picked':'')
+ }).join('');
+ const subs=res.map(id=>cb('swap',(hero.crew.includes(id)?'换上':'招募')+' '+C[id].name,id)).join('');
+ const center=chosen<0?7:chosen;
+ const content='<div class="starters">'+starters+'</div><div class="bench">'+(subs||'阵容已定')+'</div>';
+ sheet('squad',center,'长乐里　/　全场 5V5',ribbon('首发五人','队长　'+hero.name),content,
+  foot('<span>点首发球员，再点替补换人</span>',cb('play','开球'+arrow,19,'gold serve')),'brief',19,7);
+ if(chosen<0){sceneCard.uniform[0]={...u,color:0xffbe17};view.render(sceneCard,0)}
+}
+function substitute(id){
+ if(!Cup.available.includes(id)||!Road.eligible(hero,id))return;
+ const ids=Cup.lineup(hero);
+ if(ids.includes(id))return;
+ if(!hero.crew.includes(id))hero.crew.push(id);
+ ids[swapSeat]=id;
+ hero.starters=ids.filter(n=>n>=0);
+ persist();selection(swapSeat)
+}
+
 function profile(tab=0){
  const a=Road.attrs.map(([name,help],i)=>{
   if(Math.floor(i/7)!==tab)return '';
@@ -4345,7 +4700,8 @@ function champion(confirm=false){
 }
 function seasonResult(){
  const m=match,s=m.stage,r=m.reward,avatar=r.won?7:s.rival;
- const hint=r.won?(r.first&&!S.slice(0,s.index).some(v=>v.rival===s.rival)?'新信物 · '+items[C[s.rival].gift].name:'挑战 · '+Road.missions[s.feat][0]+(r.feat?'　已完成':'　未完成')):C[s.rival].tip;
+ const line=m.full?m.players.filter(p=>!p.team).map(p=>m.uniform[p.i].name+' '+m.scorers[p.i]).join('　'):'';
+ const hint=m.full?line:r.won?(r.first&&!S.slice(0,s.index).some(v=>v.rival===s.rival)?'新信物 · '+items[C[s.rival].gift].name:'挑战 · '+Road.missions[s.feat][0]+(r.feat?'　已完成':'　未完成')):C[s.rival].tip;
  let right=cb('brief','再战一场',s.index,'gold');
  if(r.won)right=cb('next',hero.rank===20?'冠军堂':'下一战',0,'gold');
  if(r.first&&s.index===1)right=cb('friends','招募阿炳',0,'gold');
@@ -4368,6 +4724,10 @@ function roadKey(a,n){
  if(a==='next'){pending=-1;nextGame()}
  if(a==='brief')previewGame(n);
  if(a==='rules')previewGame(n,true);
+ if(hero?.rank>=19){
+  if(a==='seat'||a==='squad')selection(n);
+  if(a==='swap'&&card==='squad')substitute(n)
+ }
  if(a==='play'&&n<=hero.rank)start(-1,n);
  if(a==='profile')profile(n);
  if(a==='raise'){if(Road.train(hero,n)){persist();profile(Math.floor(n/7))}}
@@ -4383,6 +4743,12 @@ function roadKey(a,n){
  if(a==='newSeason'&&Road.next(hero)){persist();enterYard()}
 }
 
+// An isolated exhibition lets players try the final without modifying their career.
+if(rehearsal&&window.location.search.split(/[?&]/).includes('final=1')){
+ hero=Road.make();Object.assign(hero,{rank:19,school:0,learned:[0],buddy:0,crew:Cup.available.slice()});
+ for(const r of hero.runs.slice(0,19))Object.assign(r,{games:1,stars:1,best:[21,17]});
+ persist();previewGame(19)
+}
 if(window.location?.hash==='#demo')demo(4);
 if(window.location?.hash==='#dribble')demo(0);
 if(window.location?.hash==='#shot')demo(2);
