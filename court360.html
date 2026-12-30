@@ -6605,6 +6605,7 @@ function seasonResult(){
   foot(cb('profile','修炼'+(Road.points(hero)?'　+'+Road.points(hero):'')),right),'yard',0,s.venue)
 }
 function roadKey(a,n){
+ if(a==='home'){fitting=null;return goHome()}
  if(a==='scoutArt'||a==='allyArt'){
   returnFromDojo=a==='allyArt'?()=>friends(n):()=>previewGame(pending,true);return dojo(n)
  }
