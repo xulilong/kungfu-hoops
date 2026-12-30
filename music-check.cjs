@@ -46,3 +46,9 @@ const bad=createCourtTrack(c,()=>mode,'bad',()=>errors++);bad.play();
 players.at(-1).onerror();assert.equal(errors,1);assert.equal(active.size,0);
 assert.equal(revoked.at(-1),'blob:bad');
 console.log('Local music loop, scene volume, shot ducking, pause, cleanup & error handling passed');
+
+const builtIn=createCourtTrack(c,()=>mode,null,()=>errors++);
+assert.equal(players.at(-1).src,'lamps.mp3');assert.equal(players.at(-1).preload,'none');
+assert.equal(players.at(-1).plays,0);builtIn.play();assert.equal(players.at(-1).plays,1);
+const revokedBefore=revoked.length;builtIn.dispose();assert.equal(revokedBefore,revoked.length);
+assert(fs.statSync('dist/lamps.mp3').size<500000);

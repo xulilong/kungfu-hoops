@@ -36,9 +36,9 @@ host.getSetting=o=>o.success({authSetting:{}});api.nick(target,n=>reads.push(n))
 api.nick(target,n=>reads.push(n));buttonClick({userInfo:{nickName:'萤火'}});assert.equal(reads[1],'萤火');
 api.use(false);api.sync(data);assert.equal(cache.length,3);
 host.requirePrivacyAuthorize=({fail})=>fail();api.enable(ok=>assert(!ok));assert(!api.allowed());
-const source=fs.readFileSync('功夫篮球-v3.6.8.html','utf8');assert(!/createRewardedVideoAd|createBannerAd|createInterstitialAd|showAd\(/.test(source));
+const source=fs.readFileSync('功夫篮球-v3.7.0.html','utf8');assert(source.includes("createRewardedVideoAd"));assert(!/createBannerAd|createInterstitialAd|showAd\(/.test(source));
 assert(!/openapi\.taptap|serverSecret|clientSecret/i.test(source));
-console.log('2 boards + 9 badges, old season, trial/preview/defeat, consent, native nicknames, duplicate callbacks, retry, higher score in flight, no ad API: passed');
+console.log('2 boards + 9 badges, old season, trial/preview/defeat, consent, native nicknames, duplicate callbacks, retry, higher score in flight, no forced ad formats: passed');
 let release;
 host.requirePrivacyAuthorize=o=>{release=o.success};
 api.enable(()=>assert.fail('cancelled authorisation must not connect'));

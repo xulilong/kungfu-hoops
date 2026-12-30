@@ -49,6 +49,42 @@ for(const [w,h] of [[844,390],[667,375],[768,576]]){
  }
 }
 canvas.clientWidth=844;canvas.clientHeight=390;view.resize();
+// The pass must travel once from the neighbour to the player. Sample the exact
+// bounce and the final settled pose as well as the moving camera.
+for(const height of [165,180,210])for(const model of [0,8]){
+ const c=Road.make(null,1,0,Looks.preset(model,model?6:5,height,model?0:3));
+ for(const page of [0,1,2]){
+  const intro=new OriginScene(c,page);
+  let lastX=Infinity;
+  const bounce=.92+.87*.484;
+  for(const t of page===0?[0,.92,1.14,bounce,1.56,1.79,2.3,3.1,7]:[0,.35,2.3,7]){
+   intro.warm(t-intro.elapsed);view.render(intro,0);
+   const ball=new V().copy(intro.ball),pt=ball.clone().project(camera);
+   assert(Math.abs(pt.x)<.84&&Math.abs(pt.y)<.85,JSON.stringify({height,t,page,pt}));
+   if(page===0){
+    if(t===bounce)assert(Math.abs(ball.y-.146)<1e-6);
+    else assert(ball.y>.146);
+    if(t>=.92&&t<=1.79){assert(lastX>ball.x);lastX=ball.x}
+   }
+   let faces=0;
+   scene.traverseVisible(o=>{
+    if(!o.geometry?.attributes.facePoint)return;
+    const head=o.skeleton.bones[1],eye=head.getWorldPosition(new V());
+    const angle=new V(0,0,1).transformDirection(head.matrixWorld).dot(camera.position.clone().sub(eye).normalize());
+    const top=head.localToWorld(new V(0,.166,0)).project(camera);
+    assert(angle>.5&&top.y<.96,JSON.stringify({angle,height,page,top,t}));
+    const contact=o.material.userData.leather;
+    if(contact.w>0){
+     const centre=new V(contact.x,contact.y,contact.z).applyMatrix4(o.matrixWorld);
+     assert(centre.distanceTo(ball)<.0001,'palm constraint must follow ball in world space')
+    }
+    faces++
+   });
+   assert.equal(faces,page===2?1:2)
+  }
+ }
+}
+console.log('Camera framing, face angle, bounce, grip and ball positions passed for both leads at three heights');
 console.log('Opening: names, three roots, framing and save isolation passed');
 for(const stage of Road.stages){
  const m=new Faceoff(captain,stage.index);

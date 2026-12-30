@@ -1,12 +1,12 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.6.8.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.0.html','utf8');
 let els={},handlers={},next=null,now=0;
 function elem(){
  return {style:{setProperty(){}},classList:{toggle(){}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
   if(selector==='.steps b')return [elem(),elem(),elem()];
-  this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3]}));return this.buttons
+  this.buttons=[...this.innerHTML.matchAll(/data-do="(.*?)" class="(.*?)" value="(.*?)"/g)].map(b=>({dataset:{do:b[1]},value:b[3],isConnected:true}));return this.buttons
  }}
 }
 for(let m of html.matchAll(/ id="([a-zA-Z0-9]+)"/g))els[m[1]]=elem();
@@ -132,6 +132,7 @@ btn('home');els.start.onclick();
 assert(!active.teams[0].gear.some(Boolean),'codex history must not grant permanent gear');
 active.take(active.user,'pole');step(10);assert(!els.loadout.hidden);
 active.score=[22,20];active.finished=true;step(2);
+assert(els.panel.innerHTML.includes('boxScore'));
 assert(els.hud.hidden&&!els.overlay.hidden&&els.panel.innerHTML.includes('胜利')&&!els.panel.innerHTML.includes('拾取'));
 btn('stats');assert(els.panel.innerHTML.includes('拾取'));btn('result');assert(els.panel.innerHTML.includes('再来一场'));btn('start');assert(!els.hud.hidden&&els.overlay.hidden);
 console.log('Result 22–20, hidden equipment, report and replay passed');
@@ -145,7 +146,9 @@ function gesture(dx,dy){
 }
 els.pause.onclick();btn('options');btn('keys');btn('keys');
 let picks=0;els.courtSong.click=()=>picks++;
-btn('music');assert.equal(picks,1);assert(els.panel.innerHTML.includes('选择本地音乐')&&els.panel.innerHTML.includes('比赛音效<span>开启'));
+btn('music');assert.equal(picks,0);assert(els.panel.innerHTML.includes('背景音乐<span>关闭')&&els.panel.innerHTML.includes('比赛音效<span>开启'));
+btn('music');btn('song');assert.equal(picks,1);
+assert.equal((html.match(/data:audio\/mpeg;base64,/g)||[]).length,1);
 btn('audio');assert(els.panel.innerHTML.includes('比赛音效<span>关闭'));btn('audio');btn('pause');btn('home');els.start.onclick();
 els.pad.onpointerdown(finger(91,100,90));assert.deepEqual(readAxis().map(x=>x+0),[0,0]);
 els.pad.onpointermove(finger(91,100,132));assert.equal(readAxis()[0],1);
@@ -208,7 +211,10 @@ const startSave=readRoad();
 assert.equal(startSave.root,2);assert(els.panel.innerHTML.includes('我叫梁七'));
 route('opening',1);assert(els.panel.innerHTML.includes('摸到了篮筐'));
 route('opening',2);assert(els.panel.innerHTML.includes('两盏灯'));
-route('opening',1);route('yard');step(4);assert(active.yard);
+assert(els.panel.innerHTML.includes('第一战'));
+route('opening',1);route('brief',0);step(4);
+assert.equal(active.intro,1);assert(els.panel.innerHTML.includes('开球'));
+route('schedule',0);route('map');route('yard');step(4);assert(active.yard);
 assert.deepEqual(readRoad(),startSave);
 els.atlas.onclick();route('bio',0);route('map');route('archive',0);
 assert(els.panel.innerHTML.includes('生涯胜场'));assert(!els.panel.innerHTML.includes('修为'));
@@ -230,11 +236,23 @@ const warm=active,bY=warm.ball.y;step(130);assert.notEqual(warm.ball.y,bY);
 assert.equal(warm.clock,14);assert.deepEqual(readRoad(),beforeWait);
 route('rules',0);assert(els.panel.innerHTML.includes('扣篮得分'));assert.equal(active,warm);
 route('brief',0);assert(!els.panel.innerHTML.includes('扣篮得分'));assert.equal(active,warm);
-route('play',0);step(5);els.pause.onclick();route('yard');
+route('play',0);step(5);assert(!els.firstPlay.hidden);
+document.onkeydown({code:'KeyS',preventDefault(){}});step(7);
+assert(els.firstPlay.textContent.includes('绿区'));
+document.onkeyup({code:'KeyS'});step(3);assert(els.firstPlay.hidden);
+els.pause.onclick();route('yard');
 assert.equal(readRoad().played,0);
 els.trip.onclick();route('play',0);active.score=[0,6];active.finished=true;step(2);
 assert.equal(readRoad().rank,0);assert.equal(readRoad().xp,25);
 assert(!els.panel.innerHTML.includes(Road.stages[0].after));route('yard');
+// Run a real season in the DOM harness, with only TapTap's native video mocked.
+now+=61000;
+let vLoad,vClose,views=0,vCreates=0;
+window.tap={createRewardedVideoAd(opts){
+ assert.equal(opts.orientation,'landscape');vCreates++;
+ return {onLoad(f){vLoad=f},onClose(f){vClose=f},onError(){},show(){views++},load(){}}
+}};
+const offered=()=>els.panel.buttons.some(b=>b.dataset.do==='bonus');
 for(let j=0;j<Road.stages.length;j++){
  els.trip.onclick();step(3);assert.equal(active.intro,j+1);
  if(j===16||j===19||j===20||j===22){
@@ -267,6 +285,16 @@ for(let j=0;j<Road.stages.length;j++){
  active.score=[active.goal,0];active.finished=true;step(3);
  const saved=readRoad();assert.equal(saved.rank,j+1);
  assert(els.panel.innerHTML.includes(Road.stages[j].after));
+ if(j===1){
+  assert(offered());assert.equal(vCreates,0);
+  btn('bonus');btn('bonus');assert.equal(views,0);vLoad();vClose({isEnded:false});
+  assert.deepEqual(readRoad(),saved);assert.equal(views,1);
+  btn('bonus');vLoad();vClose({isEnded:true});vClose({isEnded:true});
+  const paid=readRoad();
+  assert.equal(vCreates,1);assert.equal(views,2);assert(!offered());
+  assert.equal(paid.xp,saved.xp+50);assert.equal(paid.videoBonus.count,1);
+  assert.equal(Road.stars(paid),Road.stars(saved));assert.equal(paid.wins,saved.wins);
+ }else assert(!offered());
  if(Road.stages[j].join!=null)assert(saved.crew.includes(Road.stages[j].join));
  Road.settle(saved,active);assert.equal(saved.played,j+2);
  if(j===0){
