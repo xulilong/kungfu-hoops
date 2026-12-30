@@ -1204,7 +1204,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #reloadCourt{color:#251908;clip-path:var(--cut);background:var(--gild);padding:.8em 2em}
 
 /* Leave the centre of the court and both thumb zones clear. */
-#firstPlay{position:absolute;pointer-events:none;left:50%;bottom:11%;transform:translateX(-50%);
+#firstPlay{position:absolute;pointer-events:none;left:50%;bottom:3%;transform:translateX(-50%);
  white-space:nowrap;max-width:48%;font-size:1.06em;font-weight:750;text-align:center;
  color:#fff0be;text-shadow:0 .09em .22em #06120d;background:linear-gradient(90deg,transparent,#051510ed 12%,#051510ed 88%,transparent);padding:.4em 1.6em}
 #panel.result .finalScore{margin-bottom:.06em}
@@ -1215,13 +1215,14 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 
 #meter.inZone{border-color:#ddfff1;box-shadow:0 0 .64em #40ed9d,0 .13em .28em #081419}
 #meter.inZone b{background:#fff;box-shadow:0 0 .32em #073828}
+#meter:not([hidden])~#firstPlay{bottom:11%}
 #meter.inZone~#firstPlay{color:#86ffc2}
 #actions[data-hint=shot] #shot,#actions[data-hint=move] #move,
 #actions[data-hint=pass] #pass,#actions[data-hint=fight] #fight{
  filter:drop-shadow(0 0 .28em #ffe49a);outline:.12em solid #ffe9a4;outline-offset:.17em
 }
 </style>
-<main id="game" data-build="3.7.0-r4" inert>
+<main id="game" data-build="3.7.0-r5" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -5155,7 +5156,7 @@ function createView(canvas,art=createCourtArt()){
    const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    for(let j=0;j<460;j++){
     const u=next(),x=8+240*u,x1=x+(next()-.5)*28;
-    const y=h*(.006+.135*next()+.24*(2*u-1)**2);
+    const y=h*(.015+.18*next()+.22*(2*u-1)**2);
     const v=Math.round(17+next()**2*42);
     c.lineWidth=.7+next()*2.1;c.lineCap='round';
     c.strokeStyle='rgb('+v+','+Math.round(.855*v)+','+Math.round(.798*v)+')';
@@ -5164,6 +5165,12 @@ function createView(canvas,art=createCourtArt()){
   });
   map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   fibreMat=new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.38,side:T.DoubleSide,roughness:.87});
+  // These ribbons carry the scalp's outward normals. Lighting the reverse
+  // side as a flat backface produces black wedges where two locks overlap.
+  fibreMat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+    '#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+  };
   return fibreMat
  }
  function makeActor(i,cut,frame){
@@ -5305,7 +5312,8 @@ function createView(canvas,art=createCourtArt()){
      const t=k/steps,arc=Math.sin(t*PI),end=smooth01((t-.47)/.53);
      const a=from+(to-from)*t;
      const sweep=lean*arc+tip*end+(waves?.106:.041)*Math.sin((waves?3.4:2)*PI*t+phase);
-     const spread=width*(.82+.19*arc)*(1-(spikes?.83:.56)*end**2);
+     const lifted=spikes&&to>1;
+     const spread=width*(.82+.19*arc)*(1-(lifted?.94:.84)*end**1.55);
      for(let j=0;j<=cols;j++){
       const s=2*j/cols-1,angle=centre+s*spread+sweep;
       // Keep the swept locks short of the pole. Crossing it folds the strip
@@ -5315,22 +5323,28 @@ function createView(canvas,art=createCourtArt()){
       const r=lift*(.28+.72*arc)*(.36+.64*h)+.00052*groove;
       const theta=a-.075*s*s*t,cs=Math.cos(w);
       const dir=V(Math.sin(w),cs*Math.cos(theta),cs*Math.sin(theta));
-      const frontSpike=spikes&&to>1&&Math.abs(centre)<1.07;
-      const push=frontSpike?smooth01((theta-.56)/.61)*smooth01((1.05-Math.abs(centre))/.68):0;
-      const height=waves?.009*Math.cos(t*12+phase)*arc:0;
-      const x=((spikes?.093:.098)+r)*dir.x+.005*Math.sin(phase)*push;
-      const base=.032+((spikes?.112:.12)+r+height)*dir.y;
-      const tipY=.135+.011*Math.cos(phase)-.039*centre*centre+.005*h;
-      const y=base+push*(tipY-base);
-      const z=-.005+(.132+r+height)*dir.z+(.011+.005*Math.sin(phase))*push;
+      const height=waves?.008*Math.cos(t*12+phase)*arc:0;
+      let x=((spikes?.093:.098)+r)*dir.x;
+      let y=.032+((spikes?.112:.12)+r+height)*dir.y;
+      let z=-.005+(.132+r+height)*dir.z;
       const n=V(Math.cos(w),-Math.sin(w)*Math.cos(theta),-Math.sin(w)*Math.sin(theta));
-      n.multiplyScalar(.34*s+.049*groove).add(dir);
-      if(push){n.y+=.51*push;n.z-=.53*push}
+      n.multiplyScalar(.3*s+.041*groove).add(dir);
+      if(lifted){
+       // Grow from the forehead upward. The previous forward strip folded
+       // back over itself and lit its underside at the tips.
+       const side=Math.abs(Math.sin(w)),length=.98-.45*side*side;
+       const root=.048-.023*side+.003*Math.sin(phase);
+       const rise=.112+.014*Math.cos(phase)+.007*h;
+       x=(.084+.009*arc)*Math.sin(w)+(.011*Math.sin(phase)+.009)*t*t;
+       y=root+t*rise*length;
+       z=-.006+(.12+.012*arc+.005*groove*arc+.009*t*t*Math.cos(phase)-.036*t*t)*cs;
+       n.set(Math.sin(w)+s*.14,.24+.65*t,cs*(1.-.36*t))
+      }
       n.normalize();
-      const light=tint*(.45+.49*h+.18*groove+.25*arc+.12*t);
+      const light=tint*(.52+.54*h+.16*groove+.32*arc+.15*t);
       const b=xyz.length/3,e=b+cols+1;
       xyz.push(x,y,z);norm.push(n.x,n.y,n.z);
-      rgb.push(light,light,light);uv.push(flip?1-j/cols:j/cols,1-t);
+      rgb.push(light,light,light);uv.push(flip?1-j/cols:j/cols,t);
       if(j<cols&&k<steps)idx.push(b,e,b+1,b+1,e,e+1)
      }
     }
@@ -5338,7 +5352,7 @@ function createView(canvas,art=createCourtArt()){
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
     const fall=cut===0?1.25+.064*(jitter()-.5):
-     (spikes?1.188:waves?1.59:1.47)-(spikes?0:.205)*part+.123*(jitter()-.5)+.18*u*u;
+     (spikes?1.188:waves?1.54:1.455)-(spikes?0:.231)*part+.164*(jitter()-.5)+.18*u*u;
     const drift=spikes?-.06*w:w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
@@ -5364,7 +5378,7 @@ function createView(canvas,art=createCourtArt()){
       const b=xyz.length/3;
       xyz.push(x,y,z);norm.push(Math.sin(a),.31-.4*t,Math.cos(a));
       const tint=.65+.31*t+.16*Math.cos(angle*39);
-      rgb.push(tint,tint,tint);uv.push(u,1-t);
+      rgb.push(tint,tint,tint);uv.push(u,t);
       if(n<3&&k<7)idx.push(b,b+4,b+1,b+1,b+4,b+5)
      }
     }
