@@ -1,0 +1,10 @@
+Character geometry for Kungfu Hoops 2.3
+
+Modified from the MakeHuman hm08 basemesh and two adult morph targets.
+Source asset notices state CC0, September 2020. Data Collection AB, Joel Palmius, Jonas Hauquier and contributors.
+https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/asian-male-young.target
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/universal-male-young-maxmuscle-averageweight.target
+These are data assets only. The game uses a custom rig, vertex weights, hidden surface removal, clothing and animation.
+To rebuild player.js, place the three source files together in a directory and run python3 tools/bake-player.py DIRECTORY with NumPy installed. Rebuilding is optional.
