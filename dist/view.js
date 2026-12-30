@@ -853,8 +853,12 @@ function createView(canvas,art=createCourtArt()){
   }
   return mesh(parent,geo,material)
  }
- function jerseyTexture(i,uniform){
-  return tex(1024,512,(c,w,h)=>{
+ function jerseyTexture(i,uniform,small){
+  // Distant mobile kits occupy fewer than 100 screen pixels. Keep the full
+  // atlas for the player, story and inspection, scaling other prints once.
+  const width=small?512:1024;
+  return tex(width,width/2,(c,w,h)=>{
+   if(small){c.scale(.5,.5);w=1024;h=512}
    c.fillStyle='#fafaf8';c.fillRect(0,0,w,h);
    let dark=i%2&&uniform?.color!==0xf2dfbe?'#ffe6b7':'#131821',stripe=i%2?'#491019':'#202126';
    for(let x of [0,512,1024]){
@@ -959,12 +963,14 @@ function createView(canvas,art=createCourtArt()){
   const paint=art.load(art.face(i)).image;paint.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const mat=new T.MeshStandardMaterial({color:skin,vertexColors:true,roughness:.79});
   mat.userData.grip=new T.Vector2();
+  mat.userData.salute={value:0};
   mat.userData.leather=new T.Vector4(0,0,0,0);
   mat.userData.width={value:1};
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
+   shader.uniforms.salute=mat.userData.salute;
    shader.uniforms.leather={value:mat.userData.leather};
    shader.uniforms.bodyWidth=mat.userData.width;
    const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
@@ -974,7 +980,7 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.expression={value:mat.userData.expression};
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:portrait?(i<8?V(.99,1.095,1.21):V(1.073,1.18,1.22)):V(1,1,1)};
-   shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);').replace('#include <skinning_vertex>',`
+   shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
     #include <skinning_vertex>
     // In attached bind mode the skinned vertex is now in player metres.
     // Only the palm and fingers receive a one-way contact constraint.
@@ -1016,12 +1022,15 @@ function createView(canvas,art=createCourtArt()){
      // landmarks get full pigment; no rectangular cutout on the side of a cheek.
      float side=abs(fp.x);
      vec2 orbital=vec2((side-pupil)/(spacing>0.?.089:.074),(fp.y-.072)/.276);
-     vec2 lipPos=vec2(side/.113,(fp.y+1.)/.255);
+     vec2 lipPos=vec2(side/.115,(fp.y+1.)/.246);
      vec2 nosePos=vec2(side/.071,(fp.y+.559)/.39);
      float lip=1.-smoothstep(.42,1.,dot(lipPos,lipPos));
      float bridge=1.-smoothstep(.17,1.,dot(nosePos,nosePos));
      float eyes=1.-smoothstep(.43,1.15,dot(orbital,orbital));
-     float feature=max(eyes,max(lip,.76*bridge));
+     float feature=max(eyes,max(lip,.80*bridge));
+     float upper=1.-smoothstep(.02,.128,abs(fp.y+1.));
+     float pigment=upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
+     albedo*=mix(vec3(1.),vec3(1.014,.79,.93),pigment);
      edgeFade=vFacePoint.z*(1.-smoothstep(spacing>0.?.154:.124,spacing>0.?.181:.156,side));
      // Blend the cheeks into both the skin and the colour of the lip.
      // Keep dark lip detail, but suppress the baked highlight on the chin.
@@ -1043,7 +1052,7 @@ function createView(canvas,art=createCourtArt()){
       float marks=1.-smoothstep(.28,1.,min(dot(eye,eye),dot(lip,lip)));
       float wrap=.89+.105*nv+.07*normal.y;
       vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.013,marks);
-      outgoingLight=mix(outgoingLight,portraitColor,(.26+.72*marks)*edgeFade);
+      outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
      }
      float edge=1.-nv;
      outgoingLight+=vec3(.052,.024,.011)*edge*edge*max(0.,normal.y+.32);
@@ -1072,6 +1081,11 @@ function createView(canvas,art=createCourtArt()){
     const fold=forward.clone().multiplyScalar(Math.sin(phi)*r-bend)
       .addScaledVector(normal,(1-Math.cos(phi))*r)
       .addScaledVector(across,-u*.39*close);
+    if(s>0){
+     const squeeze=-u*.32*close*(1-thumb)-.052*thumb*close;
+     uv[3*j]=squeeze;
+     uv[3*j+1]=thumb*close*.021;
+    }
     const opposition=smooth01((length-.023)/.071);
     fold.lerp(across.clone().multiplyScalar(-.076*opposition).addScaledVector(normal,.043*opposition)
       .addScaledVector(forward,-.022*opposition),thumb);
@@ -1147,7 +1161,7 @@ function createView(canvas,art=createCourtArt()){
      const noseZone=smooth01((.697-y)/.04),mouthZone=smooth01((.653-y)/.031);
      const offset=(noseCentre-cx)*noseZone+(lipCentre-noseCentre)*mouthZone;
      const eyeBand=smooth01((y-.655)/.037)*smooth01((.744-y)/.02);
-     const px=ax*(distance/.0336+130*noseZone-490*mouthZone);
+     const px=ax*(distance/.0336+130*noseZone-595*mouthZone);
      const limit=px<201?px:201+29*Math.tanh((px-201)/29);
      uv[3*j]=(offset+s*limit)/1254;
      const lidSpace=Math.exp(-(((y-.7016)/.019)**2));
@@ -1304,6 +1318,7 @@ function createView(canvas,art=createCourtArt()){
    const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%7.9;
    const blink=t=>smooth01(t/.069)*smooth01((.166-t)/.084);
    human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11):0;
+   human.material.userData.salute.value=p.cue?.salute?1:0;
    human.material.userData.expression.set(p.cue?.glance||0,
     m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
@@ -1315,7 +1330,7 @@ function createView(canvas,art=createCourtArt()){
     const guiding=m.action||m.charge!==null||p.catchTime>.09||p.pass;
     const weapon=m.teams[p.team].gear[0],holding=weapon&&(weapon==='fist'||a.s===1);
     const fist=!controlling&&(p.cue?.fists||p.cue?.salute||guardPose>.01||p.guard||p.windup!==null||holding);
-    const goal=controlling?(p.cue?.grasp ? .265 : p.cue?.salute ? .19 : guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
+    const goal=controlling?(p.cue?.grasp ? .265 : p.cue?.salute ? .105 : guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
     const grip=human.material.userData.grip;
     const curl=interpolate(grip.getComponent(j),goal,dt?1-Math.exp(-dt*(fist?68:29)):1);
     grip.setComponent(j,curl);hand.scale.setScalar(.985-.031*curl);
@@ -1464,6 +1479,12 @@ function createView(canvas,art=createCourtArt()){
     // Leave the pinna exposed. The shell used to cut through its folds.
     const temple=Math.exp(-(((Math.cos(a)-.015)/.38)**2));
     p.y+=temple*[.056,.033,.011,.002][j];
+    if(tied){
+     const nape=smooth01((.1-Math.cos(a))/.69);
+     p.y+=nape*[.013,.006,0,0][j];
+     p.z+=nape*[.031,.015,.003,0][j];
+     p.x*=1-nape*[.154,.06,.017,0][j]
+    }
     p.x*=1-temple*[.17,.13,.082,.008][j]
    }
    if(!female&&j<=3){
@@ -1534,7 +1555,7 @@ function createView(canvas,art=createCourtArt()){
       const light=tint*(.45+.49*h+.18*groove+.25*arc+.12*t);
       const b=xyz.length/3,e=b+cols+1;
       xyz.push(x,y,z);norm.push(n.x,n.y,n.z);
-      rgb.push(light,light,light);uv.push(flip?1-j/cols:j/cols,t);
+      rgb.push(light,light,light);uv.push(flip?1-j/cols:j/cols,1-t);
       if(j<cols&&k<steps)idx.push(b,e,b+1,b+1,e,e+1)
      }
     }
@@ -1546,7 +1567,7 @@ function createView(canvas,art=createCourtArt()){
     const drift=spikes?-.06*w:w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
-    if(cut!==0&&Math.abs(u)<.91&&j%3!==0)lock(w+.033,.059+.045*jitter(),.43,fall+.025+.075*jitter(),
+    if(cut!==0&&Math.abs(u)<.91&&j%3!==0)lock(w+.033,.044+.038*jitter(),.43,fall+.041+.116*jitter(),
      .012,.72*drift,-.04+.145*(jitter()-.5),9,4)
    }
    for(let j=-9;j<=9;j++){
@@ -1568,7 +1589,7 @@ function createView(canvas,art=createCourtArt()){
       const b=xyz.length/3;
       xyz.push(x,y,z);norm.push(Math.sin(a),.31-.4*t,Math.cos(a));
       const tint=.65+.31*t+.16*Math.cos(angle*39);
-      rgb.push(tint,tint,tint);uv.push(u,t);
+      rgb.push(tint,tint,tint);uv.push(u,1-t);
       if(n<3&&k<7)idx.push(b,b+4,b+1,b+1,b+4,b+5)
      }
     }
@@ -1627,7 +1648,11 @@ function createView(canvas,art=createCourtArt()){
      for(let k=0;k<=cols;k++){
       const t=k/cols,q=curve.getPoint(t);
       const phase=u*59+Math.sin(8*t+6*u)*.6,g=Math.sin(phase)+.33*Math.cos(1.9*phase);
-      const r=.00076*g*Math.sin(Math.PI*t);
+      const r=.00043*g*Math.sin(Math.PI*t);
+      if(t<.79){
+       const edge=(1.-smooth01(u/.17))*Math.sin(t*4.);
+       q.y+=edge*(.0025*Math.sin(t*22.+sign)+.00083*Math.cos(t*58.+u*21.))
+      }
       q.x+=r*sign*t;q.y+=r*(1-t);q.z+=r*(1-u);
       xyz.push(q.x,q.y,q.z);
       const sheen=Math.exp(-(((t-.34+.11*u)/.091)**2));
@@ -1636,6 +1661,18 @@ function createView(canvas,art=createCourtArt()){
       const a=j*(cols+1)+k,b=a+cols+1;
       if(j<rows&&k<cols)idx.push(...(sign>0?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,b,b+1,a+1]))
      }
+    }
+    // Follow the comb across the part, tapering short wisps over the
+    // hairline and around the ear without painting lines down the cheek.
+    for(let j=0;j<19;j++){
+     const k=2+j,v=.003+.106*jitter(),tips=[];
+     const reach=j<13?.004+.009*jitter():.004*jitter();
+     for(let n=0;n<=4;n++){
+      const t=n/4,ix=3*((cols+1)*Math.round((1-t)*rows*v)+k+n-2);
+      const a=xyz[ix],b=xyz[ix+1],c=xyz[ix+2],f=k/cols;
+      tips.push([a+.0035*sign*f,b-t*t*reach+.0015*(1-t),c+.0026-.0022*f+.001*Math.sin(3*t)])
+     }
+     strand(head,line[j%4],tips,.00054+.00072*jitter(),.013)
     }
     const sweep=new T.BufferGeometry();
     sweep.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -2287,7 +2324,7 @@ function createView(canvas,art=createCourtArt()){
      if(pose.grasp){
       normal.set(-s,.153,.25);tangent.set(-s*.134,.35,1);l.control=1
      }else if(pose.salute&&s>0){
-      normal.set(-.53,-.18,-.84);tangent.set(-.73,.74,.05);l.control=1
+      normal.set(-.46,-.24,-.87);tangent.set(-.6,.84,.05);l.control=1
      }else if(pose.under&&s<0){
       normal.set(0,1,.083);tangent.set(.17,-.021,1);l.control=1
      }else if(pose.palms){
@@ -2328,9 +2365,10 @@ function createView(canvas,art=createCourtArt()){
     l.hand.quaternion.setFromUnitVectors(up,b.clone().sub(mid).normalize());
     span(l.wrist,mid.clone().lerp(b,.626),b);span(l.band,mid.clone().lerp(b,.66),mid.clone().lerp(b,.74))
    }
-   const slot=p.i,uniform=m.uniform?.[slot],label=uniform?(m.photo||m.teamShot?'team':'')+slot+uniform.name+uniform.no+uniform.color+(uniform.club||''):'';
+   const slot=p.i,uniform=m.uniform?.[slot],small=mobile&&slot>0&&!m.walkOn&&!m.demo&&!m.portrait;
+   const label=(small?'small':'large')+(uniform?(m.photo||m.teamShot?'team':'')+slot+uniform.name+uniform.no+uniform.color+(uniform.club||''):'');
    if(label!==printed){
-    printed=label;const old=jersey.map;jersey.map=jerseyTexture(m.photo||m.teamShot?0:slot,uniform);old?.dispose()
+    printed=label;const old=jersey.map;jersey.map=jerseyTexture(m.photo||m.teamShot?0:slot,uniform,small);old?.dispose()
    }
    const paint=m.photo||m.teamShot?0xffbe17:m.fixture?.team?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):slot===0?(uniform?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);jersey.emissive.setHex(m.full?(p.team?0x610408:0x664000):0);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
