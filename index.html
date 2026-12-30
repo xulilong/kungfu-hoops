@@ -529,6 +529,12 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 .bench{display:flex;align-items:center;flex-wrap:wrap;gap:.3em;color:#fff1d5}
 #panel .bench button{padding:.55em .72em;border:1px solid #ffe2a862;background:#251f12aa;color:#ffd181}
 #panel .squad .chapterFoot .gold{font-size:1.23em;width:9em}
+.squad,.champion{
+ --page:47%;
+ background:linear-gradient(90deg,transparent 39%,#10100ee8 47%,#100f0beb 65%,#11110edb),linear-gradient(#050708a1,transparent 24%,transparent 77%,#090806be)
+}
+.squad .folio{right:var(--pad)}
+#panel .squad .bench button{padding:.45em .49em}
 </style><!--
 The MIT License
 
@@ -3779,10 +3785,10 @@ function createView(canvas){
   camera.clearViewOffset();
   if(m.photo){
    ballShade.visible=false;
-   const distance=Math.max(4.04,8.16/aspect);
+   const distance=Math.max(4.48,11.24/aspect);
    camera.fov=39;camera.position.set(-2.42+.065*lean,1.11,4.46+distance);
    camera.lookAt(-2.42,1.08,4.46);
-   camera.setViewOffset(W,H,W*.278,0,W,H);
+   camera.setViewOffset(W,H,W*.272,0,W,H);
    camera.updateProjectionMatrix();return
   }
   if(m.walkOn==='fitting'){
