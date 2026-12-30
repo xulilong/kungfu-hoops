@@ -459,3 +459,17 @@
  #actions #fight.signature span:after{content:var(--attackKey);font:800 .7em var(--num);color:#ffe0a1}
  #actions.compact.charged #fight:after{content:var(--ultimateHint);white-space:nowrap}
 }
+
+/* Keep the normal footer fixed and the optional action next to the score. */
+.settledScore{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.settledScore .bigscores{white-space:nowrap}
+#panel .chapter .bonusXP{
+ display:flex;align-items:center;justify-content:center;gap:.45em;
+ padding:.52em .8em;min-height:3.1em;max-width:54%;line-height:1.32;
+ color:#fee5ae;font-size:1.02em;font-weight:700;letter-spacing:.02em;
+ border:1px solid #e4b3688c;background:#18352ec9;box-shadow:inset 0 -.17em #041d16;
+ border-radius:.34em;text-align:center
+}
+.bonusXP svg{width:1.4em;height:1.4em;flex:none}
+.bonusXP:disabled{opacity:.72;cursor:default}
+#panel .seasonEnd .settledScore:has(.bonusXP) .bigscores{font-size:3.2em}

@@ -207,7 +207,7 @@ const Road=(()=>{
   if(c.rank!==stages.length)return false;
   c.history.push({stars:stars(c),season:c.season});c.season++;c.rank=0;c.runs=make().runs;return true
  }
- return {cast,stages,chapters,objectives,prologue,places,rules,missions,attrs,roots,defaultName,jerseyNo,clean,make,load,save,level,points,stat,train,allowance,learn,recruit,eligible,gift,resolveMate,stars,badges,settle,next}
+ return {cast,stages,chapters,objectives,prologue,places,rules,missions,attrs,roots,defaultName,jerseyNo,clean,make,valid,load,save,level,points,stat,train,allowance,learn,recruit,eligible,gift,resolveMate,stars,badges,settle,next}
 })();
 
 const teamColors=[0xffbe17,0xf4ead2,0x62e0b9,0xf58a40];
