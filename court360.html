@@ -601,13 +601,14 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #homeTools button{flex:1;width:5.6em;gap:.32em;flex-direction:column;font-size:1.06em;letter-spacing:.1em;text-align:center;line-height:1.12;text-shadow:0 .13em .24em #000,0 .1em .45em #000}
 #homeTools svg{height:2.1em;width:2.1em;color:#ffdf94}
 #homeTools button:after{position:absolute;content:'';width:4.9em;height:4.8em;pointer-events:none;background:radial-gradient(#0414125c,transparent 70%);z-index:-1}
-#topHonors{top:var(--padTop);right:calc(var(--right) + 7.65em);gap:1.4em;height:3.05em}
+#topHonors{top:var(--padTop);right:calc(var(--right) + 11.03em);gap:1.4em;height:3.05em}
 #topHonors button{gap:.5em;font-size:1.12em;letter-spacing:.08em;height:100%;text-shadow:inherit}
 #topHonors svg{height:1.7em;width:1.7em;color:#ffdb80}
-#game #sound,#game #fullscreen{position:absolute;top:max(3.6%,env(safe-area-inset-top));width:3.05em;height:3.05em;box-shadow:none;border:none;border-radius:0;background:none;color:#ffeac5}
+#game #sound,#game #music,#game #fullscreen{position:absolute;top:max(3.6%,env(safe-area-inset-top));width:3.05em;height:3.05em;box-shadow:none;border:none;border-radius:0;background:none;color:#ffeac5}
 #game #sound{right:calc(var(--pad) - .5em)}
-#game #fullscreen{right:calc(var(--pad) + 2.88em)}
-#game #sound svg,#game #fullscreen svg{width:58%;filter:drop-shadow(0 .1em .2em #0008)}
+#game #music{right:calc(var(--pad) + 2.88em)}
+#game #fullscreen{right:calc(var(--pad) + 6.26em)}
+#game #sound svg,#game #music svg,#game #fullscreen svg{width:58%;filter:drop-shadow(0 .1em .2em #0008)}
 #game #fullscreen:before{content:'';position:absolute;left:-.65em;height:50%;width:1px;background:#ffe3a355}
 #entry{right:var(--right);width:32%;height:56%;top:26%;display:flex;flex-direction:column;gap:2%;align-items:center}
 #entry button{display:flex;align-items:center;position:relative;text-align:left;white-space:nowrap}
@@ -632,8 +633,8 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 .courtLogo{bottom:4.85%;left:var(--pad);display:flex;align-items:center;gap:.37em;font:1000 1.63em/1 var(--print);letter-spacing:.07em;transform:skew(-7deg)}
 
 #game.inTap{--safeMenu:calc(var(--pad) + var(--capsule))}
-#game.inTap #topHonors{right:calc(var(--safeMenu) + 7.65em)}
-#game.inTap #sound{right:var(--safeMenu)}#game.inTap #fullscreen{right:calc(var(--safeMenu) + 3.38em)}
+#game.inTap #topHonors{right:calc(var(--safeMenu) + 11.03em)}
+#game.inTap #sound{right:var(--safeMenu)}#game.inTap #music{right:calc(var(--safeMenu) + 3.38em)}#game.inTap #fullscreen{right:calc(var(--safeMenu) + 6.76em)}
 @media(max-aspect-ratio:1.84) and (orientation:landscape),(min-aspect-ratio:.5434) and (orientation:portrait){
  #entry{width:34%}#journey strong{font-size:2.16em}#entry small{font-size:.94em}
 }
@@ -1007,7 +1008,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 }
 
 /* Control labels follow the selected layout, even while an art is ready. */
-#panel .locker .options button{height:3.45em}
+#panel .locker .options button{height:3.02em}
 @media(pointer:fine){
  #actions #fight.signature span:after{content:var(--attackKey);font:800 .7em var(--num);color:#ffe0a1}
  #actions.compact.charged #fight:after{content:var(--ultimateHint);white-space:nowrap}
@@ -1109,9 +1110,11 @@ To rebuild player.js, place the three source files together in a directory and r
   <button id="pick" aria-label="选门派与赛制"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 5h18M3 12h18M3 19h18M8 2v6m8 1v6m-8 1v6"/></svg><span><strong>赛制与门派</strong><small>人数 · 难度 · 绝技</small></span></button>
  </div>
  <div class="courtLogo">功夫篮球</div>
+ <button id="music" aria-label="背景音乐" title="选择本地音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 17V5l12-2v12M9 9l12-2"/><g fill="currentColor"><ellipse cx="6" cy="17.5" rx="3" ry="2.4"/><ellipse cx="18" cy="15.5" rx="3" ry="2.4"/></g><path id="musicSlash" d="M3 3l18 18" stroke-width="2.5"/></svg></button>
  <button id="fullscreen" aria-label="全屏切换" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </section>
-<button id="sound" aria-label="音效开关"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
+<input type="file" id="courtSong" accept="audio/*" hidden>
+<button id="sound" aria-label="音效开关" title="比赛音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
 <section id="showcase" hidden>
  <button id="exitDemo">‹　大厅</button><button id="rate">0.65×</button>
  <div id="gallery" hidden><button id="prevPlayer" aria-label="上一位球员">‹</button><button id="nextPlayer" aria-label="下一位球员">›</button><button id="focusPlayer">全身</button></div>
@@ -1303,7 +1306,12 @@ class Match {
   const rhythm=p.handle==='split'?.87:p.handle==='step'?.94:p.handle==='snap'?1.14:1;
   const tempo=([2.08,1.93,1.86,1.78][style]+.55*speed+(p.dash?.56:0)+(p.cutBeat>0?.69:0))*rhythm;
   p.beat=(last+dt*tempo*(1-.56*hang))%1;
-  if(p.beat<last)p.beats++;
+  if(p.beat<last){
+   p.beats++;
+   // Beat zero is floor contact. Crossing it once also works at low frame rates.
+   if(!p.catchTime&&!p.lift&&p.punch?.form!=='fake'&&this.charge===null&&!this.action)
+    this.emit('','bounce',p.dash?1.14:.82+.22*speed)
+  }
   if(last<.5&&p.beat>=.5){
    const c=Math.cos(p.angle),s=Math.sin(p.angle);
    const lateral=p.vx*c-p.vz*s;
@@ -1439,7 +1447,7 @@ class Match {
  block(p){
   const o=this.action?this.action.p:this.fly.from;
   if(!p.team){this.stats.blocks++;this.gain(25)}
-  this.say(p.team?'被封盖':'凌空封盖','rim');
+  this.say(p.team?'被封盖':'凌空封盖','block');
   if(this.action&&o.finish){
    o.finish.peak=o.lift;o.shoot=o.finish.descent=Math.max(.14,Math.sqrt(o.lift/5))
   }
@@ -1458,7 +1466,7 @@ class Match {
   const f=this.fly,b=this.ball;if(!f)return;f.t+=dt;
   if(f.type==='loose'){
    f.vy-=9.81*dt;b.x+=f.vx*dt;b.y+=f.vy*dt;b.z+=f.vz*dt;
-   if(b.y<.135){b.y=.135;f.vy*=-.61;f.vx*=.78;f.vz*=.78;if(f.vy>.8)this.emit('','bounce')}
+   if(b.y<.135){b.y=.135;f.vy*=-.61;f.vx*=.78;f.vz*=.78;if(f.vy>.8)this.emit('','bounce',cap(f.vy/4.2,.21,1.1))}
    if(Math.abs(b.x)>6.6)f.vx*=-.7;if(b.z>this.endZ+.1||b.z<-.84)f.vz*=-.7;
    b.x=cap(b.x,-6.6,6.6);b.z=cap(b.z,-.84,this.endZ+.1);
    const q=this.players.filter(q=>!q.stun&&f.t>.16&&b.y<(q.jump?2.68:1.65)&&dist(q,b)<(this.buff(q,"magnet")?3.25:q.jump?1.36:.97)).sort((a,c)=>dist(a,b)-dist(c,b))[0];
@@ -1524,7 +1532,8 @@ class Match {
   if(this.finished)return;
   this.elapsed+=dt;this.shake=Math.max(0,this.shake-dt);this.net=Math.max(0,this.net-dt);
   if(this.dead>0){
-   this.dead-=dt;this.ball.y=Math.max(.14,this.ball.y-5*dt);
+   this.dead-=dt;const high=this.ball.y>.14;this.ball.y=Math.max(.14,this.ball.y-5*dt);
+   if(high&&this.ball.y===.14)this.emit('','bounce',.76);
    for(let p of this.players){this.settle(p,dt);if(!p.shoot)p.lift=Math.max(0,p.lift-dt*3.2);p.jump=Math.max(0,p.jump-dt);p.vx=p.vz=0}
    if(this.dead<=0){
     if(Math.max(...this.score)>=(this.goal||21)||this.golden||!this.time&&this.score[0]!==this.score[1])this.finished=true;
@@ -1599,8 +1608,6 @@ class Match {
    const def=this.players.find(q=>q.team!==p.team&&!q.stun&&q.jump>.09&&q.jump<.62&&(close?dist(q,p):dist(q,this.ball))<(q.punch?.skill===9?2.46:this.combo(q,3)?2.3:this.has(q,"spring")?1.85:1.48));
    if(!m.protected&&def&&u>.56)this.block(def);else if(u>=1)this.release()
   }else if(this.owner){if(this.charge===null)this.dribble(this.owner,dt);this.hand()}else this.flight(dt);
-  if(this.owner&&this.ball.y<.23&&!this.bounced)this.emit('','bounce');
-  this.bounced=this.ball.y<.23;
   this.gain(dt*1.3)
  }
 }
@@ -1797,7 +1804,7 @@ class Arena extends Match {
  fall(p,attacker){
   if(this.buff(p,'stone')||this.combo(p,2)&&p.guard){p.poise=60;return false}
   const t=this.teams[p.team];
-  if(this.has(p,'bell')&&!t.bell){t.bell=12;p.poise=90;this.say('金钟护体','rim');return false}
+  if(this.has(p,'bell')&&!t.bell){t.bell=12;p.poise=90;this.say('金钟护体','parry');return false}
   p.fallTime=p.stun=p.down=this.has(p,'belt')?.35:1.6;p.inv=p.down+.53;p.poise=100;
   p.opening=p.counter=0;p.cut=null;
   p.punch=p.windup=null;p.guard=p.jump=p.lift=p.dash=p.shoot=p.windHold=0;
@@ -1818,12 +1825,12 @@ class Arena extends Match {
    p.opening=0;
    if(this.owner===p&&q===this.user){q.counter=this.age+.52;q.counterId=p.i}
    p.stun=.62;p.punch=null;p.windup=null;p.poise=Math.max(1,p.poise-36);
-   if(!q.team)this.gain(22);this.spark(q,'parry');this.say('完美格挡','rim');return false
+   if(!q.team)this.gain(22);this.spark(q,'parry');this.say('完美格挡','parry');return false
   }
   if(q.guard&&!heavy&&q.stamina>8){
    q.stamina-=8;
    if(this.has(q,'thorn')){p.poise-=34;p.stun=.27;if(p.poise<=0)this.fall(p,q)}
-   this.spark(q,'parry');this.say('格挡','rim');return false
+   this.spark(q,'parry');this.say('格挡','parry');return false
   }
   let damage=(heavy?75+(this.has(p,'fist')?35:0):third?61:24)*(this.has(q,'iron')?.6:1);
   if(q.guard&&heavy&&!this.combo(q,2))damage=120;
@@ -1959,7 +1966,7 @@ class Arena extends Match {
   const old=this.owner;
   if(!old||this.action)return;
   if(!ult&&(old.twins||old.guard||old.inv||this.has(old,'bracer')&&Math.random()<.7)){
-   p.cd=1.1;p.swipe=.25;this.say('护球成功','rim');return
+   p.cd=1.1;p.swipe=.25;this.say('护球成功','parry');return
   }
   const ice=this.has(old,'ice'),bolt=this.has(old,'bolt');
   super.steal(p,ult);
@@ -2519,7 +2526,7 @@ class MartialGame extends Arena{
   if(q.listenUntil>this.age&&!q.stun&&!q.down&&!q.shoot){
    q.listenUntil=0;p.punch=p.windup=null;p.stun=.42;this.spark(q,'parry');
    if(this.owner===p&&!this.action)this.steal(q,true);
-   this.say('听劲 · 借力反抢','rim');return false
+   this.say('听劲 · 借力反抢','parry');return false
   }
   if((a.form==='sweep'||a.form==='stomp')&&q.jump)return false;
   const ok=super.hit(p,q,a);
@@ -2867,8 +2874,8 @@ class CourtGame extends MartialGame{
    this.scorers[f.from.i]+=f.points
   }
   super.basket(f);
-  if(!f.from.team&&(this.rule==='breakaway'&&f.quick||this.rule==='relay'&&f.relay))this.say((this.rule==='relay'?'连续传切':'快攻')+'  +'+f.points,'net');
-  else if(f.afterPass||f.points>3)this.say((f.from.team?'对方':f.afterPass?'妙传得分':'远射')+'  +'+f.points,'net')
+  if(!f.from.team&&(this.rule==='breakaway'&&f.quick||this.rule==='relay'&&f.relay))this.say((this.rule==='relay'?'连续传切':'快攻')+'  +'+f.points,null);
+  else if(f.afterPass||f.points>3)this.say((f.from.team?'对方':f.afterPass?'妙传得分':'远射')+'  +'+f.points,null)
  }
  fall(p,q){
   if(this.rule==='iron'){p.poise=82;return false}
@@ -2998,7 +3005,7 @@ class Yard extends Arena{
  ai(){return [0,0]}
  shoot(p,u,t){super.shoot(p,u,t);this.action.protected=true}
  basket(f){
-  this.stats.hits++;this.net=.5;this.emit('进球','net');this.fly=null;this.returning=.36
+  this.stats.hits++;this.net=.5;this.emit('进球',f.dunk?'slam':'net');this.fly=null;this.returning=.36
  }
  rebound(){this.action=this.fly=null;this.returning=.27}
  tick(dt,x=0,z=0){
@@ -6069,6 +6076,176 @@ const League=(()=>{
 })();
 
 </script><script>'use strict';
+// Short mono impulse responses for the ball, sprung rim and a woven net.
+// Use a private noise stream. Audio settings must not affect shot or loot rolls.
+function courtSample(kind,rate=32000){
+ const rim=kind==='rim'||kind==='slam',net=kind==='net'||kind==='slam';
+ const length=kind==='slam'?.74:rim?.62:net?.49:.32;
+ const pcm=new Float32Array(Math.ceil(rate*length));
+ let seed=318745;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648)-1;
+ function mode(at,freq,level,decay,bend=0){
+  const end=Math.min(pcm.length,Math.round((at+decay*7)*rate));
+  for(let i=Math.round(at*rate);i<end;i++){
+   const t=Math.max(0,i/rate-at);
+   pcm[i]+=level*Math.sin(2*Math.PI*(freq*t+bend*.009*(1-Math.exp(-t/.009))))*Math.exp(-t/decay)*Math.min(1,t*1700)
+  }
+ }
+ // A band of noise with independent rise and decay, down to individual strands.
+ function burst(at,low,high,level,rise,decay){
+  const a=1-Math.exp(-2*Math.PI*low/rate),b=1-Math.exp(-2*Math.PI*high/rate);
+  const end=Math.min(pcm.length,Math.ceil((at+rise+decay*6)*rate));
+  let l=0,h=0;
+  for(let i=Math.ceil(at*rate);i<end;i++){
+   const n=random(),t=i/rate-at;
+   l+=a*(n-l);h+=b*(n-h);
+   const env=t<rise?Math.sin(t/rise*Math.PI/2):Math.exp((rise-t)/decay);
+   pcm[i]+=(h-l)*level*env
+  }
+ }
+ if(kind==='bounce'||kind==='block'||rim){
+  const hand=kind==='block';
+  // Rubber slap followed by the air cavity. Wood contributes a lower knock.
+  burst(0,480,8400,.94,.00045,.005);
+  burst(.002,240,1420,.47,.0018,.014);
+  mode(0,hand?207:164,.46,.067,17);
+  mode(.002,191,.24,.051,12);
+  mode(.002,375,.15,.037,17);
+  mode(.001,563,.11,.026,37);
+  if(!hand&&!rim){
+   mode(0,76,.55,.045,26);
+   mode(.006,122,.12,.058);
+   burst(.009,850,2900,.19,.003,.027);
+   burst(.026,360,4700,.14,.009,.045)
+  }
+ }
+ if(rim){
+  const dunk=kind==='slam';
+  // Metal modes ring at fixed, nonharmonic frequencies. A dunk shakes the frame.
+  for(const [f,v,d] of [[264,.21,.083],[431,.18,.048],[746,.25,.064],[1047,.092,.109],[1181,.14,.044],[1731,.14,.092],[2817,.068,.061],[3943,.061,.041]])
+   mode(.001,f,v,d*(dunk?1.27:1));
+  burst(.001,1600,9500,.78,.0008,.017);
+  burst(.026,1400,7100,.28,.002,.024);
+  burst(.038,350,4800,.35,.003,.029);mode(.039,274,.19,.032);
+  if(dunk){
+   mode(.006,72,.65,.075,50);mode(.03,138,.29,.072);
+   burst(.062,260,1700,.61,.003,.052);burst(.122,750,5900,.27,.002,.037)
+  }
+ }
+ if(net){
+  const at=kind==='slam'?.054:.003;
+  // The net stretches, the ball pulls through the cords, then the bottom snaps back.
+  burst(at,230,1700,.6,.044,.038);
+  burst(at+.008,1210,7800,.19,.059,.043);
+  burst(at+.05,490,3800,.55,.044,.057);
+  burst(at+.095,1820,9400,.21,.018,.054);
+  burst(at+.135,380,3120,.35,.026,.042);
+  burst(at+.195,440,3650,.14,.012,.041);
+  for(let i=0;i<29;i++){
+   const t=(i+random()*.38)/29;
+   burst(at+.02+.171*t,840+410*random(),6300+1600*random(),.08+.46*Math.sin(Math.PI*t),.0007,.003+.002*random())
+  }
+  burst(at+.106,620,6800,.76,.001,.011);
+  burst(at+.113,130,870,.93,.003,.016);
+  burst(at+.171,1020,6950,.51,.002,.011)
+ }
+ // Quiet early court reflections. Read the dry signal for each tap.
+ const dry=pcm.slice();
+ for(const [delay,v] of [[.021,.165],[.038,-.105],[.064,.076],[.095,-.056],[.137,.036]]){
+  const gap=Math.round(delay*rate);
+  for(let i=gap;i<pcm.length;i++)pcm[i]+=dry[i-gap]*v
+ }
+ let peak=.001;
+ for(const v of pcm)peak=Math.max(peak,Math.abs(v));
+ for(let i=0;i<pcm.length;i++)pcm[i]*=Math.min(1,(pcm.length-i)/128)/peak;
+ return pcm
+}
+
+function createBallSounds(c){
+ const voices=new Map(),levels={bounce:.49,rim:.62,net:.61,slam:.76,block:.43};
+ const rates=[1,.982,1.024,.992,1.013,.978,1.008];
+ let index=0;
+ return (id,strength=1)=>{
+  if(!levels[id])return false;
+  let buffer=voices.get(id);
+  if(!buffer){
+   const data=courtSample(id);
+   buffer=c.createBuffer(1,data.length,32000);
+   buffer.getChannelData(0).set(data);voices.set(id,buffer)
+  }
+  const src=c.createBufferSource(),gain=c.createGain();
+  src.buffer=buffer;
+  if(id==='bounce')src.playbackRate.value=rates[index++%rates.length]+.025*(strength-1);
+  gain.gain.value=levels[id]*strength;
+  src.connect(gain);gain.connect(c.destination);
+  src.onended=()=>{src.disconnect();gain.disconnect()};
+  src.start();return true
+ }
+}
+
+</script><script>'use strict';
+// Read the same clocks used by the referee. No extra timers or RNG in the simulation.
+function courtMix(state,m){
+ if(state==='pause'||state==='story')return 'quiet';
+ if(state!=='play'||!m||m.finished)return 'lobby';
+ if(m.golden||m.time<=10)return 'final';
+ if(!m.dead&&(m.clock<=4||m.action?.ult))return 'rush';
+ const carrier=m.owner;
+ if(carrier?.dash>0||m.full&&m.clock>=18&&carrier&&Math.abs(carrier.vz)>2)return 'rush';
+ return 'play'
+}
+
+// Browser-local music. No URL leaves the device and no audio is saved in a player profile.
+// Use a streaming element so long tracks never have to be decoded fully into game memory.
+function createCourtTrack(c,readMode,file,onError){
+ const url=URL.createObjectURL(file);
+ const player=new Audio();
+ player.loop=true;
+ const bus=c.createGain();
+ bus.gain.value=0;bus.connect(c.destination);
+ const source=c.createMediaElementSource(player);
+ source.connect(bus);
+ const levels={quiet:.075,lobby:.16,play:.25,rush:.27,final:.28};
+ let timer=null,mode='',removed=false;
+ function update(){
+  const next=readMode();
+  if(next===mode)return;
+  mode=next;
+  bus.gain.setTargetAtTime(levels[mode],c.currentTime,.095)
+ }
+ function stop(){
+  clearInterval(timer);timer=null;mode='';
+  player.pause()
+ }
+ function dispose(){
+  if(removed)return;
+  removed=true;stop();player.onerror=null;
+  player.removeAttribute('src');player.load();
+  URL.revokeObjectURL(url);source.disconnect();bus.disconnect()
+ }
+ function fail(){
+  if(removed)return;
+  dispose();onError()
+ }
+ player.onerror=fail;
+ player.src=url;
+ return {
+  play(){
+   if(timer!==null||removed)return;
+   update();timer=setInterval(update,110);
+   player.play()?.catch(e=>{if(e.name!=='AbortError'&&!removed)fail()})
+  },stop,dispose,
+  duck(){
+   if(timer===null)return;
+   const t=c.currentTime;
+   bus.gain.cancelScheduledValues(t);
+   bus.gain.setTargetAtTime(levels[mode]*.38,t,.009);
+   bus.gain.setTargetAtTime(levels[mode],t+.16,.085)
+  }
+ }
+}
+
+</script><script>'use strict';
 (()=>{
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn;
 const home=$('home'),hud=$('hud'),overlay=$('overlay'),panel=$('panel'),stick=$('stick');
@@ -6083,6 +6260,7 @@ const saves={
 };
 let prefs={size:1,school:0,hard:false,sound:true,win:0,played:0};
 try{if(!rehearsal)Object.assign(prefs,JSON.parse(saves.getItem('kungfu.court.v2')||saves.getItem('kungfu.court.v1')))}catch{}
+prefs.music??=prefs.sound!==false;
 if(!prefs.lane24){prefs.size=2;prefs.lane24=true}
 if(![1,2,3,5].includes(prefs.size))prefs.size=2;
 if(!schools[prefs.school])prefs.school=0;
@@ -6118,14 +6296,69 @@ function drawPrefs(){
  $('guide').innerHTML=icon(0)+'招式';
  $('quickInfo').textContent=prefs.size+'V'+prefs.size+' · '+(prefs.hard?'高手':'新秀')+' · '+schools[prefs.school].name;
 
+ $('musicSlash').style.display=!track||prefs.music?'none':'';
+ $('music').title=track?'背景音乐':'选择本地音乐';
+ $('music').setAttribute?.('aria-pressed',String(!!track&&prefs.music));
+ $('sound').setAttribute?.('aria-pressed',String(prefs.sound));
  $('waves').style.display=prefs.sound?'':'none';$('muted').style.display=prefs.sound?'none':''
 }
+// Create a single audio context after a gesture. Effects keep their own path
+// to the speakers, so muting either channel leaves the other one alone.
+let track=null,away=false,interacted=false;
 function audio(){
- try{if(prefs.sound){context??=new (window.AudioContext||window.webkitAudioContext)();if(context.state==='suspended')context.resume()}}catch{}
+ if(!interacted||away||document.hidden||(!prefs.sound&&!prefs.music))return;
+ try{
+  context??=new (window.AudioContext||window.webkitAudioContext)();
+  if(context.state==='suspended'||context.state==='interrupted')context.resume()?.catch(()=>{});
+  if(prefs.music)track?.play()
+ }catch{/* A blocked or unsupported audio device must not prevent a game. */}
 }
+function unlock(e){
+ if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target?.tagName==='INPUT'||e.repeat)return;
+ if(e.target?.closest?.('#music,[data-do="music"],[data-do="song"]'))return;
+ interacted=true;away=false;
+ audio()
+}
+document.addEventListener('pointerdown',unlock,true);
+document.addEventListener('pointerup',unlock,true);
+document.addEventListener('keydown',unlock,true);
+function pickMusic(){
+ const input=$('courtSong');
+ input.value='';
+ input.click()
+}
+function refreshAudio(){
+ drawPrefs();
+ if(state==='pause'&&panel.querySelector?.('.locker[data-page="options"]'))locker('options')
+}
+$('courtSong').onchange=e=>{
+ const file=e.target.files?.[0];
+ if(!file)return;
+ interacted=true;away=false;
+ try{
+  context??=new (window.AudioContext||window.webkitAudioContext)();
+  const next=createCourtTrack(context,()=>courtMix(state,match),file,()=>{
+   track=null;refreshAudio();flash('这首音乐无法播放，请选择其他音频')
+  });
+  track?.dispose();track=next;prefs.music=true;audio();save();refreshAudio()
+ }catch{flash('当前设备无法播放本地音乐')}
+};
+function toggleMusic(){
+ if(!track)return pickMusic();
+ away=false;interacted=true;prefs.music=!prefs.music;
+ if(prefs.music)audio();else track?.stop();
+ save();drawPrefs()
+}
+on('music',toggleMusic);
 const noises=new Map();
-function sound(id){
- if(!prefs.sound||!context)return;
+let ballSounds;
+function sound(id,strength=1){
+ if(!id||!prefs.sound||!context||away||document.hidden)return;
+ ballSounds??=createBallSounds(context);
+ if(ballSounds(id,strength)){
+  if(id==='net'||id==='rim'||id==='slam')track?.duck();
+  return
+ }
  const c=context,t=c.currentTime;
  function blip(f,end,vol,len,type='sine',delay=0){
   const g=c.createGain(),o=c.createOscillator();o.type=type;
@@ -6140,16 +6373,14 @@ function sound(id){
   const filter=c.createBiquadFilter();filter.type='bandpass';filter.frequency.setValueAtTime(f,t);filter.frequency.exponentialRampToValueAtTime(f*.24,t+len);
   s.buffer=buf;s.connect(filter);filter.connect(c.destination);s.start()
  }
- if(id==='bounce'){blip(154,52,.23,.145);wind(.06,.21,920)}
  if(id==='jump'||id==='pass')wind(.19,.17,2300);
  if(id==='dash'||id==='power'){wind(.48,.48,1750);blip(209,48,.2,.45,'triangle')}
- if(id==='rim'){blip(593,385,.1,.21,'triangle');wind(.11,.36,2700)}
- if(id==='slam'||id==='net'){wind(.43,.51,4900);blip(119,34,.42,.35);blip(780,1120,.09,.27,'sine',.15)}
+ if(id==='parry'){blip(593,385,.1,.21,'triangle');wind(.11,.36,2700)}
  if(id==='punch'||id==='smash'){wind(.18,.48,1150);blip(id==='punch'?155:112,33,.38,.22,'triangle')}
  if(id==='loot'||id==='forge'){blip(478,1120,.13,.17);blip(1160,1820,.09,.21,'sine',.072);if(id==='forge')wind(.5,.34,2100)}
  if(id==='tick')blip(620,810,.055,.1)
 }
-on('sound',()=>{prefs.sound=!prefs.sound;audio();sound('tick');save();drawPrefs()});
+on('sound',()=>{interacted=true;prefs.sound=!prefs.sound;audio();sound('tick');save();drawPrefs()});
 function show(html){
  if(drill){drill.release(true);drill=null}
  if(state==='home')cancelAnimationFrame(film);
@@ -6157,7 +6388,7 @@ function show(html){
  overlay.classList.toggle('story',html.startsWith('<div class="chapter '));
  home.inert=true;$('sound').inert=true;
  hud.hidden=true;overlay.hidden=false;panel.classList.toggle('result',html.startsWith('<div class="victory'));overlay.classList.toggle('showKit',html.startsWith('<div class="locker'));overlay.classList.toggle('inspect',html.startsWith('<div class="inspection'));panel.innerHTML=html;
- panel.querySelectorAll('button').forEach(el=>{el.onclick=()=>{sound('tick');const act=el.dataset.do;
+ panel.querySelectorAll('button').forEach(el=>{el.onclick=()=>{const act=el.dataset.do;if(act!=='drill'&&act!=='audio')sound('tick');
  if(act.startsWith('t-'))return leagueAction(act.slice(2),+el.value);
  if(act.startsWith('c-'))return roadKey(act.slice(2),+el.value);
  if(act==='home')goHome();if(act==='start')start();if(act==='resume')resume();
@@ -6174,6 +6405,8 @@ function show(html){
  }
  if(act==='keys'){prefs.classic=!prefs.classic;save();$('actions').classList.toggle('compact',!prefs.classic);locker('options')}
  if(act==='inspect')inspect();
+ if(act==='music'){toggleMusic();locker('options')}
+ if(act==='song')pickMusic()
  if(act==='audio'){$('sound').onclick();locker('options')}
  if(act==='gear'){selectedGear=+el.value;locker('bag')}
  if(act==='pick')pick();if(act==='stats')stats();if(act==='result')result();
@@ -6269,6 +6502,7 @@ function shotLesson(){
  const release=(cancel=false)=>{
   if(start===null)return;
   const p=power();cancelAnimationFrame(raf);pin.style.left=p*100+'%';target.classList.toggle('held',false);
+  if(!cancel)sound(Math.abs(p-.7)<.121?'net':'rim');
   verdict.textContent=cancel?'再试一次':Math.abs(p-.7)<.121?'好球！时机正好':p<.58?'还没到绿区，再多按一会儿':'过了绿区，下次早一点松手';
   start=null;ptr=null
  };
@@ -6340,9 +6574,9 @@ function locker(page='main'){
    const detail=item?'<b style="color:'+hues[item.rank]+'">'+qualities[item.rank]+'</b>'+item.desc:'等待宝箱落地，跑进光圈就能拾取';
    body='<div class="rack">'+strip+'</div><div class="perk">'+detail+'</div><small>'+sets+'</small>'
   }else{
-   body='<div class="options">'+btn('keyboard','键盘方案<span>'+(prefs.legacyKeys?'经典 · WASD 移动':'方向键移动 · ASDW 操作')+'　⇄</span>')+btn('keys','触屏布局<span>'+(prefs.classic?'独立按键':'精简按键')+'　⇄</span>')+btn('zoom','比赛视角<span>'+(view.wide?'全景':'近景')+'　⇄</span>')+btn('audio','比赛音效<span>'+(prefs.sound?'开启':'关闭')+'　⇄</span>')+'</div>'
+   body='<div class="options">'+btn('keyboard','键盘方案<span>'+(prefs.legacyKeys?'经典 · WASD 移动':'方向键移动 · ASDW 操作')+'　⇄</span>')+btn('keys','触屏布局<span>'+(prefs.classic?'独立按键':'精简按键')+'　⇄</span>')+btn('zoom','比赛视角<span>'+(view.wide?'全景':'近景')+'　⇄</span>')+btn('music','背景音乐<span>'+(track?(prefs.music?'开启':'关闭')+'　⇄':'选择本地音乐　›')+'</span>')+btn('audio','比赛音效<span>'+(prefs.sound?'开启':'关闭')+'　⇄</span>')+'</div>'
   }
-  inner='<header>'+back+'<span>'+(slotsPanel?'本局道具':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'道具图鉴'):'')+'</header><div class="drawer">'+body+'</div>'+resume
+  inner='<header>'+back+'<span>'+(slotsPanel?'本局道具':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'道具图鉴'):track?btn('song','换一首'):'')+'</header><div class="drawer">'+body+'</div>'+resume
  }
  show('<div class="locker" data-page="'+page+'">'+inner+'</div>')
 }
@@ -6422,10 +6656,10 @@ function start(trial=-1,stage=-1){
  console.error(e);show('<h2>无法启动 3D 球场</h2><p>请在支持 WebGL 2 的浏览器或 TapTap 客户端中打开，并开启硬件加速。</p><footer>'+btn('home','返回大厅')+'</footer>');return}
  home.hidden=$('sound').hidden=overlay.hidden=true;hud.hidden=false;
  hud.classList.toggle('walking',false);$('neighborhood').hidden=true;
- const notify=(msg,id)=>{
+ const notify=(msg,id,strength)=>{
   if(msg&&!['命中','格挡','二连击','未抢到球','对方篮板','抢到篮板','出手偏早','出手偏晚','抢篮板','传球被截'].includes(msg)){
     $('notice').textContent=msg.replace('三连击 · 秘籍掉落','三连击').replace('中场 · 传说宝箱','传说宝箱');notice=match.elapsed+.72
-   }sound(id)
+   }sound(id,strength)
  };
  const player=hero||{...draft,color:0};
  if(stage>=0)match=new SeasonGame(hero,stage,notify);
@@ -6628,12 +6862,14 @@ document.onkeyup=e=>{
  else action(cmd,false)
 };
 document.oncontextmenu=e=>e.preventDefault();
-function hide(){drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
+function hide(){away=true;track?.stop();drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
+function foreground(){if(!document.hidden){away=false;audio()}}
+document.addEventListener('visibilitychange',()=>document.hidden?hide():foreground());
+window.addEventListener('focus',foreground);window.addEventListener('pageshow',foreground);
 window.addEventListener('blur',hide);window.addEventListener('pagehide',hide);
 window.addEventListener('resize',()=>{view?.resize();if(card==='creation'&&!platformPage&&bridge.allowed()&&!nameTyped)mountName();if(platformPage==='rename'&&!newName)readRename();if(state==='story'&&sceneCard)view.render(sceneCard,0);if(state==='pause'){if(overlay.classList.contains('inspect'))view.portrait(match);else view.render(match,0)}if(stickId!==null)resetStick()});
 $('court').addEventListener('webglcontextlost',e=>{e.preventDefault();hide()});
-try{window.tap?.onHide?.(hide)}catch{}
+try{window.tap?.onHide?.(hide);window.tap?.onShow?.(foreground)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
 const demoIds=['bounce','combo','jumper','fingerRoll','slam','face'];
 let demoIndex=0,demoFrame=0,playRate=.65;
@@ -6646,9 +6882,10 @@ function demo(index){
  demoIds.forEach((id,i)=>$(id).classList.toggle('selected',i===index));
  initDemo();round=0;last=performance.now();film=requestAnimationFrame(demoFrameLoop)
 }
+function ballCue(text,id,strength){sound(id,strength)}
 function initDemo(){
  demoFrame=0;
- const m=match=new Arena(demoIndex===5?2:1,0,false);
+ const m=match=new Arena(demoIndex===5?2:1,0,false,ballCue);
  m.demo=demoIndex+1;m.drops=[];m.ai=()=>[0,0];
  if(demoIndex===5){
   m.portrait=true;m.owner=null;m.user=m.players[modelId];m.fullBody=fullBody;
@@ -6762,6 +6999,7 @@ function lobbyFrame(t){
    if(!lobbyScene){
     view??=createView($('court'));view.resize();
     lobbyScene=new Warmup(hero||{...draft,color:0},'lobby',7,0);
+    lobbyScene.emit=(_text,id,strength)=>sound(id,strength*.36);
    }
    const dt=still||!lobbyAt?0:Math.min(.07,(t-lobbyAt)/1000);
    lobbyScene.yaw=lobbyFacing;lobbyScene.warm(dt);view.render(lobbyScene,dt);lobbyAt=t;
@@ -7132,7 +7370,7 @@ function enterYard(){
  if(!hero)return goHome();
  clear();cancelAnimationFrame(film);
  try{view??=createView($('court'));view.resize()}catch{goHome();show('<h2>需要 WebGL 2</h2>'+btn('home','返回'));return}
- yard??=new Yard(hero,(text,id)=>sound(id));yard.apply(hero);yard.path=-1;yard.arrival=null;
+ yard??=new Yard(hero,ballCue);yard.apply(hero);yard.path=-1;yard.arrival=null;
  match=yard;card='';state='yard';pending=-1;
  home.hidden=overlay.hidden=$('showcase').hidden=$('sound').hidden=true;
  hud.classList.toggle('walking',true);hud.hidden=$('neighborhood').hidden=false;
@@ -7430,7 +7668,9 @@ window.addEventListener('pageshow',()=>{if(bridge.allowed())honor()});
 const requested=rehearsal?Number(window.location.search.match(/[?&]stage=(\d+)(?:&|$)/)?.[1]):0;
 const litPreview=rehearsal&&window.location.search.split(/[?&]/).includes('lights=1');
 const review=S[requested-1]?requested:litPreview?S.length:0;
-if(rehearsal&&window.location.search.split(/[?&]/).includes('rules=1')){
+if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
+ guide()
+}else if(rehearsal&&window.location.search.split(/[?&]/).includes('rules=1')){
  pick()
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('opening=1')){
  hero=Road.make();originScene(0,'yard')
