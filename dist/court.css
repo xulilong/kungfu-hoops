@@ -478,7 +478,7 @@
 #reloadCourt{color:#251908;clip-path:var(--cut);background:var(--gild);padding:.8em 2em}
 
 /* Leave the centre of the court and both thumb zones clear. */
-#firstPlay{position:absolute;pointer-events:none;left:50%;bottom:11%;transform:translateX(-50%);
+#firstPlay{position:absolute;pointer-events:none;left:50%;bottom:3%;transform:translateX(-50%);
  white-space:nowrap;max-width:48%;font-size:1.06em;font-weight:750;text-align:center;
  color:#fff0be;text-shadow:0 .09em .22em #06120d;background:linear-gradient(90deg,transparent,#051510ed 12%,#051510ed 88%,transparent);padding:.4em 1.6em}
 #panel.result .finalScore{margin-bottom:.06em}
@@ -489,6 +489,7 @@
 
 #meter.inZone{border-color:#ddfff1;box-shadow:0 0 .64em #40ed9d,0 .13em .28em #081419}
 #meter.inZone b{background:#fff;box-shadow:0 0 .32em #073828}
+#meter:not([hidden])~#firstPlay{bottom:11%}
 #meter.inZone~#firstPlay{color:#86ffc2}
 #actions[data-hint=shot] #shot,#actions[data-hint=move] #move,
 #actions[data-hint=pass] #pass,#actions[data-hint=fight] #fight{
