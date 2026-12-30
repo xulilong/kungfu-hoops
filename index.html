@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>功夫篮球 · 少年出江湖 v3.2.1</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>功夫篮球 · 少年出江湖 v3.3.0</title>
 <style>*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}html,body{overflow:hidden;margin:0;background:#071814;color:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
 #game{position:absolute;overflow:hidden;inset:0;width:100%;height:100%;--u:min(1dvh, .68vw);--pad:max(4%,env(safe-area-inset-left),env(safe-area-inset-right));font-size:calc(3 * var(--u))}
@@ -535,6 +535,9 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 }
 .squad .folio{right:var(--pad)}
 #panel .squad .bench button{padding:.45em .49em}
+#me{padding-inline:.28em;line-height:1.44;letter-spacing:.018em;white-space:nowrap}
+#passCue{position:absolute;top:0;left:0;width:1.25em;height:1.25em;pointer-events:none;filter:drop-shadow(0 .08em .14em #062e2d)}
+#passCue:before{content:"";position:absolute;inset:0;background:#6cffde;clip-path:polygon(0 0,100% 50%,0 100%,23% 50%)}
 </style><!--
 The MIT License
 
@@ -574,7 +577,7 @@ To rebuild player.js, place the three source files together in a directory and r
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="hud" hidden>
  <div id="score"><strong id="us">0</strong><span id="clock">03:00</span><strong id="them">0</strong><i id="possession"></i></div>
- <div id="me">我</div>
+ <div id="me">我</div><i id="passCue" aria-hidden="true" hidden></i>
  <button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
  <div id="status"><em><i id="stamina"></i></em><em><i id="poise"></i></em></div>
  <button id="loadout" aria-label="查看本局装备"></button><div id="buffs" hidden></div><div id="dropTip" hidden></div><div id="notice" hidden></div>
@@ -602,7 +605,7 @@ To rebuild player.js, place the three source files together in a directory and r
  </div>
  <button id="fullscreen" aria-label="全屏切换" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
  <div id="homeTools"><button id="start">快速赛</button><button id="pick" aria-label="选门派与赛制">2V2 · 飞龙</button><button id="demo" aria-label="看动作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.6"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>演示</button><button id="guide" aria-label="招式谱">招式</button><button id="book" aria-label="装备图鉴">图鉴</button></div>
- <small class="edition">少年出江湖　v3.2.1</small>
+ <small class="edition">少年出江湖　v3.3.0</small>
 </section>
 <button id="sound" aria-label="音效开关"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
 <section id="showcase" hidden>
@@ -640,12 +643,35 @@ class Match {
  reset(team){
   for(const p of this.players){
    let off=team===p.team,side=p.i<2?-1:1;
-   Object.assign(p,{x:side*(p.i<2?(off?1.55:.32):(off?3.86:2.73)),z:p.i<2?(off?6.64:4.05):(off?3.12:1.9),vx:0,vz:0,angle:off?Math.PI:0,dash:0,cd:0,jump:0,swipe:0,lock:0,shoot:0,pass:0,stun:0,lift:0,beat:.27,side:-1,oldSide:-1,idleBeats:0,catchTime:0,follow:0,finish:null,landing:0,drive:0,dunking:false,contact:0,sideMix:-1,beats:0,hesitate:0})
+   Object.assign(p,{x:side*(p.i<2?(off?1.55:.32):(off?3.86:2.73)),z:p.i<2?(off?6.64:4.05):(off?3.12:1.9),vx:0,vz:0,angle:off?Math.PI:0,dash:0,cd:0,jump:0,swipe:0,lock:0,shoot:0,pass:0,stun:0,lift:0,beat:.27,side:-1,oldSide:-1,idleBeats:0,cutBeat:0,catchTime:0,follow:0,finish:null,landing:0,drive:0,dunking:false,contact:0,sideMix:-1,beats:0,hesitate:0})
   }
   this.user=this.players[0];this.fly=null;this.dead=0;this.action=null;this.own(this.players[team]);this.grace=.65;this.hand();
  }
+ // The roster is immutable during play. A catch changes the input cursor only.
+ cover(o){
+  let best=null,score=Infinity;
+  for(const q of this.players){
+   if(q.team===o.team)continue;
+   const locked=q.down||q.stun||q.jump||q.shoot||q.punch||q.dash;
+   const d=(q.x-o.x)**2+(q.z-o.z)**2+(locked?10000:0);
+   if(d<score||d===score&&q===this.user){score=d;best=q}
+  }
+  return best
+ }
+ assignment(p){
+  const q=this.players[p.i^1],carrier=this.owner;
+  // If the selected defender takes the ball handler, his teammate picks up the free man.
+  if(!p.team&&carrier?.team){
+   if(p===this.user)return carrier;
+   if(q===carrier)return this.players[this.user.i^1]
+  }
+  return q
+ }
  own(p){
-  this.owner=p;this.team=p.team;if(!p.team)this.user=p;
+  const caught=this.fly?.type==='pass'&&this.fly.target===p;
+  if(!p.team)this.user=p;
+  else if(this.size>1&&(caught||this.full&&this.team!==p.team))this.user=this.cover(p);
+  this.owner=p;this.team=p.team;
   this.fly=null;this.action=null;this.charge=null;this.clock=14;this.grace=.38;this.aiTime=0;this.aiAim=1.9+Math.random()*1.8;this.passed=false;
  }
  gain(n){this.energy=Math.min(100,this.energy+n)}
@@ -764,7 +790,7 @@ class Match {
   const hold=style===0?4:style===3?2:3;
   const hang=p.beats%hold===1&&!p.dash&&speed<.82?1-smooth01(Math.abs(last-.5)/.195):0;
   p.hesitate=hang;
-  const tempo=[2.08,1.93,1.86,1.78][style]+.55*speed+(p.dash?.56:0);
+  const tempo=[2.08,1.93,1.86,1.78][style]+.55*speed+(p.dash?.56:0)+(p.cutBeat>0?.69:0);
   p.beat=(last+dt*tempo*(1-.56*hang))%1;
   if(p.beat<last)p.beats++;
   if(last<.5&&p.beat>=.5){
@@ -898,7 +924,7 @@ class Match {
   }
  }
  ai(p,dt){
-  const o=this.owner,opp=this.players[p.i^1],b=this.ball;
+  const o=this.owner,opp=this.assignment(p),b=this.ball;
   let tx=p.x,tz=p.z,speed=p.team?(this.hard?4.55:3.62):3.85;
   if(this.loose){
    tx=b.x;tz=b.z;
@@ -962,12 +988,30 @@ class Match {
    if(p.dash){vx=p.dx*10.8;vz=p.dz*10.8}
    if(p.shoot||p.stun){vx=vz=0}
    let smooth=Math.min(1,dt*(p.dash?58:p===this.user?(vx*p.vx+vz*p.vz<=0?44:32):15));
+   if(this.full&&p===this.user&&!p.dash&&!p.shoot&&!p.stun){
+    // A short stick movement is a measured step. A hard cut plants before reversing.
+    const speed=Math.hypot(p.vx,p.vz),wish=Math.hypot(vx,vz);
+    const against=speed>2.1&&wish>1.3&&vx*p.vx+vz*p.vz<-.35*speed*wish;
+    const factor=.69+.31*smooth01(wish/4.9);
+    vx*=factor;vz*=factor;
+    smooth=1-Math.exp(-dt*(wish<.18?33:against?17:speed<1.35?24:19));
+    if(p===this.owner&&against)p.cutBeat=.19;
+    p.cutBeat=Math.max(0,(p.cutBeat||0)-dt)
+   }
    p.vx+=(vx-p.vx)*smooth;p.vz+=(vz-p.vz)*smooth;
    let factor=p===this.owner&&this.charge!==null?.24:p.jump?.55:1;
    p.x+=p.vx*factor*dt;p.z+=p.vz*factor*dt;const speed=Math.hypot(p.vx,p.vz)*factor;
    p.phase+=Math.min(18,Math.min(1,speed*1.6)*(6.6+speed*1.24))*dt;
    let look=this.demo===2&&p.team?this.user:p.pass&&this.fly?.from===p&&this.fly.type==='pass'?this.fly.target:p===this.owner?{x:0,z:p.rimZ||0}:this.ball;
    let ang=Math.atan2(look.x-p.x,look.z-p.z);
+   if(this.full&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
+    // Run upcourt with the hips turned, then square up to the handler or the rim in traffic.
+    const target=this.owner||this.ball;
+    const space=p===this.owner?rimDistance(p):dist(p,target);
+    const run=smooth01((speed-1.7)/2.3)*smooth01((space-2.2)/3.8);
+    const turn=Math.atan2(p.vx,p.vz)-ang;
+    ang+=Math.atan2(Math.sin(turn),Math.cos(turn))*run
+   }
    if(!p.shoot&&!p.punch&&!p.down)p.angle+=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle))*Math.min(1,dt*15);
    if(!p.shoot)p.lift=p.jump?.76*(this.has(p,"spring")?1.5:p.airJump?1.4:1)*Math.sin(Math.PI*p.jump/.68):0;
   }
@@ -1302,7 +1346,7 @@ class Arena extends Match {
   }
   // A quick tap during a drive or incoming pass survives the animation lock.
   const receive=this.fly?.type==='pass'&&!this.team?this.fly.target:null;
-  if((k==='shot'||k==='pass')&&(receive||this.owner===p&&(p.dash||p.punch&&p.punch.len-p.punch.t<.155))){
+  if((k==='shot'||k==='pass'||k==='move'&&receive)&&(receive||this.owner===p&&(p.dash||p.punch&&p.punch.len-p.punch.t<.155))){
    this.buffer={player:(receive||p).i,key:k,x,z,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:.34)};return
   }
   if(k==='pass'&&(this.team||this.loose)){this.cancelHeld();return super.input(k,true,x,z)}
@@ -1341,12 +1385,14 @@ class Arena extends Match {
   if(k==='shot'&&p.jump){p.airJump=false;p.windHold=this.combo(p,3)?.39:0}
  }
  own(p){
-  if(this.user&&this.teams&&p!==this.user){
-   const next=this.fly?.target===p&&this.buffer?.player===p.i?this.buffer:null;
+  const prev=this.user,oldTeam=this.team;
+  const next=this.fly?.target===p&&this.buffer?.player===p.i?this.buffer:null;
+  super.own(p);
+  if(!this.teams)return;
+  if(prev!==this.user||oldTeam!==p.team){
    this.cancelHeld();this.buffer=next
   }
-  if(this.teams)for(const a of this.players){a.opening=a.counter=0}
-  super.own(p)
+  for(const a of this.players){a.opening=a.counter=0}
  }
  steal(p,ult){
   const old=this.owner;
@@ -1739,14 +1785,6 @@ class SeasonGame extends Arena{
   }
   this.user=this.players[0];this.clock=24;this.grace=1;this.passes=0;this.hand()
  }
- cover(o){
-  let best=this.players[0],cost=Infinity;
-  for(const p of this.players)if(!p.team){
-   const v=dist(o,p)+(p.stun||p.jump||p.shoot?6:0)+(p.z<o.z?1.15:0);
-   if(v<cost){cost=v;best=p}
-  }
-  return best
- }
  mate(p){
   if(!this.full)return super.mate(p);
   const def=!p.team&&(this.team||this.loose);
@@ -1830,7 +1868,7 @@ class SeasonGame extends Arena{
    return toward(x,front(Math.max(z,ballDepth-lead)),pace)
   }
   // Match up in transition. The closest unoccupied help defender protects the lane.
-  const mark=this.players[p.i^1],d=Math.hypot(mark.x,front(mark.z))||.1;
+  const mark=this.assignment(p),d=Math.hypot(mark.x,front(mark.z))||.1;
   const lead=cap((d-3)*.24,.83,4.65);
   let x=mark.x*(1-lead/d),z=Math.max(.55,front(mark.z)-lead);
   if(o){
@@ -1862,6 +1900,10 @@ class SeasonGame extends Arena{
   this.foes=[-1,s.rival,-1,s.second===this.partner?(s.rival===5?3:5):s.second];
   this.uniform=[outfit(c),Road.cast[s.rival],Road.cast[this.partner]||{name:'街坊',no:'23',...Looks.wear(Looks.preset(10,2,178,2))},Road.cast[this.foes[3]]];
   if(this.full)this.formTeam(c);
+  else if(s.size===2){
+   const ally=this.uniform[2],no=ally.no===this.uniform[0].no?(ally.no==='23'?'08':'23'):ally.no;
+   this.uniform[2]={...ally,no,color:0x5dd9ff}
+  }
   this.passUntil=this.linkUntil=-1;this.pressure=0;
   this.tier=Math.min(1,(index+Math.min(c.season-1,3)*4)/19);
   this.assist=Math.min(3,c.runs[index].stars?0:c.runs[index].games);
@@ -1897,7 +1939,6 @@ class SeasonGame extends Arena{
    this.clock=24;
    if(!from)this.passes=0;
    if(turnover&&p.team&&!this.dead){
-    this.user=this.cover(p);
     this.grace=.63
    }
   }
@@ -2015,8 +2056,8 @@ class SeasonGame extends Arena{
   if(!o)return super.ai(p,dt);
   const toward=(x,z,v)=>{const a=x-p.x,b=z-p.z,l=Math.max(.47,Math.hypot(a,b));return [a*v/l,b*v/l]};
   if(!p.team){
-   if(this.partner===3&&o.team&&dist(o)>3)return toward(.5*o.x,1.6,3.87);
-   if(!o.team){
+   if(p.i===2&&this.partner===3&&o.team&&dist(o)>3)return toward(.5*o.x,1.6,3.87);
+   if(!o.team&&p.i===2){
     const side=o.x>0?-1:1;
     if(this.partner===2)return toward(side*5.35,3.64,4.2);
     if(this.partner===4||this.partner===0)return toward(side*(this.partner===4?1.04:1.95),1.08+Math.sin(this.age*2)*.55,4.65)
@@ -2527,26 +2568,73 @@ function createView(canvas){
   away.add(pole.clone(),secondRim);
   return hall
  }
+ // World +X is the near sideline. Keep that axis fixed so stick direction never flips.
+ let followX=0,followY=1,boom=10,lastWide=-1,wasDead=false;
+ const cue=marker?document.getElementById('passCue'):null;
  function broadcast(m,dt){
-  const b=m.ball,p=m.user,change=sideMatch!==m;
-  const pass=m.fly?.type==='pass',air=m.fly?.type==='shot';
-  const focus=pass?interpolate(b.z,m.fly.target.z,.36):air?interpolate(b.z,m.fly.end.z,.38):b.z;
-  const lead=(m.team?1:-1)*(air?0:1.63);
-  const z=cap(focus*.67+p.z*.33+lead,4.5,COURT_SPAN-4.5);
-  if(change){followZ=z;sideMatch=m;closeUp=0}
-  followZ+=(z-followZ)*(1-Math.exp(-dt*(pass?8:5.5)));
-  // Keep the camera on the same sideline through steals and rebounds.
-  const extra=Math.max(0,1.86-camera.aspect)*4.8+zoom*4.85+Math.max(0,Math.abs(b.z-p.z)-8)*.55;
-  camera.clearViewOffset();camera.fov=46;
-  const byRim=1-smooth01((Math.min(b.z,COURT_SPAN-b.z)-2.45)/5.7);
-  const dramatic=m.action?.dunk||m.fly?.dunk||m.net>.19;
-  const tighter=zoom?0:byRim*(dramatic?3.3:1.7)*(1-smooth01((Math.abs(p.z-b.z)-6)/6));
-  closeUp+=(tighter-closeUp)*(1-Math.exp(-dt*4.5));
-  const shift=cap(.19*p.x+.09*b.x,-1.3,2.02);
-  camera.position.set(14.8+extra-closeUp+shift,10.23+extra*.6-closeUp*.69,followZ);
-  camera.lookAt(.58+shift,.58+closeUp*.18,followZ);camera.updateProjectionMatrix();
+  const p=m.user,b=m.ball,f=m.fly,passing=f?.type==='pass',shot=f?.type==='shot';
+  const reset=sideMatch!==m||zoom!==lastWide||wasDead&&!m.dead;
+  sideMatch=m;lastWide=zoom;wasDead=m.dead>0;
+  // Track the carrier's hips, not the ball's dribble oscillations. Start moving toward
+  // the receiver during the pass and ease the camera out of it after the catch.
+  const carrier=m.owner||b,rimZ=m.team?COURT_SPAN:0;
+  const to=passing?f.target:shot?f.end:null,lead=passing?.31:shot?.24:0;
+  const bx=to?interpolate(b.x,to.x,lead):carrier.x;
+  const bz=to?interpolate(b.z,to.z,lead):carrier.z;
+  const gap=Math.hypot(bx-p.x,bz-p.z);
+  const drive=1-smooth01((Math.hypot(bx,bz-rimZ)-1.9)/4.1);
+  const atRim=m.action?.dunk||f?.dunk||m.action?.layup||f?.layup||m.net>.18;
+  const blend=reset?1:1-Math.exp(-dt*(passing?10:7.6));
+  closeUp+=((!zoom&&gap<5?drive*(atRim?1:.51):0)-closeUp)*(reset?1:1-Math.exp(-dt*6));
+  const dir=m.team?1:-1;
+  const looking=cap((carrier.vz||0)*.13,-.94,.94);
+  const ahead=(1-smooth01((gap-1)/6))*(dir*(zoom?1.74:1.42)+looking);
+  const anchorX=interpolate(p.x,bx,passing?.68:.56);
+  const anchorZ=interpolate(p.z,bz,passing?.68:.56);
+  const x=zoom?anchorX*.3:anchorX*(1-.21*drive);
+  const z=cap(anchorZ+ahead,zoom?4.65:1.83,COURT_SPAN-(zoom?4.65:1.83));
+  const height=zoom?.68:1.03+.39*closeUp+(shot?.19:0);
+  followX+=(x-followX)*blend;followZ+=(z-followZ)*blend;followY+=(height-followY)*blend;
+  const angle=zoom?.593:.41-.085*closeUp,cs=Math.cos(angle),sn=Math.sin(angle);
+  const fov=zoom?46:40,tan=Math.tan(fov*PI/360),width=tan*camera.aspect;
+  // Fit the actual projection of feet, head and ball inside the screen. Only widen
+  // for the necessary span, never for all ten athletes by default.
+  function reach(x,y,z,mx,my){
+   const a=x-followX,h=y-followY;
+   return cs*a+sn*h+Math.max(Math.abs(z-followZ)/(mx*width),Math.abs(h*cs-a*sn)/(my*tan))
+  }
+  const body=(q,mx)=>Math.max(reach(q.x,0,q.z,mx,.81),reach(q.x,1.98*m.scale(q)+q.lift,q.z,mx,.76));
+  const near=zoom?17.7:9.48-1.59*closeUp;
+  let min=Math.max(near,body(p,.78),reach(b.x,b.y,b.z,.88,.865));
+  if(m.owner&&m.owner!==p)min=Math.max(min,body(m.owner,.85));
+  // Give the hoop room on drives, and anticipate the arc of long jump shots.
+  if(drive>.05||shot||m.action){
+   const weight=shot||m.action?1:smooth01(drive/.71);
+   min=Math.max(min,interpolate(near,reach(0,3.38,rimZ,.88,.855),weight))
+  }
+  let desired=min;
+  if(passing)desired=Math.max(desired,body(f.target,.88));
+  if(shot)desired=Math.max(desired,reach((f.start.x+f.end.x)*.5,(f.start.y+f.end.y)*.5+1.226*f.len*f.len,(f.start.z+f.end.z)*.5,.9,.86));
+  const rate=desired>boom?8:3.9;
+  boom=reset?desired:Math.max(min,interpolate(boom,desired,1-Math.exp(-dt*rate)));
+  camera.clearViewOffset();camera.fov=fov;
+  camera.position.set(followX+boom*cs,followY+boom*sn,followZ);
+  camera.lookAt(followX,followY,followZ);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   sun.position.z=followZ-7;sun.target.position.z=followZ;
-  track(m)
+  track(m);
+  if(cue&&targetRing.visible){
+   const q=m.passTarget;
+   anchor.set(q.x,.1,q.z).project(camera);
+   const visible=anchor.z<1&&Math.abs(anchor.x)<.96&&Math.abs(anchor.y)<.91;
+   if(!visible){
+    const sign=anchor.z>1?-1:1;
+    const dx=anchor.x*sign,dy=-anchor.y*sign;
+    const r=Math.max(.01,Math.abs(dx)/.91,Math.abs(dy)/.8);
+    const u=dx/r,v=Math.min(dy/r,Math.abs(u)>.44?.02:.73);
+    cue.style.transform='translate3d('+((1+u)*W/2).toFixed(1)+'px,'+((1+v)*H/2).toFixed(1)+'px,0) translate(-50%,-50%) rotate('+Math.atan2(dy*H,dx*W)+'rad)';
+    cue.hidden=false
+   }
+  }
  }
  let lastPlace=-1;
  function location(m){
@@ -3042,7 +3130,10 @@ function createView(canvas){
    bone.matrixAutoUpdate=false;bone.matrix.makeRotationFromQuaternion(rot).multiply(stretch).setPosition(a);bone.matrixWorldNeedsUpdate=true
   }
   return (p,m,guardPose,dt)=>{
-   const sharp=m.photo?(!mobile&&!quality||p.i===0):(!m.full&&p===m.user&&!quality||m.portrait||m.demo||m.walkOn&&!quality);
+   // Keep the two home players at matching detail in pairs. Close-range detail in
+   // the final depends on distance from the lens, never on who holds the controls.
+   const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitGeo?9.5:8.7);
+   const sharp=m.photo?(!mobile&&!quality||p.i===0):(!m.full&&!p.team&&!quality||closeLens||m.portrait||m.demo||m.walkOn&&!quality);
    if(sharp&&!portraitGeo)portraitGeo=sculpt(detailedBody.clone(),index,frame);
    human.geometry=sharp?portraitGeo:matchGeo;
    for(let j=0;j<2;j++){
@@ -3705,7 +3796,7 @@ function createView(canvas){
    if(label!==printed){
     printed=label;const old=jersey.map;jersey.map=jerseyTexture(m.photo?0:slot,uniform);old.dispose()
    }
-   const paint=m.photo?0xffbe17:m.full?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):p===m.user?(m.uniform?.[0]?.color||0xffbe17):0x5dd9ff;
+   const paint=m.photo?0xffbe17:m.full?(p.team?0xc72526:0xffc132):m.yard&&slot!==0?uniform.color:p.team?(uniform?.color||0xe32624):slot===0?(uniform?.color||0xffbe17):0x5dd9ff;
    jersey.color.setHex(paint);jersey.emissive.setHex(m.full?(p.team?0x610408:0x664000):0);kit(paint);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext)
   }
   // The slot owns the jersey map and its two LODs. Shared textures live for the view.
@@ -3819,6 +3910,7 @@ function createView(canvas){
   location(m);studio(m.demo===6);
   if(m.walkOn==='champion')prize??=trophy();
   if(prize)prize.visible=m.walkOn==='champion';
+  if(cue)cue.hidden=true;
   targetRing.visible=!!(m.full&&m.passTarget&&m.owner===m.user&&!m.action&&!m.dead);
   if(targetRing.visible)targetRing.position.set(m.passTarget.x,.046,m.passTarget.z);
   if(m.full&&mobile)renderer.shadowMap.enabled=false;
@@ -3833,6 +3925,7 @@ function createView(canvas){
   }
   circle.visible=ballShade.visible=true;
   if(prev!==m||m.grace>.57&&driveView>.2){prev=m;pulse=0;trigger=false;camX=m.size===2?0:-.84;camZ=1.77;close=driveView=sideView=0;trail.forEach(o=>o.visible=false)}
+  if(m.full)broadcast(m,dt);
   callPlayers(m);
   actors.forEach((o,i)=>{
    const shown=!!m.players[i]&&(!m.walkOn||m.duel||m.photo||i===m.focus)&&(m.demo===6?m.user.i===i:!m.demo||!i||m.demo===2);
@@ -3896,7 +3989,7 @@ function createView(canvas){
   if(m.full){
    secondNet.scale.y=m.team?net.scale.y:1;secondNet.rotation.z=m.team?net.rotation.z:0;secondRim.rotation.x=m.team?hoop.rotation.x:0;
    if(m.team){net.scale.y=1;net.rotation.z=hoop.rotation.x=0}
-   rear.visible=false;broadcast(m,dt);renderer.render(scene,camera);return
+   rear.visible=false;renderer.render(scene,camera);return
   }
   const k=1-Math.exp(-dt*5.8),far=zoom?2.56:0;
   const passing=m.fly?.type==='pass',shotView=!!(m.action||m.fly?.type==='shot');
@@ -4091,7 +4184,7 @@ function locker(page='main'){
   }else{
    body='<div class="options">'+btn('keys','操作布局<span>'+(prefs.classic?'独立按键':'精简按键')+'　⇄</span>')+btn('zoom','比赛视角<span>'+(view.wide?'全景':'近景')+'　⇄</span>')+btn('audio','比赛音效<span>'+(prefs.sound?'开启':'关闭')+'　⇄</span>')+'</div>'
   }
-  inner='<header>'+back+'<span>'+(slotsPanel?'本局装备':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'图鉴'):'<small>v3.0.0</small>')+'</header><div class="drawer">'+body+'</div>'+resume
+  inner='<header>'+back+'<span>'+(slotsPanel?'本局装备':'比赛设置')+'</span>'+(slotsPanel?btn('book',icon(5)+'图鉴'):'<small>v3.3.0</small>')+'</header><div class="drawer">'+body+'</div>'+resume
  }
  show('<div class="locker" data-page="'+page+'">'+inner+'</div>')
 }
@@ -4169,7 +4262,14 @@ function start(trial=-1,stage=-1){
    }sound(id)
  };
  match=stage<0?new Arena(prefs.size,prefs.school,prefs.hard,notify,trial):new SeasonGame(hero,stage,notify);
- if(stage<0&&hero){match.uniform=[outfit(hero)];match.hand()}
+ if(stage<0&&hero){
+  match.uniform=[outfit(hero)];
+  if(match.size===2){
+   const look=Looks.preset(hero.look.model===2?5:2,hero.look.cut===2?5:2,182,1);
+   match.uniform[2]={name:'云',no:hero.num===23?'08':'23',color:0x5dd9ff,...Looks.wear(look)}
+  }
+  match.hand()
+ }
  $('roadTag').hidden=stage<0;
  if(stage>=0)$('roadTag').textContent=C[match.stage.rival].name+'　·　'+match.goal+' 分制';
  lastGear="";known=0;lastTip=null;notice=0;round=0;slow=0;
@@ -4194,6 +4294,9 @@ function stats(){
 let lastHud=-1,sampleN=0,sampleSum=0;
 function update(){
  const m=match,p=m.user,sec=Math.ceil(m.time),off=m.team===0;
+ // The label belongs to the shirt under the cursor, even on the first frame after a catch.
+ const shirt=m.uniform?.[p.i];
+ txt($('me'),m.size===1?'我':m.stage?shirt.name.slice(0,3):'#'+(shirt?.no||(p.i?'23':'07')));
  function txt(el,str){if(el.textContent!==String(str))el.textContent=str}
  $('meter').hidden=m.charge===null;
  if(m.charge!==null)$('meter').lastElementChild.style.left=100*m.power+'%';
@@ -4226,8 +4329,7 @@ function update(){
   m.aimPass=null;
   m.passTarget=receiver&&!receiver.down&&!receiver.stun&&!receiver.shoot?receiver:null;
   txt($('roadTag'),off?'进攻　→':'←　回防');
-  txt($('me'),m.uniform[p.i].name.slice(0,3))
- }else txt($('me'),'我');
+ }
  panelGear(m,p,txt)
 }
 function axis(){
@@ -4824,7 +4926,11 @@ function roadKey(a,n){
 }
 
 // An isolated exhibition lets players try the final without modifying their career.
-if(rehearsal&&window.location.search.split(/[?&]/).includes('final=1')){
+if(rehearsal&&window.location.search.split(/[?&]/).includes('half=1')){
+ hero=Road.make();Object.assign(hero,{rank:3,played:3,wins:3,school:0,learned:[0],buddy:0,crew:[0]});
+ for(const r of hero.runs.slice(0,3))Object.assign(r,{games:1,stars:1,best:[7,2]});
+ persist();previewGame(3)
+}else if(rehearsal&&window.location.search.split(/[?&]/).includes('final=1')){
  hero=Road.make();Object.assign(hero,{rank:19,played:19,wins:19,school:0,learned:[0],buddy:0,crew:Cup.available.slice()});
  for(const r of hero.runs.slice(0,19))Object.assign(r,{games:1,stars:1,best:[21,17]});
  persist();previewGame(19)
