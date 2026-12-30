@@ -34,7 +34,7 @@ class Faceoff extends Arena{
  hold(p,x,y,z){
   const pos=this.world(p,x,y,z);
   Object.assign(this.ball,pos);
-  const r=.152/this.scale(p);
+  const r=this.origin ? .171/(this.scale(p)*this.uniform[p.i].build) : .152/this.scale(p);
   p.cue.right=[x-r,y-.043,z-.058];p.cue.left=[x+r,y-.043,z-.058];
   p.cue.grasp=true
  }
@@ -412,30 +412,73 @@ class Sparring extends SeasonGame{
 class OriginScene extends Faceoff{
  constructor(c,page){
   super(c,page===1?2:0);
-  this.page=page;this.intro=0;this.venue=page===1?1:0;
+  this.page=page;this.origin=true;this.intro=0;this.venue=page===1?1:0;
   this.elapsed=0;this.warm(0)
  }
  warm(dt){
   if(this.page==null)return;
   this.elapsed+=dt;
   const t=this.elapsed,u=Math.sin(t*.73),[a,b]=this.players;
-  const k=this.scale(a),height=Math.max(0,k-1);
+  const k=this.scale(a),h=this.scale(b),top=Math.max(k,h);
+  const beat=(start,duration)=>smooth01((t-start)/duration);
   if(this.page===0){
-   this.stand(a,-.63,5.09,1.26);this.stand(b,.85,4.69,-1.12);
-   this.exchange(b,a,t+.47,5.6,true);
-   this.lens(-.07+.12*u,.98,8.62,.02,.91+height,4.95,35,1.62)
+   // One bounce pass, then a cradled ball. The two stances stay open to the
+   // camera; a small eye lead precedes the receiver lifting their head.
+   const send=beat(.53,.39),flight=cap((t-.92)/.87,0,1),catchBall=beat(1.79,.51);
+   const ready=beat(.22,.69),relax=beat(1.04,.69),look=beat(2.06,.56);
+   const lean=send-relax,reach=ready-catchBall;
+   this.stand(a,-.61,5.08,.64,{hip:.957-.094*reach,lean:.05+.159*reach,
+    turn:.14*reach-.09*look,gaze:.13+.156*look+.023*u,nod:.08+.19*ready-.32*look+.019*u,
+    smile:.015+.054*look,glance:.0065+.004*look,spread:.196,stagger:-.114});
+   this.stand(b,.69,4.80,-.76,{hip:.94-.085*lean,lean:.07+.198*lean,
+    turn:-.085*lean,gaze:-.172+.021*u,nod:.015+.16*lean-.045*relax,glance:-.009,
+    spread:.236,stagger:.12,right:[-.266,.93+.027*u,.123],left:[.285,.956,.07]});
+   // Both endpoint poses are shared with the hand targets. A short release
+   // and follow-through keep the palms away from the flight path.
+   this.hold(b,-.04-.058*send,1.206-.151*send,.374+.126*send);
+   const src={...this.ball};
+   this.hold(a,.075+.081*reach,1.154-.088*reach+.026*look+.01*u,.357+.118*reach);
+   const dst={...this.ball};
+   for(const [key,sign] of [['right',-1],['left',1]]){
+    const arm=b.cue[key];
+    arm[0]=interpolate(arm[0],sign*.285,relax);
+    arm[1]=interpolate(arm[1],.916+.032*u,relax);
+    arm[2]=interpolate(arm[2],.135,relax);
+    const palm=a.cue[key];
+    palm[0]+=sign*(.072*(1-ready)+.041*(1-beat(1.54,.25)));
+    palm[1]-=.145*(1-ready)
+   }
+   b.cue.grasp=t<1.44;
+   // Use a constant-gravity arc on either side of the single impact.
+   const r=.146,split=.484,span=.87,fall=flight<split;
+   const v=fall?flight/split:(1-flight)/(1-split);
+   const d=span*(fall?split:1-split);
+   this.ball.x=interpolate(src.x,dst.x,flight);this.ball.z=interpolate(src.z,dst.z,flight);
+   this.ball.y=interpolate(fall?src.y:dst.y,r,v)+4.905*d*d*v*(1-v);
+   this.spinBall=flight*4.88+.04*u;
+   // Widen as the pass leaves the hands so the floor contact stays visible.
+   const track=beat(.01,1.2)*(1-beat(1.52,1.22));
+   this.lens(.16+.093*u,1.49,7.72-.15*look+.98*track,-.018,
+    1.293*top-.029-.33*track,4.98,31.4+16*(top-1)+5.6*track,1.81)
   }else if(this.page===1){
-   const bow=.5+.5*Math.sin(1.6*t);
-   this.stand(a,-.61,5.12,1.33,{hip:.926,turn:.063,lean:.08,nod:.082*bow});
-   this.hold(a,-.12,1.08,.419);
-   this.stand(b,.57,4.66,-.69,{hip:.97-.046*bow,lean:.055+.155*bow,nod:.115*bow,spread:.176,
-    right:[-.077,1.368-.074*bow,.358],left:[.079,1.39-.074*bow,.386],salute:true});
-   this.lens(.34+.075*u,1.37,7.93,.085,1.23+height,4.87,32,1.73)
+   // A palm covers a closed fist in invitation. Return a small nod a beat later.
+   const beatAt=(q)=>smooth01(q/.59)*(1-smooth01((q-.87)/.73));
+   const bow=beatAt((t+.48)%6.8),answer=beatAt((t+.05)%6.8);
+   const raise=.88+.12*Math.sin(t*1.28);
+   this.stand(a,-.54,5.07,.59,{hip:.976-.029*answer,turn:.012,lean:.031+.107*answer,
+    gaze:.314+.038*u,glance:.012,nod:-.016+.127*answer,smile:.034,spread:.178,stagger:-.065});
+   this.hold(a,.028,1.172-.028*answer+.009*u,.345);
+   const y=1.305+.059*raise-.078*bow,z=.338+.063*bow;
+   this.stand(b,.54,4.92,-.57,{hip:.971-.042*bow,lean:.056+.153*bow,nod:.132*bow,
+    turn:-.05,gaze:-.235,glance:-.007,spread:.179,stagger:.047,
+    right:[-.085,y,z],left:[.094,y-.024,z+.069],salute:true});
+   this.lens(-.053+.068*u,1.52,7.64+.048*u,.002,1.338*top-.01,4.97,27.8+14*(top-1),1.88)
   }else{
+   // Dusk, before the two championship floodlights are installed.
    b.out=true;
-   this.stand(a,-1.39,4.52,2.61,{hip:.96,turn:-.04,lean:.047,gaze:.12,nod:-.29+.02*u});
-   this.hold(a,-.28,1.09,.37);
-   this.lens(-2.19+.12*u,1.33,7.66,-.51,1.83,3.68,43,1.69)
+   this.stand(a,-.79,4.68,.68,{hip:.96,turn:-.123,lean:.027,gaze:.196,nod:-.202+.02*u,glance:.009,smile:.012});
+   this.hold(a,-.068,1.168,.34);
+   this.lens(-1.12+.097*u,1.29*k,7.64,-.18,1.512*k,4.1,30.2,1.77)
   }
  }
 }

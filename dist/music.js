@@ -13,7 +13,8 @@ function courtMix(state,m){
 // Browser-local music. No URL leaves the device and no audio is saved in a player profile.
 // Use a streaming element so long tracks never have to be decoded fully into game memory.
 function createCourtTrack(c,readMode,file,onError){
- const url=URL.createObjectURL(file);
+ const bundled=file==null;
+ const url=bundled?'lamps.mp3':URL.createObjectURL(file);
  const player=new Audio();
  player.loop=true;
  const bus=c.createGain();
@@ -36,14 +37,15 @@ function createCourtTrack(c,readMode,file,onError){
   if(removed)return;
   removed=true;stop();player.onerror=null;
   player.removeAttribute('src');player.load();
-  URL.revokeObjectURL(url);source.disconnect();bus.disconnect()
+  if(!bundled)URL.revokeObjectURL(url);
+  source.disconnect();bus.disconnect()
  }
  function fail(){
   if(removed)return;
   dispose();onError()
  }
  player.onerror=fail;
- player.src=url;
+ player.preload='none';player.src=url;
  return {
   play(){
    if(timer!==null||removed)return;

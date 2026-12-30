@@ -94,6 +94,7 @@ html,body{margin:0;background:#081814}
   action.hidden=false;action.onclick=()=>window.location.reload()
  }
  const scriptError=e=>{
+  if(e.message&&e.filename)fail('启动中断，请重新加载');
   if(e.target?.tagName==='SCRIPT'||e.target?.rel==='stylesheet')fail('资源加载失败，请检查网络')
  };
  window.addEventListener('error',scriptError,true);
@@ -140,6 +141,10 @@ html,body{margin:0;background:#081814}
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="court.css">
 <main id="game" inert>
 <div id="arena"><canvas id="court"></canvas></div>
+<section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
+ <strong id="restoreMessage">正在恢复球场</strong>
+ <button id="reloadCourt" hidden>重新加载</button>
+</section>
 <section id="hud" hidden>
  <div id="score"><strong id="us">0</strong><span id="clock">03:00</span><strong id="them">0</strong><i id="possession"></i></div>
  <div id="me">我</div><i id="passCue" aria-hidden="true" hidden></i>
@@ -148,6 +153,7 @@ html,body{margin:0;background:#081814}
  <button id="loadout" aria-label="查看本局道具"></button><div id="buffs" hidden></div><div id="dropTip" hidden></div><div id="notice" hidden></div>
  <div id="meter" hidden><i></i><b></b></div>
  <div id="roadTag" hidden></div>
+ <div id="firstPlay" hidden></div>
  <div id="neighborhood" hidden>
   <header><button id="account"></button>
    <button id="mapKey" aria-label="大院地图"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg></button>
@@ -215,4 +221,4 @@ html,body{margin:0;background:#081814}
 </main><script src="three.js"></script><script>window.courtBoot?.stage(19,"正在加载球场")</script>
 <script src="match.js"></script><script src="arena.js"></script><script src="career.js"></script><script>window.courtBoot?.stage(27,"正在读取生涯")</script>
 <script src="openings.js"></script><script src="player.js"></script><script>window.courtBoot?.stage(35,"正在准备球员")</script>
-<script src="view.js"></script><script src="tap.js"></script><script src="ball-sounds.js"></script><script src="music.js"></script><script src="game.js"></script></body></html>
+<script src="view.js"></script><script src="tap.js"></script><script src="rewarded.js"></script><script src="ball-sounds.js"></script><script src="music.js"></script><script src="game.js"></script></body></html>

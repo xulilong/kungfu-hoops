@@ -315,7 +315,7 @@
 
 /* One reading area over the live court, no automatic text advance. */
 #panel .originFilm{
- background:linear-gradient(0deg,#03100ffc,#041312c4 19%,#08141150 36%,transparent 56%,transparent 77%,#04100eb8),linear-gradient(60deg,#15160975,transparent 55%)
+ background:linear-gradient(0deg,#030f0efc,#061312eb 15%,#08141182 29%,transparent 48%,transparent 82%,#04100e99),radial-gradient(ellipse at 44% 39%,transparent 39%,#061a1b44 87%)
 }
 .originFilm .chapterHead{align-items:center}
 .filmSteps{display:flex;gap:.45em;align-items:center;font:900 1.22em var(--print);letter-spacing:.14em;color:#ffe9b2;text-shadow:0 1px 5px #191305}
@@ -458,4 +458,31 @@
 @media(pointer:fine){
  #actions #fight.signature span:after{content:var(--attackKey);font:800 .7em var(--num);color:#ffe0a1}
  #actions.compact.charged #fight:after{content:var(--ultimateHint);white-space:nowrap}
+}
+
+/* Keep the normal footer fixed and the optional action next to the score. */
+.settledScore{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.settledScore .bigscores{white-space:nowrap}
+#panel .chapter .bonusXP{
+ display:flex;align-items:center;justify-content:center;gap:.45em;
+ padding:.52em .8em;min-height:3.1em;max-width:54%;line-height:1.32;
+ color:#fee5ae;font-size:1.02em;font-weight:700;letter-spacing:.02em;
+ border:1px solid #e4b3688c;background:#18352ec9;box-shadow:inset 0 -.17em #041d16;
+ border-radius:.34em;text-align:center
+}
+.bonusXP svg{width:1.4em;height:1.4em;flex:none}
+.bonusXP:disabled{opacity:.72;cursor:default}
+#panel .seasonEnd .settledScore:has(.bonusXP) .bigscores{font-size:3.2em}
+
+#restoreCourt{display:flex;z-index:800;flex-direction:column;place-content:center;align-items:center;gap:1.3em;color:var(--paper);background:#051715ef;font-size:1.3em}
+#reloadCourt{color:#251908;clip-path:var(--cut);background:var(--gild);padding:.8em 2em}
+
+/* Leave the centre of the court and both thumb zones clear. */
+#firstPlay{position:absolute;pointer-events:none;left:50%;bottom:11%;transform:translateX(-50%);
+ white-space:nowrap;max-width:48%;font-size:1.06em;font-weight:750;text-align:center;
+ color:#fff0be;text-shadow:0 .09em .22em #06120d;background:linear-gradient(90deg,transparent,#051510ed 12%,#051510ed 88%,transparent);padding:.4em 1.6em}
+#panel.result .finalScore{margin-bottom:.06em}
+#panel.result .boxScore{font-size:1.12em;line-height:1.55;letter-spacing:.035em;font-weight:700;color:var(--paper);margin:0 auto .96em;text-align:center}
+@media (orientation:landscape) and (max-aspect-ratio: 5/3),(orientation:portrait) and (min-aspect-ratio: 3/5){
+ #firstPlay{font-size:.98em;bottom:29%}
 }

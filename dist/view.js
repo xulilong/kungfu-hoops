@@ -64,10 +64,13 @@ function createView(canvas,art=createCourtArt()){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
  Object.assign(sun.shadow.camera,{left:-8.7,right:8.7,top:7.8,bottom:-7.8,near:.4,far:32});sun.shadow.normalBias=.019;sun.shadow.bias=-.00036;
  let seed=703;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const floor=tex(2048,1536,(c,w,h)=>{
+ // Render court markings in design coordinates. A phone doesn't need
+ // a 12 MiB canvas plus a full-resolution mip chain for the floor alone.
+ const floor=tex(mobile?1536:2048,mobile?1152:1536,(c,w,h)=>{
+  if(mobile){c.scale(.75,.75);w=2048;h=1536}
   c.fillStyle='#1a2228';c.fillRect(0,0,w,h);
   c.fillStyle='#988877';c.fillRect(0,0,w,h);
-  for(let i=0;i<4000;i++){
+  for(let i=0;i<(mobile?1350:4000);i++){
    c.fillStyle=i%2?'#352d2210':'#fff1cc0e';c.beginPath();c.arc(rand()*w,rand()*h,rand()*37,0,PI*2);c.fill()
   }
   c.save();c.translate(1024,384);c.scale(94,94);
@@ -93,7 +96,7 @@ function createView(canvas,art=createCourtArt()){
   c.restore();
   const g=c.createRadialGradient(w*.5,h*.47,110,w*.5,h*.47,1100);
   g.addColorStop(0,'#f9dda400');g.addColorStop(.65,'#24150922');g.addColorStop(1,'#020711a8');c.fillStyle=g;c.fillRect(0,0,w,h);
-  for(let i=0;i<12000;i++){
+  for(let i=0;i<(mobile?3500:12000);i++){
    c.fillStyle=i%2?'#221c1848':'#f6f4e83b';c.fillRect(rand()*w,rand()*h,rand()*5,rand()*4)
   }
   for(let i=0;i<w;i+=263){
@@ -276,7 +279,9 @@ function createView(canvas,art=createCourtArt()){
    for(let j=0;j<position.count;j++){
     const p=V().fromBufferAttribute(position,j).applyMatrix4(part.matrix);
     const n=V().fromBufferAttribute(normal,j).applyNormalMatrix(nmat);
-    pts.push(p.x,p.y,p.z);normals.push(n.x,n.y,n.z);colors.push(...part.material.color.toArray())
+    pts.push(p.x,p.y,p.z);normals.push(n.x,n.y,n.z);
+    if(geo.attributes.color)colors.push(...new T.Color().fromBufferAttribute(geo.attributes.color,j).toArray());
+    else colors.push(...part.material.color.toArray())
    }
    for(let v of geo.index.array)faces.push(offset+v);
    g.remove(part)
@@ -509,10 +514,15 @@ function createView(canvas,art=createCourtArt()){
   light(side*3.3,.015,2.83,9.3,13.1,.56).rotation.x=-PI/2
  }
  yardLights.visible=false;
- let lastPlace=-1;
+ let lastPlace=-1,lastMemory=-1;
  function location(m){
   const ch=m.venue||0,yard=!!m.yard,active=ch>=2;
   const lit=!!(yard&&m.lit);
+  const memory=m.origin?m.page:-1;
+  if(memory!==lastMemory){
+   lastPlace=-1;lastMemory=memory;
+   if(!lit){facade.color.setHex(0xd3dddc);sideWall.color.setHex(0xd1d4c6)}
+  }
   if(yardLights.visible!==lit){
    lastPlace=-1;yardLights.visible=lit;
    facade.color.setHex(lit?0x67789a:0xd3dddc);sideWall.color.setHex(lit?0x505e7d:0xd1d4c6)
@@ -550,6 +560,31 @@ function createView(canvas,art=createCourtArt()){
   sun.intensity=dark?1.76:3.86;rim.intensity=dark?3.4:2.12;
   if(lit){floorMat.color.setHex(0x8497ae);sun.intensity=1.36;rim.intensity=3.74}
  }
+ // Soften only the distant masonry in story shots. A single mip-biased
+ // sample keeps the actors, the ball and the painted court lines sharp.
+ const backdrop={value:0};
+ for(const wall of [facade,sideWall,plaque])wall.onBeforeCompile=shader=>{
+  shader.uniforms.wallSoftness=backdrop;
+  shader.fragmentShader='uniform float wallSoftness;\n'+shader.fragmentShader.replace('#include <map_fragment>',
+   'diffuseColor *= texture2D(map,vMapUv,wallSoftness);')
+ };
+ let lighting='';
+ function portraitLight(m){
+  const key=m.origin?'memory'+m.page:m.walkOn==='fitting'?'fitting':m.walkOn==='lobby'?'lobby':'court';
+  if(key===lighting)return;
+  const night=m.origin&&m.page===2,story=m.origin;
+  if(!m.yard&&!m.full&&(key!=='court'||!m.venue)){
+   facade.color.setHex(night?0x556086:story?0xbfb9a9:0xd3dddc);
+   sideWall.color.setHex(night?0x4a526a:story?0xb3aaa2:0xd1d4c6);
+   if(story){
+    floorMat.color.setHex(night?0x465b75:0xdbc49a);
+    sun.intensity=night?1.04:3.54;rim.intensity=night?3.6:2.45;
+   }
+  }
+  fill.color.setHex(night?0xb6d7ff:key==='court'?0xc7e8ff:0xffefdf);
+  backdrop.value=story?1.88:key==='fitting'?1.49:key==='lobby'?.57:0;
+  lighting=key
+ }
  function courtWalk(m){
   const x=m.user.x,z=m.user.z;
   camera.clearViewOffset();camera.fov=44+Math.max(0,1.86-camera.aspect)*23;
@@ -561,9 +596,9 @@ function createView(canvas,art=createCourtArt()){
  // Models belong to people, while tactics, possession and jerseys use court slots.
  const actors=[];
  function callPlayers(m){
-  if(!m.full)while(actors.length>Math.max(4,m.players.length))actors.pop().dispose();
+  if(!m.full)while(actors.length>Math.max(4,m.players.length))actors.pop()?.dispose();
   for(const p of m.players){
-   if(m.walkOn==='lobby'&&p.i!==m.focus)continue;
+   if(p.out||m.walkOn&&!m.duel&&!m.photo&&p.i!==m.focus)continue;
    const u=m.uniform?.[p.i],idx=u?.model??p.i,cut=u?.cut??[5,1,2,3][p.i],frame=u?.body??1;
    const key=idx*64+cut*4+frame;
    if(actors[p.i]?.key===key)continue;
@@ -837,12 +872,11 @@ function createView(canvas,art=createCourtArt()){
     }else c.fillText(x<500?uniform.club:uniform?uniform.name:['阿龙','H U','Y U N','L E I'][i],0,153,301);
     c.font='1000 191px Arial';c.lineWidth=13;c.strokeStyle=i%2?'#4f0d09':'#ffe7ba';c.strokeText(uniform?.no||['1','11','23','33'][i],0,329);
     c.fillText(uniform?.no||['1','11','23','33'][i],0,329);
-    c.fillRect(-32,72,64,5);c.restore()
+    c.restore()
    }
-   for(let j=0;j<28;j++){
-    const x=rand()*w;c.save();c.translate(x,400);c.rotate(rand()*.39-.19);
-    let g=c.createLinearGradient(-16,0,16,0);g.addColorStop(0,'#0000');g.addColorStop(.5,'#0002');g.addColorStop(.7,'#fff3');g.addColorStop(1,'#fff0');
-    c.fillStyle=g;c.fillRect(-16,-rand()*166,32,230);c.restore()
+   // Tonal weave. Keep the number flat and legible through a turn.
+   for(let x=60;x<w;x+=12){
+    c.fillStyle='#29210b08';c.fillRect(x,0,2,466)
    }
    for(let u of [0,512,1024]){
     for(let sign of [-1,1]){
@@ -853,13 +887,15 @@ function createView(canvas,art=createCourtArt()){
    // Tonal chevrons below the numbers, woven arm panels and a hem label.
    for(let x of [256,768]){
     c.save();c.translate(x,0);
-    for(const s of [-1,1])for(let j=0;j<5;j++){
-     c.beginPath();c.moveTo(s*86,378+j*13);c.lineTo(s*175,312+j*13);c.lineTo(s*161,346+j*13);c.closePath();c.fillStyle='#2317052e';c.fill()
+    for(const s of [-1,1]){
+     c.beginPath();c.moveTo(s*199,247);c.quadraticCurveTo(s*192,393,s*136,447);
+     c.lineTo(s*195,421);c.lineTo(s*220,216);c.closePath();c.fillStyle=stripe;c.fill();
+     c.strokeStyle='#ebc77b';c.lineWidth=3;c.stroke()
     }
     c.fillStyle='#23232c';c.fillRect(89,409,44,26);c.fillStyle='#ffe6b7';c.fillRect(94,414,34,3);c.fillRect(94,421,23,7);c.restore()
    }
-   c.fillStyle=stripe;c.fillRect(0,0,w,16);
-   c.fillStyle='#e8bd72';c.fillRect(0,13,w,2);
+   c.fillStyle=stripe;c.fillRect(0,0,w,18);
+   c.fillStyle='#e8bd72';c.fillRect(0,12,w,3);
    if(c.createPattern){
     const tile=document.createElement('canvas');tile.width=5;tile.height=10;
     const dot=tile.getContext('2d');dot.fillStyle='#0404052d';dot.fillRect(0,0,2,2);dot.fillRect(2,5,2,2);
@@ -921,25 +957,49 @@ function createView(canvas,art=createCourtArt()){
  };
  function skinSurface(skin,i){
   const paint=art.load(art.face(i)).image;paint.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const mat=new T.MeshStandardMaterial({color:skin,vertexColors:true,roughness:.65});
+  const mat=new T.MeshStandardMaterial({color:skin,vertexColors:true,roughness:.79});
   mat.userData.grip=new T.Vector2();
+  mat.userData.leather=new T.Vector4(0,0,0,0);
+  mat.userData.width={value:1};
   mat.userData.blink={value:0};
+  mat.userData.expression=new T.Vector2();
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
+   shader.uniforms.leather={value:mat.userData.leather};
+   shader.uniforms.bodyWidth=mat.userData.width;
    const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
    shader.uniforms.faces={value:paint};
    shader.uniforms.landmarks={value:V(cx/1254,1-eye/1254,(mouth-eye)/1254)};
    shader.uniforms.lid=mat.userData.blink;
+   shader.uniforms.expression={value:mat.userData.expression};
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
-   shader.uniforms.paintTint={value:portrait?(i<8?V(.972,1.027,1.215):V(1.008,1.024,1.154)):V(1,1,1)};
-   shader.vertexShader='attribute vec4 knuckles; uniform vec2 grip; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);');
-   shader.fragmentShader='uniform sampler2D faces; uniform float lid,spacing; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.uniforms.paintTint={value:portrait?(i<8?V(.99,1.095,1.21):V(1.073,1.18,1.22)):V(1,1,1)};
+   shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);').replace('#include <skinning_vertex>',`
+    #include <skinning_vertex>
+    // In attached bind mode the skinned vertex is now in player metres.
+    // Only the palm and fingers receive a one-way contact constraint.
+    if(leather.w>0.0 && (skinIndex.y==4.0 || skinIndex.y==10.0)){
+     vec3 delta=(transformed-leather.xyz)*vec3(bodyWidth,1.0,1.0);
+     float d=max(length(delta),.0001);
+     transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
+    }
+   `);
+   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     float edgeFade=0.;
     if(vFacePoint.z>.001){
      vec2 fp=vFacePoint.xy;
      vec2 st=landmarks.xy+vec2(fp.x,fp.y*landmarks.z);
-     vec3 albedo=texture2D(faces,st,-.28).rgb*paintTint;
+     // A small lateral gaze change is confined to the iris. Never pan the eyelids.
+     float pupil=spacing>0.?spacing:.083;
+     vec2 eyeUV=vec2((abs(fp.x)-pupil)/.052,fp.y/.124);
+     float iris=1.-smoothstep(.19,1.,dot(eyeUV,eyeUV));
+     st.x-=expression.x*iris*(1.-lid);
+     float lipCorner=smoothstep(.007,.076,abs(fp.x))*(1.-smoothstep(.076,.112,abs(fp.x)));
+     st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
+     vec3 albedo=texture2D(faces,st,-.42).rgb*paintTint;
+     // Lift only the existing catchlight, keeping a single iris at all angles.
+     albedo+=iris*vec3(.23,.25,.28)*smoothstep(.36,.72,albedo.g);
      // Lids sweep down over the fixed cornea. The brow, skin, iris and
      // catchlight keep their original UVs throughout the blink.
      if(lid>.0 && spacing>.0 && abs(fp.y)<.155){
@@ -952,35 +1012,36 @@ function createView(canvas,art=createCourtArt()){
       albedo=mix(albedo,tone*vec3(1.,.95,.925),cover*smoothstep(.0,.25,lid));
       albedo=mix(albedo,tone*.095,margin*smoothstep(.04,.5,lid)*(1.-smoothstep(.003,.013,abs(fp.y-lash))));
      }
-     // A frontal portrait contains baked smile folds, dimples and cast
-     // shadows. Side projections of those details look like diagonal cuts.
-     // Preserve the eyes, nose, lips and chin. Relight cheek skin on the mesh.
+     // Skin stays continuous from temples to throat. Only high-information
+     // landmarks get full pigment; no rectangular cutout on the side of a cheek.
      float side=abs(fp.x);
-     float noseDetail=1.-smoothstep(.036,.076,side);
-     vec2 lipPos=vec2(side/.112,(fp.y+1.)/.29);
-     float lipDetail=1.-smoothstep(.36,1.05,dot(lipPos,lipPos));
-     float lower=smoothstep(.095,.37,-fp.y)*(1.-smoothstep(1.12,1.42,-fp.y));
-     float cheek=lower*(1.-max(noseDetail,lipDetail));
-     edgeFade=1.-smoothstep(spacing>.0?.146:.125,spacing>.0?.182:.157,side);
-     float paint=edgeFade*(1.-.97*cheek);
-     diffuseColor.rgb=mix(diffuseColor.rgb,albedo,vFacePoint.z*paint);
+     vec2 orbital=vec2((side-pupil)/(spacing>0.?.089:.074),(fp.y-.072)/.276);
+     vec2 lipPos=vec2(side/.113,(fp.y+1.)/.255);
+     vec2 nosePos=vec2(side/.071,(fp.y+.559)/.39);
+     float lip=1.-smoothstep(.42,1.,dot(lipPos,lipPos));
+     float bridge=1.-smoothstep(.17,1.,dot(nosePos,nosePos));
+     float eyes=1.-smoothstep(.43,1.15,dot(orbital,orbital));
+     float feature=max(eyes,max(lip,.76*bridge));
+     edgeFade=vFacePoint.z*(1.-smoothstep(spacing>0.?.154:.124,spacing>0.?.181:.156,side));
+     vec3 tint=mix(diffuseColor.rgb,albedo,.13+.87*feature);
+     diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
     }`).replace('#include <opaque_fragment>',`
-     // Match the court light across the paint boundary and suppress the
-     // second, moving specular highlight over the lips and the eyes.
+     // Soft diffuse bounce with a warm terminator on the jaw and forearms.
+     float skinMask=smoothstep(.09,.21,diffuseColor.r)*smoothstep(.0,.08,diffuseColor.r-diffuseColor.b);
+     float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+     vec3 bounce=diffuseColor.rgb*vec3(.98,.938,.92)*(.57+.43*nv);
+     outgoingLight=mix(outgoingLight,bounce,.22*skinMask);
      if(vFacePoint.z>.001){
-      float contour=smoothstep(.0,.8,dot(normal,normalize(vViewPosition)));
-      // A strip across the full cheek leaves a visible band in side light.
-      // Keep the reflection correction local to each eyelid and lip.
-      vec2 uvFace=vec2(abs(vFacePoint.x),vFacePoint.y);
-      vec2 aperture=(uvFace-vec2(spacing>.0?spacing:.083,.0))/vec2(.086,.26);
-      vec2 mouth=(uvFace-vec2(.0,-1.))/vec2(.124,.32);
-      float feature=1.-smoothstep(.20,1.,min(dot(aperture,aperture),dot(mouth,mouth)));
-      float relief=mix(spacing>.0?.39:.28,.91,feature);
-      vec3 soft=diffuseColor.rgb*(.86+.18*contour);
-      outgoingLight=mix(outgoingLight,soft,relief*vFacePoint.z*edgeFade);
+      vec2 uv=vec2(abs(vFacePoint.x),vFacePoint.y);
+      vec2 eye=(uv-vec2(spacing>0.?spacing:.083,.015))/vec2(.094,.263);
+      vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
+      float marks=1.-smoothstep(.28,1.,min(dot(eye,eye),dot(lip,lip)));
+      float wrap=.89+.105*nv+.07*normal.y;
+      vec3 portraitColor=diffuseColor.rgb*mix(wrap,1.035,marks);
+      outgoingLight=mix(outgoingLight,portraitColor,(.26+.72*marks)*edgeFade);
      }
-     float edge=1.-max(0.,dot(normal,normalize(vViewPosition)));
-     outgoingLight+=vec3(.063,.035,.017)*edge*edge*max(0.,normal.y+.38);
+     float edge=1.-nv;
+     outgoingLight+=vec3(.052,.024,.011)*edge*edge*max(0.,normal.y+.32);
      #include <opaque_fragment>`)
   };
   return mat
@@ -1063,6 +1124,13 @@ function createView(canvas,art=createCourtArt()){
      const apple=cheek*Math.exp(-(((ax-.045)/.02)**2));
      q.z+=front*(-.0035*smooth01((.69-y)/.035)-.0046*brow*arch+.0038*apple-.003*chin+.002*hairline);
      q.y+=front*(.0045*chin+.001*apple);
+     // Distinct female silhouette. Reduce the lower-face length, broaden
+     // the chin pad and bring the nose back without flattening the bridge.
+     const pad=smooth01((.644-y)/.057)*smooth01((y-.541)/.042);
+     q.x*=1+.114*pad+.034*front*cheek;
+     q.y+=front*(.008*pad-.001*apple);
+     q.z+=front*(.002*apple-.0026*nose+.002*pad);
+     q.x*=1+.042*orbit*front;
      q.x*=1+.044*arch*jawline*(1-neck)-.024*front*brow+.046*apple;
      // Slightly soften the brow, reduce the nasal bridge, taper the lower
      // cheeks and round the chin without translating the eye apertures.
@@ -1077,11 +1145,18 @@ function createView(canvas,art=createCourtArt()){
      const px=ax*(distance/.0336+130*noseZone-490*mouthZone);
      const limit=px<201?px:201+29*Math.tanh((px-201)/29);
      uv[3*j]=(offset+s*limit)/1254;
-     const py=(y-.7016)/.0806;
-     uv[3*j+1]=cap(py+.015*eyeBand-.03*Math.exp(-(((y-.654)/.013)**2)),-1.485,.342);
+     const lidSpace=Math.exp(-(((y-.7016)/.019)**2));
+     const py=(y-.7016)/.0806*(1-(female?.16:.105)*lidSpace);
+     uv[3*j+1]=cap(py+.002*eyeBand-.03*Math.exp(-(((y-.654)/.013)**2)),-1.485,.342);
      uv[3*j+2]=smooth01((y-.57)/.022)*smooth01((.738-y)/.012);
      // A shallow nasal bridge and the mouth seam meet the painted landmarks.
      q.z-=front*.0028*Math.exp(-(((y-.626)/.015)**2)-((x/.028)**2));
+     const smile=smooth01(ax/.026)*smooth01((.053-ax)/.027)*Math.exp(-(((y-.621)/.017)**2));
+     q.y+=front*(female?.0022:.0016)*smile;
+     if(i===0){
+      q.y+=.0025*front*jawline;
+      q.x*=1-.026*front*jawline;
+     }
     }
     // Every portrait uses the same ear exclusion. Older male faces used
     // to project a cheek crease and even painted ear hair onto the jaw.
@@ -1089,7 +1164,10 @@ function createView(canvas,art=createCourtArt()){
     q.z+=front*((i===1?.004:0)*jawline+.0025*Math.exp(-(((y-.71)/.012)**2)));
     // Avoid darkening the eye sockets twice.
     if(z>.081&&y>.578)col.setXYZ(j,1,.994,.985);
-    shade=1-(inkFaces[i]?.14:.29)*smooth01((y-.705)/.038)-.17*jawline*(1-front)
+    shade=1-(inkFaces[i]?.16:.24)*smooth01((y-.719)/.037)-.16*jawline*(1-front);
+    const flush=Math.exp(-(((y-.667)/.022)**2)-(((ax-.044)/.024)**2))*front;
+    const ear=smooth01((ax-.072)/.018)*smooth01((.066-z)/.036);
+    col.setXYZ(j,col.getX(j),col.getY(j)*(1-.092*flush-.18*ear),col.getZ(j)*(1-.049*flush-.142*ear))
    }else if(y>.019&&ax>.135&&ax<.539){
     const upper=ax<.37&&y>.22;
     const base=upper?joint:joint+1;
@@ -1123,7 +1201,7 @@ function createView(canvas,art=createCourtArt()){
     const throat=smooth01((y-.499)/.058)*smooth01((.632-y)/.054)*(1-mandible);
     const taper=throat*smooth01((.111-ax)/.044);
     const tendon=Math.exp(-(((ax-.024-(y-.534)*.34)/.009)**2));
-    q.x*=1-(i===0?.183:i>=8?.157:.14)*taper;
+    q.x*=1-(i===0?.177:i>=8?.213:.14)*taper;
     q.z-=taper*smooth01((z+.031)/.09)*(.010-.0023*tendon);
     const shadow=smooth01((y-.522)/.055)*(1-smooth01((y-.575)/.036));
     shade*=1-.38*shadow*(1-mandible*.91)*smooth01((z+.05)/.09);
@@ -1170,16 +1248,30 @@ function createView(canvas,art=createCourtArt()){
   // millimetres. Recheck the final positions before interpolating coverage.
   for(let j=0;j<p.count;j++)uv[3*j+2]*=smooth01((p.getZ(j)-.08)/.016);
   geo.setAttribute('knuckles',new T.BufferAttribute(curl,4));geo.setAttribute('facePoint',new T.BufferAttribute(uv,3));geo.computeVertexNormals();
+  // Normals on the recessed orbital rim can face backwards on the source
+  // mesh. Blend toward the curved lid, keeping the actual socket silhouette.
+  const ns=geo.attributes.normal;
+  for(let j=0;j<p.count;j++){
+   const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+   if(z<.095||y<.594||y>.749)continue;
+   const eye=smooth01((.03-Math.abs(y-.701))/.018)*smooth01((.032-Math.abs(Math.abs(x)-.034))/.016);
+   const lip=smooth01((.024-Math.abs(y-(i>=8?.632:.624)))/.013)*smooth01((.044-Math.abs(x))/.021);
+   const f=.77*Math.max(eye,lip)*smooth01((z-.102)/.016);
+   if(!f)continue;
+   q.fromBufferAttribute(ns,j).lerp(d.set(x*8,0,1).normalize(),f).normalize();
+   ns.setXYZ(j,q.x,q.y,q.z)
+  }
   return geo
  }
- const baseBody=anatomy(athleteData.lod),detailedBody=anatomy(athleteData);
+ let baseBody,detailedBody;
  function bindHuman(root,body,head,arms,legs,skin,index,frame){
-  const matchGeo=sculpt(baseBody.clone(),index,frame);
-  let portraitGeo;
+  // Build only the LOD that actually goes to the screen. In particular
+  // the lobby never needs to sculpt both a game and portrait mesh.
+  let matchGeo,portraitGeo;
   const rest=athleteData.b.map(p=>V(...p)),bones=[body,head,...rest.slice(2).map(()=>group(root))];
-  const human=new T.SkinnedMesh(matchGeo,skinSurface(skin,index));
+  const human=new T.SkinnedMesh(undefined,skinSurface(skin,index));
   human.bind(new T.Skeleton(bones,rest.map(p=>new T.Matrix4().makeTranslation(-p.x,-p.y,-p.z))),new T.Matrix4());
-  human.userData.release=()=>{matchGeo.dispose();portraitGeo?.dispose()};
+  human.userData.release=()=>{matchGeo?.dispose();portraitGeo?.dispose()};
   human.castShadow=human.receiveShadow=true;human.frustumCulled=false;root.add(human);
   const palm=V(),cross=V(),rotation=new T.Matrix4();
   // The thumb stays on the medial side when the palm turns from dribble to gather.
@@ -1197,16 +1289,18 @@ function createView(canvas,art=createCourtArt()){
    stretch.set(1+k*x*x,k*x*y,k*x*z,0,k*y*x,1+k*y*y,k*y*z,0,k*z*x,k*z*y,1+k*z*z,0,0,0,0,1);
    bone.matrixAutoUpdate=false;bone.matrix.makeRotationFromQuaternion(rot).multiply(stretch).setPosition(a);bone.matrixWorldNeedsUpdate=true
   }
-  return (p,m,guardPose,dt)=>{
+  const update=(p,m,guardPose,dt)=>{
    // Keep the two home players at matching detail in pairs. Close-range detail in
    // the final depends on distance from the lens, never on who holds the controls.
    const closeLens=m.full&&!zoom&&!quality&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(human.geometry===portraitGeo?9.5:8.7);
-   const sharp=m.photo?(!mobile&&!quality||p.i===0):(!m.full&&!p.team&&!quality||closeLens||m.portrait||m.demo||m.walkOn&&!quality);
-   if(sharp&&!portraitGeo)portraitGeo=sculpt(detailedBody.clone(),index,frame);
-   human.geometry=sharp?portraitGeo:matchGeo;
+   const sharp=m.origin||m.walkOn==='fitting'||m.walkOn==='lobby'||(m.photo?(!mobile&&!quality||p.i===0):(!m.full&&!p.team&&!quality||closeLens||m.portrait||m.demo||m.walkOn&&!quality));
+   if(sharp)human.geometry=portraitGeo??=sculpt((detailedBody??=anatomy(athleteData)).clone(),index,frame);
+   else human.geometry=matchGeo??=sculpt((baseBody??=anatomy(athleteData.lod)).clone(),index,frame);
    const phase=((m.elapsed||0)+.57*p.i+(index%4)*.313)%7.9;
    const blink=t=>smooth01(t/.069)*smooth01((.166-t)/.084);
    human.material.userData.blink.value=sharp&&inkFaces[index]&&m.walkOn?blink(phase-2.78)+blink(phase-6.11):0;
+   human.material.userData.expression.set(p.cue?.glance||0,
+    m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
     const i=2+j*6,l=legs[j],a=arms[j],hand=bones[i+2],w=a.hand.position;
     link(i,a.shoulder.position,a.elbow.position);link(i+1,a.elbow.position,w);
@@ -1216,7 +1310,7 @@ function createView(canvas,art=createCourtArt()){
     const guiding=m.action||m.charge!==null||p.catchTime>.09||p.pass;
     const weapon=m.teams[p.team].gear[0],holding=weapon&&(weapon==='fist'||a.s===1);
     const fist=!controlling&&(p.cue?.fists||p.cue?.salute||guardPose>.01||p.guard||p.windup!==null||holding);
-    const goal=controlling?(guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
+    const goal=controlling?(p.cue?.grasp ? .265 : p.cue?.salute ? .09 : guiding?.19:.12):fist?(p.cue||p.guard||p.windup!==null?1:holding?.88:guardPose):p.follow?.06:.24;
     const grip=human.material.userData.grip;
     const curl=interpolate(grip.getComponent(j),goal,dt?1-Math.exp(-dt*(fist?68:29)):1);
     grip.setComponent(j,curl);hand.scale.setScalar(.985-.031*curl);
@@ -1231,6 +1325,9 @@ function createView(canvas,art=createCourtArt()){
      const swing=p.punch,active=swing&&swing.chain!==3&&a.s===(swing.chain===2&&m.owner!==p?-1:1);
      const roll=active?smooth01((w.z-.27)/.42):0;
      axis.set(-a.s*(1-.82*roll),-.15-roll,.13);
+     if(p.cue?.salute){
+      dir.set(.78,.11,.61).normalize();axis.set(.27,-.91,-.2)
+     }
      hand.quaternion.setFromRotationMatrix(palmFrame(dir,axis).multiply(neutral[j]))
     }else{
      if(m.portrait&&!m.demo&&a.s<0)dir.set(.67,-.39,.62).normalize();
@@ -1248,7 +1345,10 @@ function createView(canvas,art=createCourtArt()){
     if(dt)hand.quaternion.slerp(prev,Math.exp(-dt*(fist||controlling?66:33)));
     link(i+3,l.hip,l.knee.position);link(i+4,l.knee.position,l.foot.position)
    }
-  }
+  };
+  update.leather=human.material.userData.leather;
+  update.width=human.material.userData.width;
+  return update
  }
  // A shared, mipmapped comb of fine fibres. Its alpha separates individual
  // strands near the tip of a curved lock without sorting transparent meshes.
@@ -1273,7 +1373,7 @@ function createView(canvas,art=createCourtArt()){
  }
  function makeActor(i,cut,frame){
   const foe=i%2,female=i>=8;
-  const skin=[0xeab18c,0xb47656,0xd79b73,0x9e6243,0xb67e5e,0xd69a76,0xac6947,0xc78662,0xf5c3a3,0xefbc9e,0xe2a681,0xf3bda0][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
+  const skin=[0xe8a881,0xd08c64,0xd79b73,0xa96d4a,0xb77d5a,0xd69a76,0xac6947,0xc98b64,0xf8bd97,0xf0b490,0xe2a681,0xf3bda0][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
   const root=group(scene),body=group(root),head=group(body,0,.704,.031),shade=shadow(1.32);
   // Reserve the map slot so batchDetails keeps the jersey independent until first pose.
   const jersey=new T.MeshStandardMaterial({color:cloth,map:new T.Texture(),roughness:.77});
@@ -1286,7 +1386,7 @@ function createView(canvas,art=createCourtArt()){
     if(textile.r>textile.b*1.37 && textile.r>.55) diffuseColor.rgb=textile;
    `)
   };
-  const top=form(body,jersey,[[-.078,.244,.165],[-.064,.254,.169],[-.026,.233,.16],[.018,.205,.14],[.039,.21,.145],[.068,.18,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.148,.103],[.528,.104,.091],[.539,.079,.083],[.542,.056,.053,.006]],52,(p,a,j)=>{
+  const top=form(body,jersey,[[-.056,.222,.158],[-.046,.225,.16],[-.018,.218,.153],[.009,.214,.149],[.033,.205,.145],[.068,.189,.136],[.104,.17,.122],[.18,.178,.126],[.254,.192,.139],[.336,.221,.155],[.405,.21,.153],[.456,.195,.137],[.494,.18,.112],[.517,.148,.103],[.528,.104,.091],[.539,.079,.083],[.542,.056,.053,.006]],52,(p,a,j)=>{
    const folds=(Math.sin(11*a+p.y*4)*.004+Math.cos(16*a-p.y*5)*.003)*(j>11?.28:1);
    p.x+=Math.sin(a)*folds;p.z+=Math.cos(a)*folds;
    if(j>=10){
@@ -1305,11 +1405,21 @@ function createView(canvas,art=createCourtArt()){
    }
    if(j<13)p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*.004;
    p.z+=.008*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
-   if(j<7)p.y+=Math.sin(3*a+j*.5)*.009;
+   if(j<7){
+    const drape=Math.sin(a*3+j*.47);
+    p.y+=drape*.006;
+    p.z+=Math.cos(a)*(.004*Math.sin(p.y*68+2.3*drape))
+   }
   });top.castShadow=top.receiveShadow=true;
   form(body,trim,[[-.154,.143,.11],[-.117,.191,.138],[-.054,.194,.136],[.012,.183,.131]]);
+  // Cloth tabs lie along the outside seam and lift slightly when running.
   const tails=[];
-  for(let j=0;j<2;j++){let tail=group(body,.15,.004,-.065);tails.push(tail);box(tail,trim,.02,-.151,-.022,.046,.33,.009);box(tail,cloth,.02,-.289,-.022,.046,.014,.01)}
+  for(let j=0;j<2;j++){
+   const tail=group(body,.199,-.021,-.046);tails.push(tail);
+   const length=.183+.038*j;
+   form(tail,j?trim:cloth,[[-length,.009,.002],[-.88*length,.014,.003],[-.082,.019,.004],[0,.016,.004]],8,
+    (p,a,k)=>{p.z+=.015*Math.sin(k*1.44);p.x+=.015*Math.sin(k*.7)})
+  }
   // Layer tapered locks over a fitted scalp. Batch into the existing clothing skin.
   const cropped=cut===1,tied=cut===3||cut===6||cut===7,silver=cut===4;
   const hair=female?0x25181a:silver?0x292726:0x191516;
@@ -1376,7 +1486,9 @@ function createView(canvas,art=createCourtArt()){
    }
   });
   for(const sign of [-1,1]){
-   if(female)strand(head,hair,[[sign*.078,.067,.061],[sign*.085,.028,.055],[sign*.079,-.012,.052]],.013,tied?.07:.29);
+   if(female){
+    strand(head,hair,[[sign*.077,.067,.061],[sign*.084,.037,.055],[sign*.082,.008,.044]],.009,.085);
+   }
    else for(let j=0;j<4;j++){
     const n=j*.006;
     strand(head,hair,[[sign*.074,.069,.057-n],[sign*.084,.035,.06-n],[sign*.08,.013,.056-n],[sign*.076,-.006+.005*jitter(),.046-n]],.007,.035)
@@ -1424,11 +1536,12 @@ function createView(canvas,art=createCourtArt()){
    };
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
-    const fall=(spikes?1.188:waves?1.70:1.655)-(spikes?0:.154)*part+.19*(jitter()-.5)+.11*u*u-(cut===0?.155:0);
-    const drift=spikes?-.06*w:w<-.23?-.16:.21;
+    const fall=cut===0?1.25+.064*(jitter()-.5):
+     (spikes?1.188:waves?1.59:1.47)-(spikes?0:.205)*part+.123*(jitter()-.5)+.18*u*u;
+    const drift=spikes?-.06*w:w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
-    if(Math.abs(u)<.91)lock(w+.033,.059+.045*jitter(),.43,fall+.025+.075*jitter(),
+    if(cut!==0&&Math.abs(u)<.91&&j%3!==0)lock(w+.033,.059+.045*jitter(),.43,fall+.025+.075*jitter(),
      .012,.72*drift,-.04+.145*(jitter()-.5),9,4)
    }
    for(let j=-9;j<=9;j++){
@@ -1463,12 +1576,12 @@ function createView(canvas,art=createCourtArt()){
   if(!female&&(cut===2||silver)){
    for(let j=0;j<26;j++){
     const t=j/25,x=(t-.5)*.165,side=t<.37?-1:1;
-    const bend=silver?.007:side*.031;
-    strand(head,line[j%4],[[x,.052,.088],[x,.096,.107-.039*Math.abs(2*t-1)],[x+bend*.7,.151+.021*jitter()-.061*(2*t-1)**2,.039],[x+bend,.137-.071*(2*t-1)**2,-.059],[x*.94,.057,-.1+.031*Math.abs(2*t-1)]],.012+.006*jitter())
+    const bend=silver?.017*(1-.63*Math.abs(2*t-1)):side*.031;
+    strand(head,line[j%4],[[x,.058,.085],[x,.089,.105-.043*Math.abs(2*t-1)],[x+bend*.7,.144+.011*jitter()-.052*(2*t-1)**2,.043],[x+bend,.129-.055*(2*t-1)**2,-.052],[x*.94,.057,-.1+.031*Math.abs(2*t-1)]],.009+.004*jitter())
    }
    if(silver)for(const sign of [-1,1])for(let j=0;j<8;j++){
     const d=j*.003;
-    strand(head,j%3===0?0x696058:0xaba092,[[sign*(.071-d),.068,.081],[sign*(.086-d*.52),.08,.056+1.4*d],[sign*.092,.067,.021+d],[sign*.087,.02,.016+d]],.0026)
+    strand(head,j%3===0?0x83776b:0x4d443f,[[sign*(.071-d),.068,.081],[sign*(.086-d*.52),.08,.056+1.4*d],[sign*.092,.067,.021+d],[sign*.087,.02,.016+d ]],.0017)
    }
    if(!silver)for(let j=0;j<6;j++)strand(head,line[j%4],[[-.011,.112,.081],[.025,.117,.103],[.064,.085,.096],[.081,.011+.01*j,.054]],.009)
   }
@@ -1487,7 +1600,7 @@ function createView(canvas,art=createCourtArt()){
   if(female&&!cropped){
    // Two swept banks of hair follow the skull from a soft part at the forehead.
    // These and the loose locks are batched into the animated head surface.
-   const part=cut===2?-.024:cut===6?-.009:0;
+   const part=cut===2?-.024:cut===6?-.017:0;
    for(const sign of [-1,1]){
     // Each side of the part is a continuous combed surface. Fine ridges
     // follow the sweep and share normals, without stacked open tube ends.
@@ -1498,8 +1611,8 @@ function createView(canvas,art=createCourtArt()){
      const curl=Math.sin(1.57*u),rise=.055+.10*curl-fringe*(1-u);
      const split=part+.006*Math.sin(5*u)-.003;
      const curve=new T.CatmullRomCurve3([
-      [split-.002*sign,rise-.009,.097-.10*u*u],
-      [split+.012*sign,rise+.008,.119-.123*u*u],
+      [split-.003*sign,rise+.001,.097-.10*u*u],
+      [split+.014*sign,rise+.006,.119-.123*u*u],
       [split+.038*sign,rise+.009-.008*u,.116-.15*u*u],
       [sign*(.069+.014*u-.03*u*u),.049+.079*curl-fringe,.091-.156*u*u],
       [sign*(.087+.009*u-.049*u*u),.023+.076*curl,.053-.157*u*u],
@@ -1512,7 +1625,8 @@ function createView(canvas,art=createCourtArt()){
       const r=.00076*g*Math.sin(Math.PI*t);
       q.x+=r*sign*t;q.y+=r*(1-t);q.z+=r*(1-u);
       xyz.push(q.x,q.y,q.z);
-      const light=.93+.16*g+.065*Math.sin(141*u);
+      const sheen=Math.exp(-(((t-.34+.11*u)/.091)**2));
+      const light=.94+.12*g+.088*Math.sin(141*u)+.61*sheen;
       color.push(baseTint.r*light,baseTint.g*light,baseTint.b*light);
       const a=j*(cols+1)+k,b=a+cols+1;
       if(j<rows&&k<cols)idx.push(...(sign>0?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,b,b+1,a+1]))
@@ -1522,14 +1636,15 @@ function createView(canvas,art=createCourtArt()){
     sweep.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
     sweep.setAttribute('color',new T.Float32BufferAttribute(color,3));
     sweep.setIndex(idx);sweep.computeVertexNormals();mesh(head,sweep,hair);
-    const sway=sign*(cut===6?.01:0);
+    // Tuck a narrow fan into the temple. Keep the eyes, cheek and
+    // ear clear in profile, including on the lowest mobile tier.
     for(let j=0;j<4;j++){
-     const f=.0026*j;
-     strand(head,line[j],[[sign*(.042+f),.087,.085],[sign*(.069+f),.045,.088-f],
-       [sign*(.078+f),.003,.074],[sign*(.074+f)+sway,-.042,.079],
-       [sign*(.082+f)+sway,-.087-.01*j,.056+f]],.0046-j*.0008,.014)
+     const f=.002*j;
+     strand(head,line[j],[[sign*.049,.094,.084],[sign*(.064+f),.063,.088],
+       [sign*(.078+f),.034+f,.066-f],[sign*(.084+f),.017+f,.036],
+       [sign*.08,.018,-.022]],.0052-j*.00092,.06)
     }
-    if(cut===2||cut===5||cut===6||cut===4)for(let j=0;j<6;j++){
+    if(cut===2||cut===5||cut===4)for(let j=0;j<6;j++){
      const u=j/5,r=jitter()*.014;
      strand(head,line[j%3],[[.072*sign,.059,-.031],[.091*sign,.01,-.028-u*.061],
        [.09*sign,-.062,-.042-u*.051],[.082*sign,-.117-r,-.034-.045*u],
@@ -1549,16 +1664,24 @@ function createView(canvas,art=createCourtArt()){
   let pony;
   if(cut===6){
    pony=group(head,0,.105,-.105);
-   tube(head,cloth,V(0,.094,-.102),V(0,.12,-.134),.041,.036);
-   for(let j=0;j<10;j++){
-    const a=j*2.4,x=.03*Math.cos(a),y=.023*Math.sin(a);
-    strand(pony,line[j%4],[[x*.6,y,0],[x,.03+y,-.071],[x*1.13,-.04,-.139+y],[x,-.16,-.164+y],[x*.76+.02,-.304+.06*jitter(),-.22+y]],.018+.009*jitter(),.08)
+   tube(head,cloth,V(0,.092,-.098),V(0,.121,-.139),.038,.033);
+   tube(head,0xffdf88,V(0,.114,-.128),V(0,.118,-.133),.036,.035);
+   for(let j=0;j<12;j++){
+    const a=j*2.4,x=.029*Math.cos(a),y=.024*Math.sin(a);
+    const end=-.352+.064*jitter()+.028*Math.abs(Math.sin(a));
+    strand(pony,line[j%4],[[x*.57,y*.41,0],[x*.74,.025+y*.8,-.055],
+      [x*1.23,.022+y,-.108],[x*1.36,-.046,-.166+y],[x*1.13,-.155,-.174+y],
+      [x*.91+.016,-.257,-.182+1.36*y],[x*1.07+.037,end,-.225+1.67*y]],
+      .015+.008*jitter(),.026)
    }
    batchDetails(pony)
   }
   const ribbons=[];
   if(cut===0){
-   const wrap=(p,a)=>p.y+=.005*Math.cos(a*2+.3)+.004*Math.sin(a);
+   const wrap=(p,a)=>{
+    p.y+=.004*Math.cos(a*2+.3)+.004*Math.sin(a);
+    p.z*=1.071;p.x*=1.034
+   };
    form(head,cloth,[[.024,.097,.123,-.005],[.028,.099,.124,-.005],[.042,.1,.125,-.005],[.053,.101,.126,-.005],[.059,.099,.124,-.006]],40,wrap);
    form(head,trim,[[.028,.1,.125,-.005],[.03,.1,.125,-.005]],40,wrap);
    for(let s of [-1,1]){
@@ -1591,19 +1714,24 @@ function createView(canvas,art=createCourtArt()){
     box(foot,0xb89463,x+.006*f,-.018,.012,.004,.004,.096).rotation.x=.42
    }
    const tights=s===1?0x171a24:skin;
-   const thigh=form(root,trim,[[0,.083,.108],[.11,.099,.12],[.23,.119,.134],[.36,.123,.14],[.5,.119,.134],[.575,.122,.139],[.59,.123,.14],[.605,.123,.138],[.65,.119,.137],[.65,.094,.099]],22,(p,a,j)=>{
-    if(j>8)return;
-    const v=.004*Math.sin(a*8+p.y*6)+.003*Math.cos(a*6-p.y*3);p.x+=v*Math.sin(a);p.z+=v*Math.cos(a);
+   const hem=.647;
+   const thigh=form(root,trim,[[0,.081,.105],[.11,.097,.116],[.23,.118,.137],
+    [.33,.119,.138],[.45,.116,.13],[.55,.113,.129],[.559,.113,.129],
+    [.578,.114,.13],[.586,.114,.13],[hem,.111,.127],[hem,.09,.102]],32,(p,a,j)=>{
+    if(j===10)return;
+    const v=.0034*Math.sin(a*8+p.y*6)+.0025*Math.cos(a*6-p.y*3);
+    p.x+=v*Math.sin(a);p.z+=v*Math.cos(a);
+    p.y-=.032*smooth01((p.y-.22)/.31)*Math.max(0,s*Math.sin(a))**6
    });
    const tc=[],at=thigh.geometry.attributes.position;
    for(let j=0;j<at.count;j++){
-    const y=at.getY(j),out=s*at.getX(j)>.107&&Math.abs(at.getZ(j))<.027;
-    const color=j>=9*23?tights:out||Math.abs(y-.59)<.004?cloth:trim;
+    const row=Math.floor(j/33),out=s*at.getX(j)>.087&&Math.abs(at.getZ(j))<.025;
+    const color=row===10?tights:out||row===6||row===7?cloth:trim;
     tc.push(...new T.Color(color).toArray())
    }
    thigh.geometry.setAttribute('color',new T.Float32BufferAttribute(tc,3));
    const knee=group(root);
-   const sock=tube(root,white,V(),up,.055,.047),ankle=tube(root,trim,V(),up,.056,.055);
+   const sock=tube(root,white,V(),up,.063,.049),ankle=tube(root,trim,V(),up,.064,.062);
    thigh.limb=.463;thigh.geometry.translate(0,-.5,0);legs.push({s,hip:V(),thigh,foot,knee,sock,ankle});
    const shoulder=group(root);
    // A small inset closes the underarm, leaving the skinned deltoid exposed.
@@ -1678,6 +1806,8 @@ function createView(canvas,art=createCourtArt()){
    const scale=m.scale(p),build=m.uniform?.[p.i]?.build||1;
    const bx=(m.ball.x-p.x)/scale,bz=(m.ball.z-p.z)/scale;
    ballLocal.set((bx*co-bz*si)/build,(m.ball.y-air)/scale,bx*si+bz*co);
+   rig.leather.set(ballLocal.x,ballLocal.y,ballLocal.z,pose?.grasp&&!m.hideBall ? .148/scale : 0);
+   rig.width.value=build;
    if(flyPass)passAim.set(flyPass.dx*co-flyPass.dz*si,0,flyPass.dx*si+flyPass.dz*co);
    // Brake into the last stride. Use world velocity so turning to track the
    // ball without moving does not trigger a fake change of direction.
@@ -1832,13 +1962,13 @@ function createView(canvas,art=createCourtArt()){
     // between the chin and the jersey while dribbling and at portrait zoom.
     if(m.walkOn==='lobby')head.rotation.x-=.048;
     head.position.set(0,.068,.018).applyQuaternion(head.quaternion);
-    head.position.y+=.636+(female?.009:.012);head.position.z+=.013
+    head.position.y+=.636+(female?.001:.007);head.position.z+=.013
    }
    if(pony){
     pony.rotation.x=-.041-.84*run-.27*air-.055*Math.sin(7*t+ph);
     pony.rotation.z=.107*Math.sin(4.7*t+.5)+.215*dx+.15*body.rotation.y
    }
-   tails.forEach((g,j)=>{g.rotation.x=.65+.44*j+.4*run+.11*Math.sin(t*10+j);g.rotation.z=.51-.56*j+.11*Math.cos(t*7+j)});
+   tails.forEach((g,j)=>{g.rotation.x=.29+.19*j+.42*run+.066*Math.sin(t*10+j);g.rotation.z=.14-.105*j+.042*Math.cos(t*7+j)});
    ribbons.forEach((g,j)=>{g.rotation.x=(m.portrait?-2.45:-2.23)+run*.71+.13*Math.sin(t*10+j);g.rotation.z=(j?1:-1)*(.31+.12*Math.sin(t*7))});
    body.updateMatrix();
    for(const l of legs){
@@ -2140,9 +2270,9 @@ function createView(canvas,art=createCourtArt()){
      if(target)b.set(...target);else b.set(s*.322,hip+.017+.019*Math.sin(t*2.3+s),.114);
      l.control=0;
      if(pose.grasp){
-      normal.set(-s,.173,.33);tangent.set(-s*.184,.425,1);l.control=1
+      normal.set(-s,.153,.25);tangent.set(-s*.134,.35,1);l.control=1
      }else if(pose.salute&&s>0){
-      normal.set(-.89,.12,-.51);tangent.set(-.47,.83,.21);l.control=1
+      normal.set(-.48,-.24,-.9);tangent.set(-.54,.88,.026);l.control=1
      }else if(pose.under&&s<0){
       normal.set(0,1,.083);tangent.set(.17,-.021,1);l.control=1
      }else if(pose.palms){
@@ -2206,7 +2336,7 @@ function createView(canvas,art=createCourtArt()){
   return {root,shade,pose,gear,dispose}
  }
  let camX=0,camZ=0,close=0,zoom=0,prev=null,quality=0,driveView=0,sideView=0;
- let gallery=false;
+ let gallery=false,actorFocus=false,pixels=0;
  function studio(active){
   if(gallery===active)return;
   gallery=active;
@@ -2218,9 +2348,15 @@ function createView(canvas,art=createCourtArt()){
   resize()
  }
  function resize(){
-  let w=W=canvas.clientWidth||1,h=H=canvas.clientHeight||1;camera.aspect=w/h;
-  const ratio=gallery?Math.min(1.8,Math.sqrt(1440000/w/h)):Math.min(devicePixelRatio,mobile?1.35:1.55,Math.sqrt((mobile?820000:1640000)/w/h));
-  renderer.setPixelRatio(ratio*[1,.82,.66][quality]);renderer.setSize(w,h,false);
+  const w=canvas.clientWidth||1,h=canvas.clientHeight||1;
+  camera.aspect=w/h;
+  // Keep cinematics independent of any adaptive downshift from the last game.
+  const ratio=actorFocus?Math.min(devicePixelRatio,mobile?2:1.85,Math.sqrt((mobile?1500000:2150000)/w/h)):gallery?Math.min(1.8,Math.sqrt(1440000/w/h)):Math.min(devicePixelRatio,mobile?1.35:1.55,Math.sqrt((mobile?820000:1640000)/w/h));
+  const next=ratio*(actorFocus?1:[1,.82,.66][quality]);
+  if(w===W&&h===H&&next===pixels)return;
+  W=w;H=h;
+  if(next!==pixels)renderer.setPixelRatio(pixels=next);
+  renderer.setSize(w,h,false);
  }
  // A paused portrait uses the live player rig without changing any match state.
  function portrait(m){
@@ -2232,7 +2368,8 @@ function createView(canvas,art=createCourtArt()){
   camera.fov=37;camera.position.set(1.75,1.39*ratio,5.5+2.15*ratio);camera.lookAt(1.75,1.282*ratio,5.5);
   camera.setViewOffset(W,H,-.223*W,0,W,H);camera.updateProjectionMatrix();
   for(let j=0;j<actors.length;j++){
-   const a=actors[j];a.root.visible=a.shade.visible=j===player.i;
+   const a=actors[j];if(!a)continue;
+   a.root.visible=a.shade.visible=j===player.i;
    if(j===player.i)a.pose(player,stand);a.gear.bar.visible=false
   }
   for(let d of lootModels)d.root.visible=false;for(let d of traps3D)d.g.visible=false;
@@ -2308,6 +2445,9 @@ function createView(canvas,art=createCourtArt()){
  }
  function render(m,dt){
   location(m);studio(m.demo===6);
+  const framing=!!(m.origin||m.walkOn==='fitting'||m.walkOn==='lobby');
+  if(framing!==actorFocus){actorFocus=framing;resize()}
+  portraitLight(m);
   if(m.walkOn==='champion')prize??=trophy();
   if(prize)prize.visible=m.walkOn==='champion';
   if(cue)cue.hidden=true;
@@ -2320,8 +2460,9 @@ function createView(canvas,art=createCourtArt()){
    if(m.duel){
     const {x,y,z}=m.cameraShot;fill.position.set(x-.69,y+.88,z+1.2);fill.intensity=3.18
    }
-   if(m.walkOn==='lobby'){fill.position.set(-.4,3.6,9.2);fill.intensity=2.21}
-   if(m.walkOn==='fitting'){fill.position.set(-2.32,2.28,7.2);fill.intensity=2.46}
+   if(m.walkOn==='lobby'){fill.position.set(-1.6,3.5,8.2);fill.intensity=1.95}
+   if(m.origin){fill.position.set(-2.2,2.94,7.57);fill.intensity=m.page===2?1.82:2.32}
+   if(m.walkOn==='fitting'){fill.position.set(-2.74,3.28,7.3);fill.intensity=2.02}
   }else if(m.full){
    fill.position.set(8,5,1.5);fill.intensity=2.23
   }else if(!gallery){
