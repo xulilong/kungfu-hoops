@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.1.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.2.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -44,11 +44,11 @@ assert(els.panel.innerHTML.includes('按住「投篮」')&&!els.panel.innerHTML.
 btn('device',1);assert(els.panel.innerHTML.includes('按住S 键'));
 btn('lessonDemo',2);step(5);assert.equal(active.demo,3);els.exitDemo.onclick();
 assert(els.panel.innerHTML.includes('怎么投得准'));
-for(const group of [0,4,8]){
+for(const group of [0,4,8,12]){
  btn('lesson',group);
  for(let i=0;i<4;i++){btn('lesson',group+i);assert.equal((els.panel.innerHTML.match(/<li>/g)||[]).length,3)}
 }
-btn('book');assert(els.panel.innerHTML.includes('只记录捡过的道具'));
+btn('lesson',8);btn('lesson',11);btn('book');assert(els.panel.innerHTML.includes('只记录捡过的道具'));
 btn('tab',5);assert(els.panel.innerHTML.includes('三连击命中后'));
 btn('tab',4);assert(els.panel.innerHTML.includes('奇物'));
 btn('home');
@@ -174,6 +174,16 @@ els.start.onclick();clearLane();assert.equal(els.pass.hidden,false);press('pass'
 assert.equal(active.user.i,2);assert.equal(active.owner,active.user);active.reset(1);press('pass');lift('pass');assert.equal(active.user.i,2);
 console.log('Pause scoreboard, player inspection, resume, explicit pass and defensive switch OK')
 els.pause.onclick();btn('home');
+els.start.onclick();clearLane();
+assert(!html.includes('id="flair"'));
+down('KeyQ');up('KeyQ');assert(!active.user.punch&&!active.user.footwork);
+down('ArrowRight');down('KeyD');up('KeyD');step(6);down('KeyD');up('KeyD');up('ArrowRight');
+assert.equal(active.user.footwork.kind,'wrap');
+step(49);down('ShiftLeft');down('KeyA');up('KeyA');up('ShiftLeft');
+assert.equal(active.user.punch.tech,'lion');
+els.pause.onclick();btn('home');els.start.onclick();clearLane();
+els.fight.onpointerup(gesture(46,0));assert.equal(active.user.punch.tech,'lion');
+els.pause.onclick();btn('home');
 saved=JSON.stringify(storage);els.demo.onclick();
 for(const [idx,key] of ['bounce','combo','jumper','fingerRoll','slam'].entries()){
  els[key].onclick();let seen=new Set();
@@ -184,7 +194,7 @@ for(const [idx,key] of ['bounce','combo','jumper','fingerRoll','slam'].entries()
  }
  for(const part of [['right','left','snap','split','step'],[1,2,3],['jump'],['layup'],['dunk']][idx])assert.ok(seen.has(part),key+' '+part+' '+Array.from(seen).join(','))
 }
-for(const [group,clips] of [['bounce',['dribble','cross','turn','split','stepback']],['jumper',['pullup','jumper','fade']],['fingerRoll',['layup','jelly']],['slam',['reverse','line','poster','dunk']],['passDemo',['pass']]]){
+for(const [group,clips] of [['bounce',['dribble','cross','turn','split','stepback','wrap','stride','hesi','sham']],['jumper',['pullup','jumper','fade']],['fingerRoll',['layup','jelly','float','hook','bank']],['slam',['reverse','line','poster','dunk']],['passDemo',['pass','behind']],['boards',['board']],['combo',['combo','dragon','lion','frog','redirect']]]){
  els[group].onclick();
  for(const [index,clip] of clips.entries()){
   if(index)els.moveNext.onclick();
@@ -194,7 +204,10 @@ for(const [group,clips] of [['bounce',['dribble','cross','turn','split','stepbac
    step(1);const a=active.action;
    assert.equal(active.clip,clip);assert(els.moveName.textContent);
    assert(els.playerKit.innerHTML.includes('>'+active.uniform[0].no+'</text>'));
-   if(a)tags.add(a.style||(a.jelly?'jelly':a.pullup?'pullup':a.layup?'layup':a.dunk?'dunk':'jumper'));
+   if(active.user.punch)tags.add(active.user.punch.tech||'combo');
+   if(active.fly?.behind)tags.add('behind');
+   if(active.user.box)tags.add('board');
+   if(a)tags.add(a.touch||a.style||(a.jelly?'jelly':a.pullup?'pullup':a.layup?'layup':a.dunk?'dunk':'jumper'));
    if(active.user.footwork)tags.add(active.user.footwork.kind);
    if(active.fly?.type==='pass'){assert.equal(active.skills[3],6);tags.add('pass')}
   }
