@@ -495,3 +495,16 @@
 #actions[data-hint=pass] #pass,#actions[data-hint=fight] #fight{
  filter:drop-shadow(0 0 .28em #ffe49a);outline:.12em solid #ffe9a4;outline-offset:.17em
 }
+
+/* Action viewer shares the dark lacquer, gold type and cut corners of the lobby. */
+#moveStrip{position:absolute;top:3.3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:2;
+ background:linear-gradient(105deg,#071d19e3,#102922e8,#071d19e3);border-block:1px solid #e9c57966;clip-path:var(--cut)}
+#moveStrip>div{min-width:13em;text-align:center;padding:.35em .6em;line-height:1.38}
+#moveName{display:block;color:#ffe1a0;letter-spacing:.1em;font-size:1.18em}
+#moveHow{display:block;color:#fff6e1;font-size:.89em}
+#moveStrip button{color:#ffda8b;font:2em/1 system-ui;width:1.9em;height:2.12em;background:none;border:0}
+#moveStrip button:active{background:#f8ce7a2e}
+#moveStrip[hidden],#moveStrip button[hidden]{display:none}
+#showcase nav{max-width:96%;white-space:nowrap}
+#showcase nav button{width:clamp(3.65em,11.7vw,4.85em);padding-inline:.22em}
+@media(orientation:portrait){#showcase nav button{width:clamp(3.65em,11.7vh,4.85em)}}

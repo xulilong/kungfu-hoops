@@ -139,7 +139,7 @@ html,body{margin:0;background:#081814}
 })();
 </script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="court.css">
-<main id="game" data-build="3.7.0-r6" inert>
+<main id="game" data-build="3.7.1-r1" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -213,8 +213,13 @@ html,body{margin:0;background:#081814}
 <button id="sound" aria-label="音效开关" title="比赛音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
 <section id="showcase" hidden>
  <button id="exitDemo">‹　大厅</button><button id="rate">0.65×</button>
+ <div id="moveStrip" hidden>
+  <button id="movePrev" aria-label="上一个动作">‹</button>
+  <div><strong id="moveName"></strong><span id="moveHow"></span></div>
+  <button id="moveNext" aria-label="下一个动作">›</button>
+ </div>
  <div id="gallery" hidden><button id="prevPlayer" aria-label="上一位球员">‹</button><button id="nextPlayer" aria-label="下一位球员">›</button><button id="focusPlayer">全身</button></div>
- <nav><button id="face">球员</button><button id="bounce">运球</button><button id="combo">连招</button><button id="jumper">跳投</button><button id="fingerRoll">上篮</button><button id="slam">扣篮</button></nav>
+ <nav><button id="face">球员</button><button id="bounce">运球</button><button id="combo">连招</button><button id="jumper">跳投</button><button id="fingerRoll">上篮</button><button id="slam">扣篮</button><button id="passDemo">传球</button></nav>
 </section>
 <div id="glory" role="status" aria-live="polite" hidden></div>
 <section id="overlay" hidden><article id="panel"></article></section>

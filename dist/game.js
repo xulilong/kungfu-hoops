@@ -248,16 +248,16 @@ function playbook(){
  const solo=(pause?match.size:prefs.size)===1;
  const entries=[
   ['投篮','怎么投得准？','持球，站在篮下以外的位置。','按住'+shot+'，看白线移动。','白线进入绿色区域时松手。',touch?'投篮':hot.shot,2],
-  ['突破','怎么绕过防守？','带球靠近防守人。',stick+'，朝对手身旁的空当移动。','保持方向，点一下'+move+'。',touch?'突破':hot.move],
-  ['上篮扣篮','怎么扣篮？','持球向篮筐跑，观察投篮键。','显示「上篮」时点一下就能上篮。','再靠近，显示「扣篮」时按'+button('扣篮',hot.shot)+'。',touch?'扣篮':hot.shot,4],
-  ['传球','怎么把球给队友？',solo?'单挑没有队友，搭档赛里可以传球。':'自己拿球，等队友跑出空位。','点一下'+button('传球',hot.pass)+'，接球后你控制队友。','3V3、5V5 可按方向选人，青圈标出接球人。',touch?'传球':hot.pass],
+  ['突破','怎么换手过人？','朝篮筐侧面移动，点'+move+'变向。','斜前方加突破转身，斜后方加突破走胯下。','向后突破，再按'+shot+'后撤跳投。',touch?'突破':hot.move,0],
+  ['上篮扣篮','怎么在篮下得分？','看按键变成上篮或扣篮，再按'+shot+'。','同时向侧面移动，可做果冻上篮或背扣。','有人守在篮下，正面起扣可骑扣。',touch?'扣篮':hot.shot,4],
+  ['传球','怎么把球给队友？',solo?'单挑没有队友，搭档赛里可以传球。':'自己拿球，等队友跑出空位。','点一下'+button('传球',hot.pass)+'，接球后你控制队友。','青圈是接球人。3V3、5V5 可按方向选人。',touch?'传球':hot.pass,6],
   ['抢断','怎么把球抢回来？',stick+'靠近带球的对手。',stop+'，等「闪避」变成「抢断」。','马上点一下'+button('抢断',hot.move)+'。',touch?'抢断':hot.move],
   ['盖帽','怎么拦住投篮？','站到持球人和篮筐之间。','对手抬手投篮时，点一下'+button('盖帽',hot.shot)+'。','球掉到地上时，同一个键可以抢篮板。',touch?'盖帽':hot.shot],
   ['格挡反抢','对手出拳怎么办？','等持球的对手靠近、准备出拳。',guard+'。','挡准后出现「反抢」，立刻点'+button('反抢',hot.move)+'。',compact?'↓ 按住':touch?'格挡':hot.guard],
   ['换人','怎么换队友防守？',solo?'单挑不能换人，搭档赛里可以换。':'等对方持球，或球落地。','点一下'+button('换人',hot.pass)+'。','看脚下的金圈，移动新球员去防守。',touch?'换人':hot.pass],
   ['三连击','怎么打出三连击？','贴近对手，轻点'+hit+'。','第一拳打中，再轻点两次，别长按。','持球时前两拳命中，也可以接投篮。',touch?'出招':hot.fight,1],
   ['个人招式','怎么用'+(art?.name||'重击')+'？','靠近对手，等出招键的倒计时结束。','按住'+hit+'约半秒再松开。',art?.desc||'没有个人招式时会打出重击。',touch?'出招':hot.fight],
-  ['门派绝技','怎么用'+skill+'？',pause&&match.apprentice?'先打完第三战，拜师学会绝技。':'先攒满 100 点真气。',['持球跑到篮筐 5 米内。','自己持球，找一个空位。','对手持球时，靠近到 4 米内。'][school],compact?'从「出招」向上滑。':'点一下'+button('绝技',hot.super)+'。',compact?'↑ 上滑':touch?'绝技':hot.super],
+  ['门派绝技','怎么用'+skill+'？',pause&&match.apprentice?'先打完第三战，拜师学会绝技。':'先攒满 100 点真气。',['持球到篮筐 5 米内，试试从罚球线起跳。','自己持球，找一个空位。','对手持球时，靠近到 4 米内。'][school],compact?'从「出招」向上滑。':'点一下'+button('绝技',hot.super)+'。',compact?'↑ 上滑':touch?'绝技':hot.super],
   ['捡道具','球场的宝箱怎么开？','等宝箱落地，找到发光的圆圈。',stick+'，跑进光圈就能自动拾取。','队友也能捡，效果只留在这一局。',touch?'摇杆':prefs.legacyKeys?'WASD':'方向键']
  ];
  const row=entries[lesson],group=Math.floor(lesson/4);
@@ -267,7 +267,7 @@ function playbook(){
  const steps=row.slice(2,5).map((v,j)=>'<li><i>'+(j+1)+'</i><span>'+v+'</span></li>').join('');
  const hint=lesson===0?'<div class="shotDrill"><div class="drillBar"><i></i><u id="needle"></u></div><span id="verdict" role="status">'+(touch?'按住右边的投篮键试试':'按住 '+hot.shot+' 键试试')+'</span>'+btn('drill',row[5],'practiceKey').replace('<button','<button id="tryShot"')+'</div>':
   '<div class="keyHint"><strong>'+row[5]+'</strong><span>'+['','朝空当移动时点一下','靠近篮筐再按','持球时传球','停住再抢','跟着对手起跳','挡住后马上反抢','防守时切换球员','轻点三次','长按约半秒','真气满时使用','跑进光圈，无需开箱'][lesson]+'</span></div>';
- const watch=!pause&&row[6]!=null?btn('lessonDemo','看'+['跳投','','扣篮','','','','','','连招'][lesson]+'演示','gold',row[6]):'';
+ const watch=!pause&&row[6]!=null?btn('lessonDemo','看'+['跳投','运球','扣篮','传球','','','','','连招'][lesson]+'演示','gold',row[6]):'';
  const more=lesson===11||pause?btn('book','道具图鉴'):cb('arts','人物招式',0,'');
  show('<div class="playbook"><header><h2>招式谱</h2><div>'+choice('device','手机',0,touch)+choice('device','键盘',1,!touch)+'</div></header><nav>'+tabs+'</nav><div class="training"><aside>'+menu+'</aside><div class="tips"><strong>'+row[1]+'</strong><ol>'+steps+'</ol>'+hint+'</div></div><footer>'+btn(pause?'pause':'home','返回')+more+watch+'</footer></div>');
  if(lesson===0)shotLesson()
@@ -558,7 +558,9 @@ function update(){
  $('actions').classList.toggle('guarding',!!p.guard);
  $('super').classList.toggle('ready',available);
  $('notice').hidden=m.elapsed>=notice;
- const moving=Math.hypot(...axis())>.18;
+ const [stickX,stickZ]=gameAxis(),moving=Math.hypot(stickX,stickZ)>.18;
+ const kind=off&&moving&&!p.cd&&!m.has(p,'blink')&&!m.combo(p,4)&&!m.buff(p,'reverse')?m.driveKind(p,stickX,stickZ):'';
+ const driveLabel={cross:'变向',turn:'转身',split:'胯下',stepback:'后撤'}[kind]||'突破';
  txt($('shot').firstElementChild,m.loose?'篮板':off?({jump:'投篮',layup:'上篮',dunk:'扣篮'})[p.shoot?p.finish.type:m.finishType(p)]:'盖帽');
  const link=m.canLink(p),counter=m.canCounter(p);
  $('actions').classList.toggle('opening',!!link);
@@ -567,7 +569,7 @@ function update(){
  $('actions').classList.toggle('linkPass',!!mate&&!mate.stun&&!mate.down&&!mate.shoot);
  $('actions').classList.toggle('linkMove',!!cut);
  $('actions').classList.toggle('counter',!!counter);
- txt($('move').firstElementChild,counter?'反抢':p.cd>0?p.cd.toFixed(1):m.loose?'冲刺':off?(cut&&!moving&&!m.has(p,'blink')&&!m.buff(p,'reverse')&&dist(p)>.96?'变向':'突破'):moving?'闪避':'抢断');
+ txt($('move').firstElementChild,counter?'反抢':p.cd>0?p.cd.toFixed(1):m.loose?'冲刺':off?(cut&&!moving&&!m.has(p,'blink')&&!m.buff(p,'reverse')&&dist(p)>.96?'变向':driveLabel):moving?'闪避':'抢断');
  txt($('pass').firstElementChild,off&&!m.loose?'传球':'换人');
  if(m.fixture?.team){
   const [x,z]=gameAxis();
@@ -768,51 +770,102 @@ $('court').addEventListener('webglcontextrestored',()=>{
 });
 try{window.tap?.onHide?.(hide)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
-const demoIds=['bounce','combo','jumper','fingerRoll','slam','face'];
+const demoIds=['bounce','combo','jumper','fingerRoll','slam','face','passDemo'];
+// These are controller inputs, never a second animation system. The demo has no saved results.
+const sequences=[
+ [['dribble','自由运球','观察换手和拍球节奏'],['cross','大幅变向','横向 ＋ 突破'],['turn','转身运球','斜向篮筐 ＋ 突破'],['split','胯下运球','斜后方 ＋ 突破'],['stepback','后撤步','背离篮筐 ＋ 突破']],
+ [['combo','三连击','贴近对手，连点三次出招']],
+ [['pullup','急停跳投','跑动中按投篮，绿区松手'],['jumper','定点跳投','站定蓄力，绿区松手'],['fade','后撤步跳投','后撤步时按投篮']],
+ [['layup','三步上篮','显示上篮时，向前投篮'],['jelly','果冻上篮','显示上篮时，横向 ＋ 投篮']],
+ [['reverse','转身背扣','显示扣篮时，横向 ＋ 投篮'],['line','罚球线起扣','选飞龙，真气满时在线上放绝技'],['poster','隔人骑扣','有人守筐时，迎面扣篮'],['dunk','单手暴扣','冲向篮筐，近身扣篮']],
+ [],[['pass','满级传球','沿青色轨迹看接球人']]
+];
+let variation=0;
+function selectMove(step){
+ const variants=sequences[demoIndex];
+ $('moveStrip').hidden=!variants.length;
+ if(!variants.length)return;
+ variation=(variation+step+variants.length)%variants.length;
+ const [,name,hint]=variants[variation];
+ $('moveName').textContent=name;
+ const key=keyLabels();
+ $('moveHow').textContent=keysMode?hint.replace('突破',key.move+' 键').replace('投篮',key.shot+' 键').replace('放绝技','按'+key.super).replace('出招',key.fight+' 键'):hint;
+ $('movePrev').hidden=$('moveNext').hidden=variants.length<2
+}
+for(const [id,dir] of [['movePrev',-1],['moveNext',1]])on(id,()=>{selectMove(dir);initDemo();round=0});
 let demoIndex=0,demoFrame=0,playRate=.65;
-function demo(index){
+function demo(index,option=0){
  clear();cancelAnimationFrame(film);
  try{view??=createView($('court'));view.resize()}catch{goHome();show('<h2>请开启 WebGL 2</h2>'+btn('home','返回'));return}
  state='demo';demoIndex=index;home.hidden=hud.hidden=overlay.hidden=$('sound').hidden=true;
  $('showcase').hidden=false;$('rate').hidden=index===5;$('gallery').hidden=index!==5;
- dragPlayer=null;
+ dragPlayer=null;variation=option;selectMove(0);
  demoIds.forEach((id,i)=>$(id).classList.toggle('selected',i===index));
  initDemo();round=0;last=performance.now();film=requestAnimationFrame(demoFrameLoop)
 }
 function ballCue(text,id,strength){sound(id,strength)}
 function initDemo(){
  demoFrame=0;
- const m=match=new Arena(demoIndex===5?2:1,0,false,ballCue);
- m.demo=demoIndex+1;m.drops=[];m.ai=()=>[0,0];
+ const clip=sequences[demoIndex][variation]?.[0];
+ if(clip==='pass'){
+  const c=Road.make(null,1,1,hero?.look);c.stats[3]=5;c.crew=[0];c.buddy=0;c.school=0;
+  match=new SeasonGame(c,3,ballCue)
+ }else match=new Arena(demoIndex===5?2:1,0,false,ballCue);
+ const m=match;
+ m.demo=demoIndex+1;m.clip=clip;m.drops=[];m.ai=()=>[0,0];
  if(demoIndex===5){
   m.portrait=true;m.owner=null;m.user=m.players[modelId];m.fullBody=fullBody;
   for(const p of m.players){p.x=0;p.z=4.2;p.angle=modelYaw}
   return
  }
- if(hero)m.uniform=[outfit(hero)];
+ if(hero&&clip!=='pass')m.uniform=[outfit(hero)];
  const p=m.user,q=m.players[1];
  p.x=[0,0,1.3,-1.75,1.31][demoIndex];p.z=[5.4,5.8,4.5,3.33,2.57][demoIndex];
+ if(clip==='pass'){
+  p.x=-2.94;p.z=4.85;Object.assign(m.players[2],{x:2.94,z:4.5,angle:-1.55});
+  Object.assign(m.players[3],{x:6.2,z:.3})
+ }
+ if(clip==='pullup'){p.z=5.81;p.x=.68}
+ if(clip==='fade'){p.z=4.21;p.x=0}
+ if(clip==='poster'){p.x=0;p.z=2.81;m.demoGuard=true}
+ if(clip==='line'){p.x=.23;p.z=5.71;m.energy=100;m.demoLine=true}
+ if(clip==='reverse'){p.x=.4;p.z=2.76}
+ if(clip==='jelly'){p.x=-.43;p.z=4.04}
  p.angle=Math.atan2(-p.x,-p.z);
  q.x=demoIndex===1?0:-6.4;q.z=demoIndex===1?p.z-1.04:0;
+ if(m.demoGuard)Object.assign(q,{x:-.11,z:.63,angle:0});
  if(demoIndex===1){m.own(q);q.angle=0}
  m.hand()
 }
 function stepDemo(){
  const m=match,i=demoIndex,n=demoFrame++;
  let x=0,z=0;
- if(i===0){
+ const clip=m.clip;
+ if(i===0&&variation){
+  if(n===38){
+   const [dx,dz]={cross:[-1,0],turn:[-1,-1],split:[-1,1],stepback:[0,1]}[clip];
+   m.input('move',true,dx,dz)
+  }
+ }else if(i===0){
   // Open on a stationary front view, then push off the outside leg and return.
   if(n>247&&n<=361)x=.87;
   if(n>361&&n<476)x=-.87
  }
  if(i===1&&[43,66,102].includes(n)){m.input('fight',true);m.input('fight',false)}
- if(i===2&&(n===26||n===97))m.input('shot',n===26);
- if(i>=3){
-  if(n<43){x=i===3?.38:-.4;z=-.82}
-  if(n===43)m.input('shot',true)
- }
+ if(i===2){
+  if(clip==='pullup'&&n<38)z=-.95;
+  if(clip==='fade'&&n===18)m.input('move',true,0,1);
+  const gather=clip==='fade'?62:38;
+  if(n===gather||n===gather+71)m.input('shot',n===gather)
+ }else if(i===3||i===4){
+  if(n<40){x=clip==='layup'?.38:clip==='dunk'?-.4:0;z=-.82}
+  if(n===40){
+   if(m.demoLine)m.input('super',true);
+   else m.input('shot',true,clip==='jelly'||clip==='reverse'?1:0,0)
+  }
+ }else if(i===6&&(n===35||n===144))m.input('pass',true);
  m.tick(1/120,x,z);
- if(demoFrame>=[564,225,260,216,196][i])initDemo()
+ if(demoFrame>=(i===0&&variation?147:[564,225,320,247,229,0,244][i]))initDemo()
 }
 function demoFrameLoop(t){
  if(state!=='demo')return;
@@ -1688,7 +1741,10 @@ if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
  persist();previewGame(lastStage)
 }
 if(window.location?.hash==='#demo')demo(4);
-if(window.location?.hash==='#dribble')demo(0);
+for(const [i,clips] of sequences.entries()){
+ const index=clips.findIndex(([id])=>window.location?.hash==='#'+id);
+ if(index>=0)demo(i,index)
+}
 if(window.location?.hash==='#shot')demo(2);
 if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);

@@ -19,7 +19,7 @@ const codex=[
  ['spring','弹簧鞋','跳跃高度提升一半，扩大封盖范围。'],
  ['rock','千斤篮球','普通盖帽无法拦截，仍需把握出手时机。'],
  ['ice','寒冰篮球','被抢断时，令对手减速 3 秒。'],
- ['bolt','雷电篮球','传球速度翻倍，抢断者短暂麻痹。'],
+ ['bolt','雷电篮球','加快传球，抢断者短暂麻痹。'],
  ['ghost','幻影篮球','投篮分裂两颗假球，减弱干扰。'],
  ['dragon','神龙篮球','金龙护送投篮，绿区出手必进且无法封盖。'],
  ['fire','烈焰篮球','投篮击退贴防球员，冲破封盖。'],
@@ -192,7 +192,7 @@ class Arena extends Match {
   if(this.has(p,'bell')&&!t.bell){t.bell=12;p.poise=90;this.say('金钟护体','parry');return false}
   p.fallTime=p.stun=p.down=this.has(p,'belt')?.35:1.6;p.inv=p.down+.53;p.poise=100;
   p.opening=p.counter=0;p.cut=null;
-  p.punch=p.windup=null;p.guard=p.jump=p.lift=p.dash=p.shoot=p.windHold=0;
+  p.footwork=null;p.punch=p.windup=null;p.guard=p.jump=p.lift=p.dash=p.shoot=p.windHold=0;
   if(this.owner===p){this.ball.y=1;this.rebound((p.x-attacker.x)*1.4,1.8,2.15)}
   if(Math.random()<.45)this.strip(p);
   if(!attacker.team){this.stats.knocks++;this.gain(17)}
@@ -299,12 +299,12 @@ class Arena extends Match {
   }
   // A quick tap during a drive or incoming pass survives the animation lock.
   const receive=this.fly?.type==='pass'&&!this.team?this.fly.target:null;
-  if((k==='shot'||k==='pass'||k==='move'&&receive)&&(receive||this.owner===p&&(p.dash||p.punch&&p.punch.len-p.punch.t<.155))){
-   this.buffer={player:(receive||p).i,key:k,x,z,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:.34)};return
+  if((k==='shot'||k==='pass'||k==='move'&&receive)&&(receive||this.owner===p&&(p.dash||p.footwork||p.punch&&p.punch.len-p.punch.t<.155))){
+   this.buffer={player:(receive||p).i,key:k,x,z,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:p.footwork?p.footwork.len+.12:.34)};return
   }
   if(k==='pass'&&(this.team||this.loose)){this.cancelHeld();return super.input(k,true,x,z)}
   if(k==='fight'&&p.punch&&!p.punch.heavy&&p.punch.t>.038){p.punch.follow=null;p.queued=true;return}
-  if(p.stun||p.shoot||p.punch||p.dash||this.charge!==null)return;
+  if(p.stun||p.shoot||p.punch||p.dash||p.footwork||this.charge!==null)return;
   if(p.jump){
    if(k==='shot'&&!p.airJump&&this.has(p,'cloud')&&p.jump<.44){p.airJump=true;p.jump=.5;p.windHold=.23;this.say('踏云二段跳','jump')}
    return
@@ -328,13 +328,14 @@ class Arena extends Match {
     p.dash=cap((dist(p)-.65)/9,.12,.28);
     p.cut={x:p.dx,z:p.dz,side,len:p.dash}
    }else p.cut=null;
+   if(!neutral&&this.owner===p&&!this.has(p,'blink')&&!this.combo(p,4))this.startDrive(p);
    if(this.combo(p,1))p.twins=2;
    if(this.combo(p,4))p.spin=.45;
    this.gain(6);this.emit('','dash');return
   }
   if(k==='shot'&&this.owner===p&&this.buff(p,'giant')&&dist(p)<4){this.shoot(p,false,.7);return}
   super.input(k,true,x,z);
-  if(link&&k==='pass'&&this.fly?.type==='pass')this.fly.len*=.87;
+  if(link&&k==='pass'&&this.fly?.type==='pass')this.boostPass(.87);
   if(k==='shot'&&p.jump){p.airJump=false;p.windHold=this.combo(p,3)?.39:0}
  }
  own(p){
@@ -364,7 +365,7 @@ class Arena extends Match {
  throwTo(p){
   const t=this.mate(p);if(!t||t.down){if(!p.team)this.say('队友倒地');return}
   if(t.stun||t.shoot){if(!p.team)this.say('队友尚未准备好');return}
-  super.throwTo(p);if(this.has(p,'bolt'))this.fly.len*=.5
+  super.throwTo(p);if(this.has(p,'bolt'))this.boostPass(.5)
  }
  shoot(p,ult,timing){
   if(p.stun||p.punch||p.guard)return;
@@ -458,7 +459,7 @@ class Arena extends Match {
   if(b){
    const p=this.players[b.player];
    if(this.elapsed>b.until||this.team||this.dead||this.loose||this.finished||p.stun)this.buffer=null;
-   else if(this.owner===p&&!p.dash&&!p.punch){
+   else if(this.owner===p&&!p.dash&&!p.footwork&&!p.punch){
     this.buffer=null;this.input(b.key,true,b.x,b.z);
     if(b.released)this.input(b.key,false)
    }

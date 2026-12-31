@@ -406,7 +406,7 @@ const Arts=(()=>{
    const mate=m.mate(p);
    if(mate&&!mate.stun&&!mate.down&&!mate.shoot){
     m.throwTo(p);
-    if(m.fly?.type==='pass'){m.fly.len*=.67;mate.passUntil=m.age+2.8;p.fightCD=.36}
+    if(m.fly?.type==='pass'){m.boostPass(.67);mate.passUntil=m.age+2.8;p.fightCD=.36}
    }
   }
  }
@@ -742,15 +742,15 @@ class CourtGame extends MartialGame{
  throwTo(p){
   super.throwTo(p);
   if(this.fly?.type!=='pass')return;
-  if(p.passUntil>this.age){this.fly.len*=.64;p.passUntil=0}
+  if(p.passUntil>this.age){this.boostPass(.64);p.passUntil=0}
   if(this.fixture.team){
    this.passes++;
-   this.fly.len*=.86;
+   this.boostPass(.86);
    if(!p.team){
     const id=this.five[this.fly.target.i/2-1];
-    this.fly.len*=1-.052*this.skills[3]-.027*Math.min(3,Math.floor((this.bonds[id]||0)/2))
+    this.boostPass(1-.052*this.skills[3]-.027*Math.min(3,Math.floor((this.bonds[id]||0)/2)))
    }
-  }else if(!p.team)this.fly.len*=1-.052*this.skills[3]-(this.partner===6?.12:0)-this.friend*.027
+  }else if(!p.team)this.boostPass(1-.052*this.skills[3]-(this.partner===6?.12:0)-this.friend*.027)
  }
  finishType(p){
   const kind=super.finishType(p);
