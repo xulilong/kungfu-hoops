@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>功夫篮球 · 线上版与试玩版对比</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1614;color:#fff5df;font:16px/1.55 "PingFang SC","Microsoft Yahei",sans-serif}body{margin:0 auto;max-width:1220px;padding:0 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px 0 20px;border-bottom:1px solid #8b794e}h1{margin:0;font-size:clamp(23px,4vw,35px);letter-spacing:.06em}small,#state{color:#f7ca79}a{display:inline-block;text-decoration:none;color:#f7cf8c;border-bottom:1px solid #937c52;padding:8px;margin:0 7px 5px 0}a[hidden]{display:none}a:hover{color:white}#get{background:#ffd88b;color:#1c1b10;font-weight:bold;padding:9px 18px}p{color:#c9cdc4;margin:14px 0}img{width:100%;display:block}article{margin:22px 0 30px;scroll-margin-top:10px}article a{display:block;width:max-content;margin:4px auto}canvas{position:fixed;left:-3000px;top:0;width:1920px;height:1080px;pointer-events:none}
-</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R5a</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=e83f99d">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
-<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R5a。两版使用各自的模型、贴图和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
+</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R6</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=7881cca">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
+<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R6。两版使用各自的模型、贴图和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
 <nav id="links"></nav><div id="state" role="status">准备球场与球员…</div><main id="sheets"></main>
 
 <!--
@@ -7128,7 +7128,7 @@ function createView(canvas,art=createCourtArt()){
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
   // Both the runtime and the review GLB use skin-relative matte lip colours.
-  mat.userData.lipTone=i<8?V(.958,.816,.862):V(.995,.741,.803);
+  mat.userData.lipTone=i<8?V(1.078,.568,.726):V(1.095,.483,.652);
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
    shader.uniforms.salute=mat.userData.salute;
@@ -7139,6 +7139,7 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.landmarks={value:V(cx/1254,1-eye/1254,(mouth-eye)/1254)};
    shader.uniforms.lid=mat.userData.blink;
    shader.uniforms.expression={value:mat.userData.expression};
+   shader.uniforms.joinBrow={value:i===0?1:0};
    shader.uniforms.lipTone={value:mat.userData.lipTone};
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:portrait?(i<8?V(.887,1.04,1.18):V(1.02,1.19,1.41)):V(1,1,1)};
@@ -7152,7 +7153,7 @@ function createView(canvas,art=createCourtArt()){
      transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
     }
    `);
-   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing; uniform vec3 landmarks,paintTint,lipTone; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing,joinBrow; uniform vec3 landmarks,paintTint,lipTone; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     float edgeFade=0.,glossZone=0.;
     if(vFacePoint.z>.001){
@@ -7165,7 +7166,11 @@ function createView(canvas,art=createCourtArt()){
      st.x-=expression.x*iris*(1.-lid);
      float lipCorner=smoothstep(.007,.076,abs(fp.x))*(1.-smoothstep(.076,.112,abs(fp.x)));
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
+     // Use the intact brow on this portrait. Remap the outer arch in UV
+     // space, ahead of filtering. The eyelids and irises keep their own UVs.
+     float arch=joinBrow*smoothstep(.100,.137,fp.x)*smoothstep(.118,.178,fp.y);
      vec3 paint=texture2D(faces,st,-.42).rgb;
+     if(arch>0.)paint=mix(paint,texture2D(faces,st-vec2(2.*fp.x,0.),-.42).rgb,arch);
      vec3 albedo=paint*paintTint;
      // Lift only the existing catchlight, keeping a single iris at all angles.
      albedo+=iris*vec3(.09,.11,.12)*smoothstep(.36,.72,albedo.g);
@@ -7193,6 +7198,15 @@ function createView(canvas,art=createCourtArt()){
      float brow=1.-smoothstep(.09,1.,dot((orbital-vec2(0.,.90))*vec2(1.,2.63),(orbital-vec2(0.,.90))*vec2(1.,2.63)));
      albedo=mix(albedo,diffuseColor.rgb,.095*brow);
      float feature=max(eyes,max(lip,.80*bridge));
+     if(spacing>0.){
+      // The portrait already contains ambient shading on the alae and
+      // upper lip. Preserve the two nostrils without a second dark bar.
+      vec2 ala=vec2((side-.031)/.024,(fp.y+.686)/.054);
+      float nostril=1.-smoothstep(.08,1.,dot(ala,ala));
+      albedo=mix(albedo,diffuseColor.rgb,bridge*(.81-.40*nostril));
+      vec2 lower=vec2((side-pupil)/.105,(fp.y+.202)/.113);
+      albedo=mix(albedo,diffuseColor.rgb,.54*(1.-smoothstep(.0,1.,dot(lower,lower))));
+     }
      // Keep the hand-painted tails of the eyebrows and the tapered lashes.
      if(spacing>0.) {
       vec2 wing=vec2((side-.165)/.063,(fp.y-.135)/.26);
@@ -7204,7 +7218,7 @@ function createView(canvas,art=createCourtArt()){
      if(spacing>0. && lip>0.){
       float luma=dot(paint,vec3(.36,.54,.10));
       float value=clamp(.17+1.54*luma,.16,1.);
-      float ink=1.-smoothstep(.27,.45,paint.g/max(.001,paint.r));
+      float ink=1.-smoothstep(.239,.365,paint.g/max(.001,paint.r));
       vec3 neutral=diffuseColor.rgb*mix(vec3(1.),lipTone,ink)*value;
       albedo=mix(albedo,neutral,lip);
      }
@@ -7219,7 +7233,7 @@ function createView(canvas,art=createCourtArt()){
      tint*=mix(vec3(1.),vec3(1.008,.973,.968),1.-smoothstep(.0,1.,dot(cheek,cheek)));
      tint*=1.-.048*smoothstep(.096,.155,side)*(1.-eyes);
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
-     glossZone=edgeFade*max(.28*bridge,iris*(1.-lid));
+     glossZone=edgeFade*iris*(1.-lid);
     }`).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=mix(roughnessFactor,.24,clamp(glossZone,0.,1.));
@@ -7235,7 +7249,9 @@ function createView(canvas,art=createCourtArt()){
       vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
       float gazeMask=1.-smoothstep(.28,1.,dot(eye,eye));
       float mouthMask=1.-smoothstep(.04,.66,dot(lip,lip));
-      float marks=max(gazeMask,.26*mouthMask);
+      vec2 nasal=(uv-vec2(.0,-.535))/vec2(.092,.37);
+      float noseWrap=1.-smoothstep(.13,1.,dot(nasal,nasal));
+      float marks=max(max(gazeMask,.41*mouthMask),.58*noseWrap);
       float wrap=.89+.105*nv+.07*normal.y;
       vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
       outgoingLight=mix(outgoingLight,portraitColor,(.16+.62*marks)*edgeFade);
@@ -7246,7 +7262,7 @@ function createView(canvas,art=createCourtArt()){
      float fold=1.-smoothstep(.06,1.,min(dot(lidFold,lidFold),dot(lowerLip,lowerLip)));
      outgoingLight*=1.-.082*fold*edgeFade;
      vec2 chinShadow=(uv-vec2(0.,-1.25))/vec2(.086,.08);
-     outgoingLight*=1.-.098*edgeFade*(1.-smoothstep(.0,1.,dot(chinShadow,chinShadow)));
+     outgoingLight*=1.-.044*edgeFade*(1.-smoothstep(.0,1.,dot(chinShadow,chinShadow)));
      }
      float edge=1.-nv;
      outgoingLight+=vec3(.034,.022,.016)*edge*edge*max(0.,normal.y+.32);
@@ -7567,6 +7583,13 @@ function createView(canvas,art=createCourtArt()){
    if(z<.095||y<.594||y>.749)continue;
    const eye=smooth01((.03-Math.abs(y-.701))/.018)*smooth01((.032-Math.abs(Math.abs(x)-.034))/.016);
    const lip=smooth01((.024-Math.abs(y-(i>=8?.632:.624)))/.013)*smooth01((.044-Math.abs(x))/.021);
+   // Soften the normal discontinuity between the nose wing and philtrum.
+   // Retain a rounded bridge and real profile; never flatten the whole face.
+   const nose=smooth01((.033-Math.abs(x))/.014)*smooth01((.033-Math.abs(y-.662))/.017)*smooth01((z-.093)/.018);
+   if(nose){
+    q.fromBufferAttribute(ns,j).lerp(d.set(15*x,6*(y-.664),1).normalize(),.55*nose).normalize();
+    ns.setXYZ(j,q.x,q.y,q.z)
+   }
    const f=.77*Math.max(eye,lip)*smooth01((z-.102)/.016);
    if(!f)continue;
    q.fromBufferAttribute(ns,j).lerp(d.set(x*8,0,1).normalize(),f).normalize();
@@ -7680,6 +7703,20 @@ function createView(canvas,art=createCourtArt()){
      }else hand.quaternion.setFromUnitVectors(axis.set(a.s*.211,-.73,.65).normalize(),dir)
     }
     if(dt)hand.quaternion.slerp(prev,Math.exp(-dt*(fist||controlling?66:33)));
+    if(p.finish&&p.finish.type!=='jump'&&(p.follow||p.shoot)&&!m.portrait){
+     // Rotate the whole palm around the wrist, preserving the thumb side
+     // and the ball roll. Don't leave the fingers pointing at the gather
+     // target after the wrist is already moving away from the ball.
+     const fore=dir.subVectors(w,a.elbow.position).normalize();
+     const palm=axis.set(a.s*.211,-.73,.65).normalize().applyQuaternion(hand.quaternion);
+     const limit=a.s===p.finish.hand?1.16:.69;
+     const angle=fore.angleTo(palm);
+     if(angle>limit){
+      rot.setFromUnitVectors(palm,fore);
+      rot.rotateTowards(oldHand.identity(),limit);
+      hand.quaternion.premultiply(rot)
+     }
+    }
     link(i+3,l.hip,l.knee.position);link(i+4,l.knee.position,l.foot.position)
    }
   };
@@ -8440,6 +8477,9 @@ function createView(canvas,art=createCourtArt()){
    const closeShot=!!p.finish&&(upshot||p.follow)&&finish!=='jump',lay=closeShot&&finish==='layup',slam=closeShot&&!lay;
    const landing=p.landing&&!m.portrait?cap(1-p.landing/.215,0,1):0;
    const land=smooth01(landing/.32)*(1-smooth01((landing-.32)/.68));
+   // Start the shoulder turn just before the fake. The ball crosses the
+   // centre line while the planted foot still points toward the basket.
+   const showBall=shot?.jelly?smooth01((progress-.255)/.258)*(1-smooth01((progress-.56)/.237)):0;
    const descent=upshot&&!shot&&p.finish?smooth01(1-p.shoot/p.finish.descent):0;
    const flyPass=m.fly?.type==='pass'?m.fly:null;
    const sending=flyPass?.from===p,receiving=flyPass?.target===p;
@@ -8568,7 +8608,9 @@ function createView(canvas,art=createCourtArt()){
    }
    if(shot?.jelly){
     const scoop=Math.sin(PI*smooth01((progress-.46)/.53));
-    body.rotation.z+=.39*reach*scoop;body.rotation.y-=.68*reach*scoop;
+    body.rotation.z+=.30*reach*scoop;
+    body.rotation.y=interpolate(body.rotation.y-.42*reach*scoop,-.58*reach,showBall);
+    body.position.x-=reach*.103*showBall;
     body.rotation.x-=.10*scoop
    }
    if(slam&&p.finish.style){
@@ -9032,6 +9074,17 @@ function createView(canvas,art=createCourtArt()){
       }
      }
     }
+    // Sweep the balance arm relative to the turning shoulder. A target
+    // fixed in court space could pull the forearm through the side seam.
+    if(closeShot&&s!==reach){
+     const away=shot?smooth01((progress-.265)/.30):smooth01(p.follow/.24);
+     const sweep=shot?Math.sin(PI*smooth01((progress-.36)/.59)):0;
+     const spanBack=shot?.jelly ? .34 : .19;
+     const lateral=.27+.064*sweep, trailing=-.105-spanBack*sweep;
+     reachAim.set(s*lateral,-.405+.164*sweep,trailing).applyQuaternion(body.quaternion).add(a);
+     b.lerp(reachAim,away);
+     l.control*=1-smooth01((away-.015)/.37)
+    }
     if(fakeUp){
      b.lerp(reachAim.set(ballLocal.x+s*.13,ballLocal.y-.076,ballLocal.z-.05),fakeUp);
      normal.set(-s,.5,.36);tangent.set(-s*.15,.77,.48);l.control=Math.max(l.control,fakeUp)
@@ -9129,6 +9182,13 @@ function createView(canvas,art=createCourtArt()){
     if(dribbling&&l.control>.2)elbow.set(s*.33,-.58,-1);
     if((shot||p.follow)&&s===reach&&!closeShot)elbow.set(s*.12,-.97,.51);
     if(lay&&shot&&s===reach)elbow.set(s*.3,-.88,-.52);
+    if(closeShot&&s!==reach){
+     const free=shot?smooth01((progress-.24)/.28):smooth01(p.follow/.31);
+     elbow.lerp(reachAim.set(s*.84,-.07,-.75).applyQuaternion(body.quaternion),free)
+    }
+    if(showBall&&s===reach){
+     elbow.lerp(reachAim.set(s*.90,-1.21,-.30).applyQuaternion(body.quaternion),showBall)
+    }
     if(sending||receiving)elbow.set(s*.82,-.64,-.58);
     if(contest)elbow.set(s*.81,-.21,-.64);
     if(form==='elbow'&&s===(balling?-side:1))elbow.set(.63*s,-.3+.44*ext,1.38*ext);
@@ -9597,7 +9657,7 @@ async function compare(){
   return {canvas,view:v.createView(canvas,v===original?art:art4)}
  });
  const pieces=[],pause=()=>new Promise(r=>setTimeout(r,12));
- const name=['线上版   3.7.7','试玩版   3.8 R5a'];
+ const name=['线上版   3.7.7','试玩版   3.8 R6'];
  let number=0;
  const cloth=(female)=>Road.make(null,1,0,Looks.preset(female?8:0,female?6:5,186,1));
  function paint(list,live=true){
@@ -9646,7 +9706,7 @@ async function compare(){
   }
   function row(i,tag,...crop){pair.forEach((item,col)=>cell(item,col,i,tag,...crop))}
   async function save(){
-   const file='KF377-vs-R5a-0'+number+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
+   const file='KF377-vs-R6-0'+number+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
    if(!blob)throw Error(file);
    const url=URL.createObjectURL(blob),box=el('article'),a=el('a'),im=el('img'),link=el('a');
    box.id='shot'+number;im.src=url;im.alt=title;im.width=c.width;im.style.height='auto';
@@ -9660,7 +9720,7 @@ async function compare(){
   }
   return {cell,row,save}
  }
- const direct=sheet('阿龙与阿琳 · 近景','相同光照和机位，留意嘴角、唇色和下颌轮廓。',720,680,2,2);
+ const direct=sheet('阿龙与阿琳 · 近景','相同光照和机位，留意眉尾、鼻翼和唇色。',720,680,2,2);
  studio(false,.17);direct.row(0,'阿龙',.735,.26,.37);
  studio(true,-.34);direct.row(1,'阿琳',.735,.254,.37);
  await direct.save();
@@ -9706,10 +9766,16 @@ async function compare(){
  studio(true,-1.47);e.row(0,'阿琳 · 侧脸',.927,.28,.47);
  studio(true,2.63,'fitting',true);e.row(1,'阿琳 · 背面',.87,.26,.541);
  await e.save();
+ const arm=sheet('阿琳 · 果冻上篮','同一次上篮的三个时刻。第 102 帧对应原反馈画面，机位与第 7 组相同。',762,482,2,3);
+ await play(3,1,[102,118,144],i=>{
+  const [phase,x,y]=[['晃球 · 102',.590,.410],['拉杆 · 118',.546,.368],['出手 · 144',.507,.309]][i];
+  arm.row(i,phase,.287,x,y)
+ },true);
+ await arm.save();
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF377-vs-R5a.tar';save.hidden=false;
- get('state').textContent='8 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
+ save.download='KF377-vs-R6.tar';save.hidden=false;
+ get('state').textContent='9 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
  for(const {canvas} of pair){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
 compare().catch(e=>{console.error(e);document.getElementById('state').textContent='渲染中断，请使用支持 WebGL 2 的浏览器刷新重试。'+e.message})
