@@ -5418,6 +5418,7 @@ function createView(canvas,art=createCourtArt()){
  // One draw per actor. Attached binding cancels the parent transform after skinning.
  function skinActor(root,cloth,foe){
   const nodes=[],xyz=[],normal=[],indices=[],colors=[],weights=[],bones=[],dye=[];
+  const hems=[];
   const main=new T.Color(cloth),side=new T.Color(0x54ceef);
   root.traverse(o=>{
    if(!o.isMesh||o.material.map||o.material.transparent)return;
@@ -5431,11 +5432,20 @@ function createView(canvas,art=createCourtArt()){
     xyz.push(pt.x,pt.y,pt.z);normal.push(n.x,n.y,n.z);
     let color=a.color?new T.Color().fromBufferAttribute(a.color,j):o.material.color;
     if(Math.abs(color.r-main.r)+Math.abs(color.g-main.g)+Math.abs(color.b-main.b)<.0001)dye.push(colors.length/3);
-    colors.push(color.r,color.g,color.b);bones.push(nodes.length,0,0,0);weights.push(1,0,0,0)
+    colors.push(color.r,color.g,color.b);
+    // Bind the first few rows to the waistband, then fade into the thigh.
+    // The two transforms share their local rest space and normal convention.
+    const belt=o.waist?1-smooth01((pt.y+.456)/.36):0;
+    bones.push(nodes.length,0,0,0);weights.push(1-belt,belt,0,0);
+    if(belt)hems.push([bones.length-3,o.waist])
    }
    for(const i of g.index.array)indices.push(offset+i);
    nodes.push(o);o.layers.set(1)
   });
+  for(const [slot,anchor] of hems){
+   if(anchor.joint===undefined){anchor.joint=nodes.length;nodes.push(anchor)}
+   bones[slot]=anchor.joint
+  }
   const geo=new T.BufferGeometry(),tint=new T.Float32BufferAttribute(colors,3);
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
@@ -5695,7 +5705,13 @@ function createView(canvas,art=createCourtArt()){
       float marks=max(gazeMask,.44*mouthMask);
       float wrap=.89+.105*nv+.07*normal.y;
       vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
-      outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
+      outgoingLight=mix(outgoingLight,portraitColor,(.16+.62*marks)*edgeFade);
+     // Gentle occlusion at the orbital fold and the lower lip, confined
+     // to the painted landmarks. Let the key light model the rest of the face.
+     vec2 lidFold=(uv-vec2(spacing>0.?spacing:.083,.134))/vec2(.093,.092);
+     vec2 lowerLip=(uv-vec2(.0,-1.168))/vec2(.086,.079);
+     float fold=1.-smoothstep(.06,1.,min(dot(lidFold,lidFold),dot(lowerLip,lowerLip)));
+     outgoingLight*=1.-.082*fold*edgeFade;
      }
      float edge=1.-nv;
      outgoingLight+=vec3(.052,.024,.011)*edge*edge*max(0.,normal.y+.32);
@@ -5837,7 +5853,7 @@ function createView(canvas,art=createCourtArt()){
     const t=cap(a.dot(d)/d.lengthSq(),0,1);
     a.addScaledVector(d,-t);
     const bell=(c,r)=>Math.exp(-(((t-c)/r)**2));
-    const gain=upper?.17*bell(.15,.23)+.098*bell(.57,.24):.109*bell(.29,.29);
+    const gain=upper?.128*bell(.15,.23)+.093*bell(.57,.24):.104*bell(.29,.29);
     const mask=smooth01((ax-.143)/.064)*smooth01((.55-ax)/.066)*smooth01((.54-y)/.06);
     q.addScaledVector(a,mask*(gain+mass-1+[-.075,0,.068,.119][frame]));
     q.x+=s*.008*mask*bell(.24,.45);
@@ -6303,6 +6319,11 @@ function createView(canvas,art=createCourtArt()){
      (spikes?1.188:waves?1.54:1.455)-(spikes?0:.231)*part+.164*(jitter()-.5)+.18*u*u;
     const drift=spikes?-.06*w:w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
+    // Short tapered locks interrupt the continuous edge at the temples.
+    if(cut===5&&Math.abs(u)<.83){
+     const f=1.48+.092*Math.cos(j*2.4)+.065*jitter()-.155*part;
+     lock(w+.043,.075+.021*jitter(),.18,f,.009+.004*jitter(),drift*.57,.085*Math.sin(j+1),11,5)
+    }
     // Sparse, staggered tips break up the hairline without hiding either eye.
     if(cut!==0&&Math.abs(u)<.91&&j%3!==0)lock(w+.033,.044+.038*jitter(),.43,fall+.041+.116*jitter(),
      .012,.72*drift,-.04+.145*(jitter()-.5),9,4)
@@ -6368,7 +6389,7 @@ function createView(canvas,art=createCourtArt()){
     // Each side of the part is a continuous combed surface. Fine ridges
     // follow the sweep and share normals, without stacked open tube ends.
     const xyz=[],idx=[],color=[],cols=30,rows=44;
-    const baseTint=new T.Color(0x2c1a18);
+    const baseTint=new T.Color(0x30201c);
     for(let j=0;j<=rows;j++){
      const u=j/rows,fringe=cut===5?.021:0;
      const curl=Math.sin(1.57*u),rise=.055+.10*curl-fringe*(1-u);
@@ -6417,6 +6438,27 @@ function createView(canvas,art=createCourtArt()){
     sweep.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
     sweep.setAttribute('color',new T.Float32BufferAttribute(color,3));
     sweep.setIndex(idx);sweep.computeVertexNormals();mesh(head,sweep,hair);
+    // Follow the roots all the way into the tie. Short fine tips stop
+    // above the tragus, never crossing the cheek or the eye.
+    if(cut===6)for(let j=0;j<12;j++){
+     const f=j/11,tint=[0x201516,0x382622,0x281917,0x452e25][j%4];
+     const sweep=new T.CatmullRomCurve3([[part+sign*.006,.057+.024*f,.103-.014*f],
+       [part+sign*(.032+.003*f),.064+.041*f,.115-.039*f],
+       [sign*(.064-.018*f),.06+.067*f,.092-.063*f],
+       [sign*(.088-.039*f),.047+.084*f,.042-.064*f],
+       [sign*(.083-.041*f),.052+.07*f,-.035-.035*f],
+       [sign*.03,.096+.016*f,-.106]].map(v=>V(...v)));
+     const bundle=new T.TubeGeometry(sweep,14,.0011,4,false);
+     const pos=bundle.attributes.position;
+     for(let row=0;row<=14;row++){
+      const u=row/14,base=sweep.getPointAt(u);
+      for(let k=0;k<5;k++){
+       const at=row*5+k,v=V().fromBufferAttribute(pos,at).lerp(base,1-.82*Math.sin(PI*u));
+       pos.setXYZ(at,v.x,v.y,v.z)
+      }
+     }
+     mesh(head,bundle,tint)
+    }
     // Tuck a narrow fan into the temple. Keep the eyes, cheek and
     // ear clear in profile, including on the lowest mobile tier.
     for(let j=0;j<4;j++){
@@ -6500,7 +6542,7 @@ function createView(canvas,art=createCourtArt()){
     box(foot,0xb89463,x+.006*f,-.018,.012,.004,.004,.096).rotation.x=.42
    }
    const tights=s===1?0x171a24:skin;
-   const hem=.647;
+   const hem=.678;
    const thigh=form(root,trim,[[0,.081,.105],[.11,.097,.116],[.23,.118,.137],
     [.33,.119,.138],[.45,.116,.13],[.55,.113,.129],[.559,.113,.129],
     [.578,.114,.13],[.586,.114,.13],[hem,.111,.127],[hem,.09,.102]],32,(p,a,j)=>{
@@ -6518,6 +6560,9 @@ function createView(canvas,art=createCourtArt()){
    thigh.geometry.setAttribute('color',new T.Float32BufferAttribute(tc,3));
    const knee=group(root);
    const sock=tube(root,white,V(),up,.063,.049),ankle=tube(root,trim,V(),up,.064,.062);
+   const waist=group(body,.094*s,-.248,.004);
+   waist.scale.set(1,.463,1);waist.rotation.x=PI;thigh.waist=waist;
+   foot.name=s<0?'Shoe.R':'Shoe.L';
    thigh.limb=.463;thigh.geometry.translate(0,-.5,0);legs.push({s,hip:V(),thigh,foot,knee,sock,ankle});
    const shoulder=group(root);
    // A small inset closes the underarm, leaving the skinned deltoid exposed.
@@ -7012,21 +7057,23 @@ function createView(canvas,art=createCourtArt()){
     // Capture once in court metres; keep yaw for a small pivot, then release.
     const walking=run>.23&&phase<support;
     const brace=run<=.23&&(stop>.035||!!p.landing||Math.abs(yawDelta)>.001||l.plant?.rest);
-    const blocked=pose||drive||split||thread||upshot||air||punch||p.dash||down||
+    const cutFoot=drive&&s!==drive.side&&['cross','stride','sham','wrap'].includes(drive.kind)&&drive.u>.09&&drive.u<.39;
+    const blocked=pose||(drive&&!cutFoot)||split||thread||upshot||air||punch||(p.dash&&!cutFoot)||down||
      p.jump||p.spin||p.stun||p.box||p.guard||m.portrait||m.walkOn||plantLoad;
-    if(!blocked&&(walking||brace)&&b.y<.133){
+    if(!blocked&&(walking||brace||cutFoot)&&b.y<.133){
      let pin=l.plant;
-     if(!pin||!dt||walking&&(pin.rest||phase<pin.phase)){
+     if(!pin||!dt||!cutFoot&&walking&&(pin.rest||phase<pin.phase)){
       pin=l.plant={x:p.x+scale*(co*b.x*build+si*b.z),z:p.z+scale*(co*b.z-si*b.x*build),yaw:p.angle+rot.y}
      }
      const wx=pin.x-p.x,wz=pin.z-p.z;
      const x=(co*wx-si*wz)/(build*scale),z=(si*wx+co*wz)/scale;
      const turn=Math.atan2(Math.sin(pin.yaw-p.angle-rot.y),Math.cos(pin.yaw-p.angle-rot.y));
      if(Math.hypot(wx,wz)<.62*scale&&Math.abs(turn)<.47&&
+       (!cutFoot||Math.hypot(x-a.x,.096-a.y,z-a.z)<.95)&&
        (!brace||Math.hypot(x-b.x,z-b.z)<.19)&&s*x>-.16){
       b.x=x;b.z=z;b.y=.096;
       rot.y+=turn;rot.x=rot.z=0;
-      pin.phase=phase;pin.rest=!!brace
+      pin.phase=phase;pin.rest=!!brace&&!cutFoot
      }else l.plant=null
     }else l.plant=null;
     // Keep the toe box and the back of the outsole above the court.
