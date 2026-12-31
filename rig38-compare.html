@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>功夫篮球 · 线上版与试玩版对比</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1614;color:#fff5df;font:16px/1.55 "PingFang SC","Microsoft Yahei",sans-serif}body{margin:0 auto;max-width:1220px;padding:0 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px 0 20px;border-bottom:1px solid #8b794e}h1{margin:0;font-size:clamp(23px,4vw,35px);letter-spacing:.06em}small,#state{color:#f7ca79}a{display:inline-block;text-decoration:none;color:#f7cf8c;border-bottom:1px solid #937c52;padding:8px;margin:0 7px 5px 0}a[hidden]{display:none}a:hover{color:white}#get{background:#ffd88b;color:#1c1b10;font-weight:bold;padding:9px 18px}p{color:#c9cdc4;margin:14px 0}img{width:100%;display:block}article{margin:22px 0 30px;scroll-margin-top:10px}article a{display:block;width:max-content;margin:4px auto}canvas{position:fixed;left:-3000px;top:0;width:1920px;height:1080px;pointer-events:none}
-</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R4b</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=bf50963">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
-<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R4b。两版使用各自的模型、贴图和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
+</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R5</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=1a305f7">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
+<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R5。两版使用各自的模型、贴图和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
 <nav id="links"></nav><div id="state" role="status">准备球场与球员…</div><main id="sheets"></main>
 
 <!--
@@ -7127,6 +7127,8 @@ function createView(canvas,art=createCourtArt()){
   mat.userData.width={value:1};
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
+  // Both the runtime and the review GLB use skin-relative matte lip colours.
+  mat.userData.lipTone=i<8?V(.924,.797,.866):V(.975,.728,.817);
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
    shader.uniforms.salute=mat.userData.salute;
@@ -7137,6 +7139,7 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.landmarks={value:V(cx/1254,1-eye/1254,(mouth-eye)/1254)};
    shader.uniforms.lid=mat.userData.blink;
    shader.uniforms.expression={value:mat.userData.expression};
+   shader.uniforms.lipTone={value:mat.userData.lipTone};
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:portrait?(i<8?V(.887,1.04,1.18):V(1.02,1.19,1.41)):V(1,1,1)};
    shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
@@ -7149,7 +7152,7 @@ function createView(canvas,art=createCourtArt()){
      transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
     }
    `);
-   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing; uniform vec3 landmarks,paintTint,lipTone; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     float edgeFade=0.,glossZone=0.;
     if(vFacePoint.z>.001){
@@ -7162,9 +7165,10 @@ function createView(canvas,art=createCourtArt()){
      st.x-=expression.x*iris*(1.-lid);
      float lipCorner=smoothstep(.007,.076,abs(fp.x))*(1.-smoothstep(.076,.112,abs(fp.x)));
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
-     vec3 albedo=texture2D(faces,st,-.42).rgb*paintTint;
+     vec3 paint=texture2D(faces,st,-.42).rgb;
+     vec3 albedo=paint*paintTint;
      // Lift only the existing catchlight, keeping a single iris at all angles.
-     albedo+=iris*vec3(.15,.17,.19)*smoothstep(.36,.72,albedo.g);
+     albedo+=iris*vec3(.09,.11,.12)*smoothstep(.36,.72,albedo.g);
      // Lids sweep down over the fixed cornea. The brow, skin, iris and
      // catchlight keep their original UVs throughout the blink.
      if(lid>.0 && spacing>.0 && abs(fp.y)<.155){
@@ -7194,9 +7198,16 @@ function createView(canvas,art=createCourtArt()){
       vec2 wing=vec2((side-.165)/.063,(fp.y-.135)/.26);
       feature=max(feature,1.-smoothstep(.56,1.,dot(wing,wing)));
      }
-     float upper=1.-smoothstep(.02,.128,abs(fp.y+1.));
-     float pigment=upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
-     albedo*=mix(vec3(1.),vec3(1.014,.79,.93),pigment);
+     // The painted portraits already include a warm key light. Use just
+     // their luminance at the mouth, so freckles, lip creases and the
+     // corners stay legible without a red fringe after texture filtering.
+     if(spacing>0. && lip>0.){
+      float luma=dot(paint,vec3(.36,.54,.10));
+      float value=clamp(.17+1.54*luma,.16,1.);
+      float ink=1.-smoothstep(.27,.45,paint.g/max(.001,paint.r));
+      vec3 neutral=diffuseColor.rgb*mix(vec3(1.),lipTone,ink)*value;
+      albedo=mix(albedo,neutral,lip);
+     }
      edgeFade=vFacePoint.z*(1.-smoothstep(spacing>0.?.186:.124,spacing>0.?.215:.156,side));
      // Blend the cheeks into both the skin and the colour of the lip.
      // Keep dark lip detail, but suppress the baked highlight on the chin.
@@ -7205,12 +7216,10 @@ function createView(canvas,art=createCourtArt()){
      vec3 base=mix(albedo,min(albedo,diffuseColor.rgb*vec3(1.08,1.035,1.05)),highlight*.82);
      vec3 tint=mix(diffuseColor.rgb,base,(.17+.83*feature)*(1.-.68*highlight));
      vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
-     tint*=mix(vec3(1.),vec3(1.033,.89,.886),1.-smoothstep(.0,1.,dot(cheek,cheek)));
-     // Diffuse colour around the vermilion and a very soft ear-side falloff.
-     tint*=mix(vec3(1.),vec3(1.058,.82,.87),lip*smoothstep(.07,.244,albedo.r-albedo.g));
+     tint*=mix(vec3(1.),vec3(1.008,.973,.968),1.-smoothstep(.0,1.,dot(cheek,cheek)));
      tint*=1.-.048*smoothstep(.096,.155,side)*(1.-eyes);
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
-     glossZone=edgeFade*max(.38*bridge,max(.53*lip,iris*(1.-lid)));
+     glossZone=edgeFade*max(.28*bridge,iris*(1.-lid));
     }`).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=mix(roughnessFactor,.24,clamp(glossZone,0.,1.));
@@ -7226,7 +7235,7 @@ function createView(canvas,art=createCourtArt()){
       vec2 lip=(uv-vec2(.0,-1.))/vec2(.136,.39);
       float gazeMask=1.-smoothstep(.28,1.,dot(eye,eye));
       float mouthMask=1.-smoothstep(.04,.66,dot(lip,lip));
-      float marks=max(gazeMask,.44*mouthMask);
+      float marks=max(gazeMask,.26*mouthMask);
       float wrap=.89+.105*nv+.07*normal.y;
       vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
       outgoingLight=mix(outgoingLight,portraitColor,(.16+.62*marks)*edgeFade);
@@ -7240,7 +7249,7 @@ function createView(canvas,art=createCourtArt()){
      outgoingLight*=1.-.098*edgeFade*(1.-smoothstep(.0,1.,dot(chinShadow,chinShadow)));
      }
      float edge=1.-nv;
-     outgoingLight+=vec3(.052,.024,.011)*edge*edge*max(0.,normal.y+.32);
+     outgoingLight+=vec3(.034,.022,.016)*edge*edge*max(0.,normal.y+.32);
      #include <opaque_fragment>`)
   };
   return mat
@@ -7346,15 +7355,17 @@ function createView(canvas,art=createCourtArt()){
      const noseZone=smooth01((.697-y)/.04),mouthZone=smooth01((.653-y)/.031);
      const offset=(noseCentre-cx)*noseZone+(lipCentre-noseCentre)*mouthZone;
      const eyeBand=smooth01((y-.655)/.037)*smooth01((.744-y)/.02);
-     const px=ax*(distance/.0336+(female?340:195)*noseZone-(female?540:275)*mouthZone);
+     const px=ax*(distance/.0336+(female?340:195)*noseZone-(female?340:295)*mouthZone)
+      +(ax-.0336)*(female?395:270)*eyeBand;
      const limit=px<216?px:216+58*Math.tanh((px-216)/58);
      uv[3*j]=(offset+s*limit)/1254;
      const lidSpace=Math.exp(-(((y-.7016)/.019)**2));
      // Retain an athletic expression without doubling the atlas eye height
      // with the physical eyelid enlargement. Ease into the brow and lip.
-     const py=(y-.7016)/.0806*(1+(female?.205:-.03)*lidSpace)
+     const py=(y-.7016)/.0806*(1+(female?.382:.137)*lidSpace)
       +(female?.009:.024)*Math.tanh((ax-.034)/.014)*eyeBand
-      +(female?.052:.034)*mouthZone*smooth01(ax/.033);
+      +(female?.035:.022)*mouthZone*smooth01(ax/.033)
+      -.18*Math.max(0,.621-y)/.0806;
      uv[3*j+1]=cap(py+.002*eyeBand-(female?.103:.077)*Math.exp(-(((y-.654)/.015)**2)),-1.47,.414);
      uv[3*j+2]=smooth01((y-.57)/.022)*smooth01((.746-y)/.012);
      // A shallow nasal bridge and the mouth seam meet the painted landmarks.
@@ -7605,7 +7616,7 @@ function createView(canvas,art=createCourtArt()){
    const glance=idleEyes?.0046*(smooth01((phase-2.81)/.14)-smooth01((phase-3.74)/.15))
     -.0033*(smooth01((phase-7.65)/.1)-smooth01((phase-8.22)/.16)):0;
    human.material.userData.expression.set(p.cue?.glance??glance,
-    m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
+    m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.023:.013)):0);
    for(let j=0;j<2;j++){
     const i=2+j*6,l=legs[j],a=arms[j],hand=bones[i+2],w=a.hand.position;
     link(i,a.shoulder.position,a.elbow.position);link(i+1,a.elbow.position,w);
@@ -7759,10 +7770,12 @@ function createView(canvas,art=createCourtArt()){
    [.258,.181,.133],[.278,.185,.135],[.299,.188,.136],[.32,.191,.137],
    [.341,.193,.137],[.362,.192,.135],[.382,.19,.131],[.406,.186,.127]
   ]:[
-   [-.056,.214,.151],[-.046,.217,.154],[-.018,.213,.148],[.009,.207,.144],
-   [.033,.197,.138],[.068,.186,.131],[.112,.173,.12],[.159,.176,.122],
-   [.205,.189,.128],[.25,.207,.137],[.299,.222,.146],[.341,.231,.154],
-   [.378,.233,.155],[.406,.228,.15]
+   // Men's cut: follow the upper back, let the front fall directly from
+   // the clavicle to the waistband, with room through the obliques.
+   [-.056,.214,.151],[-.046,.217,.154],[-.018,.213,.148],[.009,.208,.144],
+   [.033,.202,.138],[.068,.198,.134],[.112,.195,.132],[.159,.194,.132],
+   [.205,.198,.135],[.25,.205,.14],[.299,.212,.144],[.341,.219,.146],
+   [.378,.221,.146],[.406,.219,.143]
   ];
   const yoke=sections.length-1;
   sections.push([.456,female?.179:.207,.133],[.494,female?.161:.19,.112],
@@ -7772,13 +7785,11 @@ function createView(canvas,art=createCourtArt()){
    if(female){
     // Smooth supported sports-jersey envelope, continuous across the
     // centre panel. Use the underlying chest wall at the axilla and ribs.
-    const rise=(height-.319)/(height<.319?.123:.118);
+    const rise=(height-.319)/(height<.319?.135:.129);
     const fit=Math.exp(-rise*rise*(.93+.18*rise*rise));
     const lateral=Math.abs(Math.sin(a)),dome=Math.exp(-(((lateral-.406)/.33)**2));
-    p.z+=face*face*(.033+.012*dome)*fit+.011*face*Math.exp(-(((height-.226)/.105)**2));
+    p.z+=face*face*(.030+.009*dome)*fit+.011*face*Math.exp(-(((height-.226)/.105)**2));
     p.z-=.014*Math.max(0,-Math.cos(a))*smooth01((.08-height)/.094)
-   }else{
-    p.z+=.012*face*Math.exp(-(((height-.356)/.084)**2));
    }
    // Index upper panels by distance from the armhole, regardless of cut.
    j+=10-yoke;
@@ -7802,14 +7813,24 @@ function createView(canvas,art=createCourtArt()){
    p.x*=1+chest*(profiles[i][4]-1)*.48+waist*(frame===3?.093:frame===0?-.04:0);
    p.z*=1+(frame-1)*.034;
    if(female)p.x*=1+.004*waist*(frame-1);
-   if(j<13)p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*.004;
-   p.z+=(female?.004:.008)*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
+   else if(frame===3)p.x*=1+.012*chest;
+   if(j<13)p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*(female?.004:.002);
+   if(female)p.z+=.004*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
+   else if(face>0&&height<.494){
+    // Arc only across the ribs. Attenuate folds in the print area so
+    // the front never resolves into two separately lit rounded volumes.
+    const panel=smooth01((height-.006)/.068)*smooth01((.494-height)/.09);
+    const width=Math.abs(Math.sin(a));
+    const depth=.135+.006*smooth01((height-.13)/.245)-.005*smooth01((height-.37)/.085);
+    const front=depth*(1+(frame-1)*.034)*face*(1+.218*width*width);
+    p.z+=(front-p.z)*panel*(1-smooth01((width-.47)/.49))*.97
+   }
    // Keep the number on a broad, uninterrupted front panel. Knitted
    // fabric bridges the hollow under the chest instead of following skin.
    if(female&&height<.43&&face>0){
     const torso=smooth01((height-.016)/.084)*smooth01((.423-height)/.062);
     const frontPanel=1-smooth01((Math.abs(p.x)-.05)/.079);
-    const draped=.129+.045*Math.exp(-(((height-.325)/.131)**2))
+    const draped=.129+.041*Math.exp(-(((height-.325)/.131)**2))
      +.011*Math.exp(-(((height-.228)/.108)**2))-.97*p.x*p.x;
     p.z+=(draped*(1+(frame-1)*.034)-p.z)*torso*frontPanel*.88
    }
@@ -7983,9 +8004,9 @@ function createView(canvas,art=createCourtArt()){
        [0x211a19,0x33241f,0x281e1d,0x21191b][(j+8)%4],u*.36)
     }
     for(let j=0;j<5;j++){
-     const x=-.052+.009*j;
+     const x=-.048+.007*j;
      tuft([[x,.133,.046],[x-.005,.117,.104],[x-.002,.083,.126],
-      [x+.01,.049+.003*j,.124],[x+.018,.018+.006*j,.12]],.0095-.0007*j,
+      [x+.014,.061+.002*j,.124],[x+.025,.036+.003*j,.116]],.009-.00065*j,
       j%2?0x30211d:0x211918,-.13)
     }
    }
@@ -8087,7 +8108,7 @@ function createView(canvas,art=createCourtArt()){
     // hairline and around the ear without painting lines down the cheek.
     for(let j=0;j<19;j++){
      const k=2+j,v=.003+.106*jitter(),tips=[];
-     const reach=j<13?.004+.009*jitter():.004*jitter();
+     const reach=j<13?.002+.0045*jitter():.003*jitter();
      for(let n=0;n<=4;n++){
       const t=n/4,ix=3*((cols+1)*Math.round((1-t)*rows*v)+k+n-2);
       const a=xyz[ix],b=xyz[ix+1],c=xyz[ix+2],f=k/cols;
@@ -8185,11 +8206,11 @@ function createView(canvas,art=createCourtArt()){
        [sign*(.059+.005*u),.058+.025*u,.106-.02*u],
        [sign*(.078+.004*u),.027+.01*u,.081-.016*u],
        [sign*(.085+.003*u),-.019+.02*u,.065-.015*u],
-       [sign*(.077+.009*u),-.08+.025*u+(sign<0?.017:0),.079-.04*u]],
+       [sign*(.084+.003*u),-.044+.025*u+(sign<0?.009:0),.05-.04*u]],
        .010-.003*u,[0x301b19,0x40241f,0x4b2c23,0x37201b][k],sign*.64)
     }
     strand(head,0x4b3026,[[sign*.049,.085,.093],[sign*.072,.054,.09],
-     [sign*.093,.014,.074],[sign*.091,-.031,.07],[sign*.074,-.089,.084]],.00165)
+     [sign*.093,.014,.074],[sign*.092,-.016,.056],[sign*.087,-.046,.042]],.00135)
    }
    // A matched pair of gold slides on the right temple.
    for(const h of [0,.009]){
@@ -8288,13 +8309,31 @@ function createView(canvas,art=createCourtArt()){
     p.x+=v*Math.sin(a);p.z+=v*Math.cos(a);
     p.y-=.032*smooth01((p.y-.22)/.31)*Math.max(0,s*Math.sin(a))**6
    });
-   const tc=[],at=thigh.geometry.attributes.position;
-   for(let j=0;j<at.count;j++){
-    const row=Math.floor(j/33),out=s*at.getX(j)>.087&&Math.abs(at.getZ(j))<.025;
-    const color=row===10?tights:out||row===6||row===7?cloth:trim;
-    tc.push(...new T.Color(color).toArray())
+   // Split only the stripe boundaries, reusing the smooth cloth normals.
+   // Sharing colours across a side seam blurs the gold band into the shorts.
+   const clothMesh=thigh.geometry,at=clothMesh.attributes.position;
+   const seam=new Map(),pos=[],normals=[],colors=[],indices=[];
+   const palette=[trim,cloth,tights].map(t=>new T.Color(t));
+   for(let k=0;k<clothMesh.index.count;k+=6){
+    const base=clothMesh.index.array[k],row=Math.floor(base/33),column=base%33;
+    const outer=s>0?Math.abs(column+.5-16):Math.min(column+.5,31.5-column);
+    const panel=row===9?2:row===6||(row<6&&outer<1)?1:0;
+    for(let n=0;n<6;n++){
+     const j=clothMesh.index.array[k+n],key=3*j+panel;
+     if(!seam.has(key)){
+      seam.set(key,pos.length/3);
+      pos.push(at.getX(j),at.getY(j),at.getZ(j));
+      normals.push(...V().fromBufferAttribute(clothMesh.attributes.normal,j).toArray());
+      colors.push(...palette[panel].toArray())
+     }
+     indices.push(seam.get(key))
+    }
    }
-   thigh.geometry.setAttribute('color',new T.Float32BufferAttribute(tc,3));
+   clothMesh.deleteAttribute('uv');
+   clothMesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   clothMesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+   clothMesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   clothMesh.setIndex(indices);
    const knee=group(root);
    const sock=tube(root,white,V(),up,.063,.049),ankle=tube(root,trim,V(),up,.064,.062);
    const waist=group(body,(female?.102:.094)*s,-.248,.004);
@@ -9537,7 +9576,7 @@ async function compare(){
   return {canvas,view:v.createView(canvas,v===original?art:art4)}
  });
  const pieces=[],pause=()=>new Promise(r=>setTimeout(r,12));
- const name=['线上版   3.7.7','试玩版   3.8 R4b'];
+ const name=['线上版   3.7.7','试玩版   3.8 R5'];
  let number=0;
  const cloth=(female)=>Road.make(null,1,0,Looks.preset(female?8:0,female?6:5,186,1));
  function paint(list,live=true){
@@ -9586,7 +9625,7 @@ async function compare(){
   }
   function row(i,tag,...crop){pair.forEach((item,col)=>cell(item,col,i,tag,...crop))}
   async function save(){
-   const file='KF377-vs-38-0'+number+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
+   const file='KF377-vs-R5-0'+number+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
    if(!blob)throw Error(file);
    const url=URL.createObjectURL(blob),box=el('article'),a=el('a'),im=el('img'),link=el('a');
    box.id='shot'+number;im.src=url;im.alt=title;im.width=c.width;im.style.height='auto';
@@ -9600,23 +9639,23 @@ async function compare(){
   }
   return {cell,row,save}
  }
- const direct=sheet('阿琳 · 下颌和球衣','同一造型和动作时刻。上排看眼睛、下巴和发际线，下排看屈膝时的球衣与裤脚。',720,680,2,2);
- studio(true,-.34);direct.row(0,'近景',.735,.254,.37);
- studio(true,-.37,'lobby',false,.244);direct.row(1,'屈膝运球',.875,.412,.492);
+ const direct=sheet('阿龙与阿琳 · 近景','相同光照和机位，留意嘴角、唇色和下颌轮廓。',720,680,2,2);
+ studio(false,.17);direct.row(0,'阿龙',.735,.26,.37);
+ studio(true,-.34);direct.row(1,'阿琳',.735,.254,.37);
  await direct.save();
  const side=sheet('阿琳 · 侧面与全身','186 cm    /    匀称    /    1 号　　　　同一机位，保留原始游戏光照。',682,748,2,2);
  studio(true,-1.35,'fitting',true);side.row(0,'侧面',.512,.265,.436);
  studio(true,.04,'fitting',true);side.row(1,'站姿全身',.88,.259,.529);
  await side.save();
- const a=sheet('阿龙 · 近景与运球','两边都选用短碎发和 1 号球衣。上排看眉眼和脸部轮廓，下排看肩膀和持球姿势。',725,690,2,2);
- studio(false,.17);a.row(0,'近景',.735,.26,.37);
- studio(false,.19,'lobby');a.row(1,'大厅持球',.875,.412,.492);
+ const a=sheet('大厅运球','两版均选用 1 号球衣。观察屈膝和转身时的肩线、球衣与裤脚。',725,690,2,2);
+ studio(false,.19,'lobby');a.row(0,'阿龙',.944,.412,.522);
+ studio(true,-.37,'lobby',false,.244);a.row(1,'阿琳',.944,.412,.522);
  await a.save();
  for(const female of [true,false]){
-  const b=sheet(female?'阿琳的球衣与体态':'阿龙的球衣与体态','186 cm    /    匀称    /    1 号　　　　相同体型选项和镜头距离。',682,748,2,2);
+  const b=sheet(female?'阿琳的球衣与体态':'阿龙 · 球衣剪裁','186 cm    /    匀称    /    1 号　　　　相同体型选项和镜头距离。',682,748,2,2);
   studio(female,.085,'fitting',true);b.row(0,'正面',.512,.259,.436);
   if(female){studio(true,.015);b.row(1,'正脸',.743,.259,.37)}
-  else{studio(false,-1.35,'fitting',true);b.row(1,'侧面',.512,.265,.436)}
+  else{studio(false,-1.50,'fitting',true);b.row(1,'侧面',.512,.265,.436)}
   await b.save()
  }
  const c=sheet('生涯序章','使用开场动画原机位。两行分别取自第一幕与第二幕。',840,473,2,2);
@@ -9644,11 +9683,11 @@ async function compare(){
  await d.save();
  const e=sheet('转身与后背','造型近景与全身。查看发际线、肩带、背部剪裁和裤脚。',710,724,2,2);
  studio(true,-1.47);e.row(0,'阿琳 · 侧脸',.927,.28,.47);
- studio(true,2.63,'fitting',true);e.row(1,'阿琳 · 背面',.768,.26,.55);
+ studio(true,2.63,'fitting',true);e.row(1,'阿琳 · 背面',.87,.26,.541);
  await e.save();
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF377-vs-38.tar';save.hidden=false;
+ save.download='KF377-vs-R5.tar';save.hidden=false;
  get('state').textContent='8 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
  for(const {canvas} of pair){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
