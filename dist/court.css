@@ -508,3 +508,9 @@
 #showcase nav{max-width:96%;white-space:nowrap}
 #showcase nav button{width:clamp(3.65em,11.7vw,4.85em);padding-inline:.22em}
 @media(orientation:portrait){#showcase nav button{width:clamp(3.65em,11.7vh,4.85em)}}
+
+#actions.followPalm #fight:before,#actions.followPalm #fight:not(.pressed){background:linear-gradient(#ffe397,#cb762a);color:#351901;text-shadow:none}
+#actions.followPalm #fight span{font-size:.98em;letter-spacing:0}
+#actions #shot.boardNow{box-shadow:0 0 0 .17em #ffd275,0 0 1em #ffa124a6}
+#showcase nav button{width:clamp(3.15em,10vw,4.72em)}
+@media(orientation:portrait){#showcase nav button{width:clamp(3.15em,10vh,4.72em)}}

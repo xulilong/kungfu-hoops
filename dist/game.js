@@ -178,7 +178,7 @@ function show(html){
  if(act==='device'){keysMode=!!+el.value;return playbook()}
  if(act==='lessonDemo'){
   if(drill){drill.release(true);drill=null}
-  lessonDemo=true;$('exitDemo').textContent='‹　招式谱';return demo(+el.value)
+  lessonDemo=true;$('exitDemo').textContent='‹　招式谱';return demo(+el.value,lesson>=12?[5,2,0,1][lesson-12]:0)
  }
  if(act==='guide')guide();if(act==='pause')pause();if(act==='zoom'){view.toggle();view.render(match,0);locker('options')}
  if(act==='options'||act==='bag')locker(act)
@@ -246,28 +246,33 @@ function playbook(){
  const school=pause?match.school:prefs.school,skill=schools[school].skill;
  const art=pause?match.user.art:Arts.styles[12+(hero?.root??0)];
  const solo=(pause?match.size:prefs.size)===1;
+ const tech=touch?'右滑「出招」':hot.guard+' ＋ '+hot.fight;
  const entries=[
   ['投篮','怎么投得准？','持球，站在篮下以外的位置。','按住'+shot+'，看白线移动。','白线进入绿色区域时松手。',touch?'投篮':hot.shot,2],
   ['突破','怎么换手过人？','朝篮筐侧面移动，点'+move+'变向。','斜前方加突破转身，斜后方加突破走胯下。','向后突破，再按'+shot+'后撤跳投。',touch?'突破':hot.move,0],
   ['上篮扣篮','怎么在篮下得分？','看按键变成上篮或扣篮，再按'+shot+'。','同时向侧面移动，可做果冻上篮或背扣。','有人守在篮下，正面起扣可骑扣。',touch?'扣篮':hot.shot,4],
   ['传球','怎么把球给队友？',solo?'单挑没有队友，搭档赛里可以传球。':'自己拿球，等队友跑出空位。','点一下'+button('传球',hot.pass)+'，接球后你控制队友。','青圈是接球人。3V3、5V5 可按方向选人。',touch?'传球':hot.pass,6],
   ['抢断','怎么把球抢回来？',stick+'靠近带球的对手。',stop+'，等「闪避」变成「抢断」。','马上点一下'+button('抢断',hot.move)+'。',touch?'抢断':hot.move],
-  ['盖帽','怎么拦住投篮？','站到持球人和篮筐之间。','对手抬手投篮时，点一下'+button('盖帽',hot.shot)+'。','球掉到地上时，同一个键可以抢篮板。',touch?'盖帽':hot.shot],
+  ['盖帽','怎么拦住投篮？','站到持球人和篮筐之间。','对手抬手投篮时，点一下'+button('盖帽',hot.shot)+'。','球弹框后，同一个键可以跳起抢板。',touch?'盖帽':hot.shot],
   ['格挡反抢','对手出拳怎么办？','等持球的对手靠近、准备出拳。',guard+'。','挡准后出现「反抢」，立刻点'+button('反抢',hot.move)+'。',compact?'↓ 按住':touch?'格挡':hot.guard],
   ['换人','怎么换队友防守？',solo?'单挑不能换人，搭档赛里可以换。':'等对方持球，或球落地。','点一下'+button('换人',hot.pass)+'。','看脚下的金圈，移动新球员去防守。',touch?'换人':hot.pass],
   ['三连击','怎么打出三连击？','贴近对手，轻点'+hit+'。','第一拳打中，再轻点两次，别长按。','持球时前两拳命中，也可以接投篮。',touch?'出招':hot.fight,1],
   ['个人招式','怎么用'+(art?.name||'重击')+'？','靠近对手，等出招键的倒计时结束。','按住'+hit+'约半秒再松开。',art?.desc||'没有个人招式时会打出重击。',touch?'出招':hot.fight],
   ['门派绝技','怎么用'+skill+'？',pause&&match.apprentice?'先打完第三战，拜师学会绝技。':'先攒满 100 点真气。',['持球到篮筐 5 米内，试试从罚球线起跳。','自己持球，找一个空位。','对手持球时，靠近到 4 米内。'][school],compact?'从「出招」向上滑。':'点一下'+button('绝技',hot.super)+'。',compact?'↑ 上滑':touch?'绝技':hot.super],
-  ['捡道具','球场的宝箱怎么开？','等宝箱落地，找到发光的圆圈。',stick+'，跑进光圈就能自动拾取。','队友也能捡，效果只留在这一局。',touch?'摇杆':prefs.legacyKeys?'WASD':'方向键']
+  ['捡道具','球场的宝箱怎么开？','等宝箱落地，找到发光的圆圈。',stick+'，跑进光圈就能自动拾取。','队友也能捡，效果只留在这一局。',touch?'摇杆':prefs.legacyKeys?'WASD':'方向键'],
+  ['花式过人','怎么晃开防守？','推方向，快速点两次'+move+'。','朝篮筐交叉步，横向背后运球。','后拉山姆高德，松方向拜佛骗跳。',touch?'突破':hot.move,0],
+  ['巧投背传','怎么躲开封盖？','离筐 3.24～4.8 米，向前轻点'+shot+'抛投。','近筐斜后勾手，正后背身勾手打板。','队友在身后，按'+button('传球',hot.pass)+'自动背传。',touch?'投篮':hot.shot,3],
+  ['抢篮板','怎么抢到高点？','球出手后，站在对手和篮筐之间。','按住'+button('卡位',hot.move)+'挡人，靠近落点圈。','圈变金时按'+button('起跳',hot.shot)+'。摘板后可接快传。',touch?'卡位':hot.move,7],
+  ['拆招','怎么接亢龙有悔？','朝篮筐，'+tech+'使降龙十八掌。','打中再点'+hit+'追击。后拉使蛤蟆功。','不推方向狮子吼，横向借力反击。',touch?'右滑':hot.guard+'+'+hot.fight,1]
  ];
  const row=entries[lesson],group=Math.floor(lesson/4);
  const choice=(id,name,j,selected)=>btn(id,name,selected?'picked':'',j);
- const tabs=['进攻','防守','功夫与道具'].map((t,j)=>choice('lesson',t,4*j,group===j)).join('');
+ const tabs=['进攻','防守','功夫与道具','花式'].map((t,j)=>choice('lesson',t,4*j,group===j)).join('');
  const menu=entries.slice(group*4,group*4+4).map(([name],j)=>choice('lesson',name,j+4*group,lesson%4===j)).join('');
  const steps=row.slice(2,5).map((v,j)=>'<li><i>'+(j+1)+'</i><span>'+v+'</span></li>').join('');
  const hint=lesson===0?'<div class="shotDrill"><div class="drillBar"><i></i><u id="needle"></u></div><span id="verdict" role="status">'+(touch?'按住右边的投篮键试试':'按住 '+hot.shot+' 键试试')+'</span>'+btn('drill',row[5],'practiceKey').replace('<button','<button id="tryShot"')+'</div>':
-  '<div class="keyHint"><strong>'+row[5]+'</strong><span>'+['','朝空当移动时点一下','靠近篮筐再按','持球时传球','停住再抢','跟着对手起跳','挡住后马上反抢','防守时切换球员','轻点三次','长按约半秒','真气满时使用','跑进光圈，无需开箱'][lesson]+'</span></div>';
- const watch=!pause&&row[6]!=null?btn('lessonDemo','看'+['跳投','运球','扣篮','传球','','','','','连招'][lesson]+'演示','gold',row[6]):'';
+  '<div class="keyHint"><strong>'+row[5]+'</strong><span>'+['','朝空当移动时点一下','靠近篮筐再按','持球时传球','停住再抢','跟着对手起跳','挡住后马上反抢','防守时切换球员','轻点三次','长按约半秒','真气满时使用','跑进光圈，无需开箱','快速点两次','侧面打板更准','起跳后自动松开','跳起可躲狮子吼'][lesson]+'</span></div>';
+ const watch=!pause&&row[6]!=null?btn('lessonDemo','看'+['跳投','运球','扣篮','传球','','','','','连招','','','','背运','抛投','抢板','掌法'][lesson]+'演示','gold',row[6]):'';
  const more=lesson===11||pause?btn('book','道具图鉴'):cb('arts','人物招式',0,'');
  show('<div class="playbook"><header><h2>招式谱</h2><div>'+choice('device','手机',0,touch)+choice('device','键盘',1,!touch)+'</div></header><nav>'+tabs+'</nav><div class="training"><aside>'+menu+'</aside><div class="tips"><strong>'+row[1]+'</strong><ol>'+steps+'</ol>'+hint+'</div></div><footer>'+btn(pause?'pause':'home','返回')+more+watch+'</footer></div>');
  if(lesson===0)shotLesson()
@@ -536,7 +541,7 @@ function result(){
 }
 function stats(){
  const m=match,s=m.stats;
- show('<h2>战报</h2><div class="numbers">'+[['投中',s.hits+'/'+s.shots],['上篮',s.layups],['暴扣',s.dunks],['抢断',s.steals],['盖帽',s.blocks],['拾取',s.loot],['命中对手',s.hitsLanded],['三连击',s.combos],['击倒',s.knocks]].map(([key,n])=>'<div><strong>'+n+'</strong>'+key+'</div>').join('')+'</div><p>'+(m.practice>=0?'试装局 · 不计战绩':'本局收集 '+m.found.size+' 种　图鉴 '+prefs.seen.length+' / '+codex.length)+'</p><footer>'+btn('result','返回')+btn('start',m.practice>=0?'正式比赛':'再来一场','gold')+'</footer>')
+ show('<h2>战报</h2><div class="numbers">'+[['投中',s.hits+'/'+s.shots],['上篮',s.layups],['暴扣',s.dunks],['抢断',s.steals],['盖帽',s.blocks],['拾取',s.loot],['命中对手',s.hitsLanded],['三连击',s.combos],['击倒',s.knocks]].map(([key,n])=>'<div><strong>'+n+'</strong>'+key+'</div>').join('')+'</div><p>'+(m.practice>=0?'试装局 · 不计战绩':'篮板 '+s.rebounds+'　高点摘板 '+s.timedBoards+'　收集 '+m.found.size+' 种　图鉴 '+prefs.seen.length+' / '+codex.length)+'</p><footer>'+btn('result','返回')+btn('start',m.practice>=0?'正式比赛':'再来一场','gold')+'</footer>')
 }
 let lastHud=-1,sampleN=0,sampleSum=0,steady=0;
 function update(){
@@ -582,7 +587,28 @@ function update(){
   txt($('roadTag'),lesson||(m.full?(off?'进攻　→':'←　回防'):m.fixture.quick?'3V3 半场　·　21 分制':opponent(m.stage)+'　·　'+m.goal+' 分制'));
  }
  if(m.charge===null||!firstRun)firstPlay(m,p,moving);
- panelGear(m,p,txt)
+ panelGear(m,p,txt);
+ $('actions').classList.toggle('followPalm',p.dragonUntil>m.age);
+ if(m.boardLive){
+  txt($('move').firstElementChild,p.box?'卡住':'卡位');
+  txt($('shot').firstElementChild,m.loose||!m.team?'起跳':'盖帽');
+  $('shot').classList.toggle('boardNow',!!m.boardSpot?.ready);
+ }else{
+  $('shot').classList.toggle('boardNow',false);
+  if(p.outlet>m.elapsed&&off)txt($('pass').firstElementChild,'快传');
+  if(m.doubleDrive?.lifted&&m.owner===p){
+   const next=m.trickPick(m.doubleDrive,'move',stickX,stickZ);
+   txt($('move').firstElementChild,({wrap:'背运',hesi:'拜佛',stride:'交叉',sham:'回拉'})[next])
+  }
+  if(m.owner===p&&!p.shoot&&!m.buff(p,'giant')&&m.charge===null){
+   const finish=m.touchFinish(p,stickX,stickZ);
+   if(finish)txt($('shot').firstElementChild,({bank:'打板',hook:'勾手',float:'抛投'})[finish]);
+   if(m.size>1&&m.backPass(p,m.fixture?.team?m.passTarget:m.mate(p)))txt($('pass').firstElementChild,'背传')
+  }
+  if(p.dragonUntil>m.age){
+   txt($('fight').firstElementChild,'亢龙有悔');txt($('fight').lastElementChild,'追击')
+  }
+ }
 }
 function axis(){
  let x=ax+(prefs.legacyKeys&&keys.KeyD||keys.ArrowRight?1:0)-(prefs.legacyKeys&&keys.KeyA||keys.ArrowLeft?1:0),z=az+(prefs.legacyKeys&&keys.KeyS||keys.ArrowDown?1:0)-(prefs.legacyKeys&&keys.KeyW||keys.ArrowUp?1:0);
@@ -650,10 +676,11 @@ function special(m){
  return m.energy>=100&&(m.school===2?m.owner?.team===1&&dist(m.user,m.owner)<=4:m.owner===m.user&&(m.school===1||dist(m.user)<=5))
 }
 function slide(e){
- const h=held[e.pointerId];if(!h||h.key!=='fight'||prefs.classic||state!=='play'||match.user!==h.p)return;
+ const h=held[e.pointerId];if(!h||h.key!=='fight'||state!=='play'||match.user!==h.p)return;
  const rot=innerHeight>innerWidth,dx=e.clientX-h.x,dy=e.clientY-h.y;
  const across=rot?dy:dx,down=rot?-dx:dy;
- const key=Math.abs(across)>Math.abs(down)?(across<-h.min&&match.size>1?'pass':null):down>h.min?'guard':down<-h.min&&special(match)?'super':null;
+ const right=across>h.min&&across>Math.abs(down);
+ const key=right?'tech':prefs.classic?null:Math.abs(across)>Math.abs(down)?(across<-h.min&&match.size>1?'pass':null):down>h.min?'guard':down<-h.min&&special(match)?'super':null;
  if(!key||(h.p.punch&&key!=='pass'))return;
  h.p.windup=null;h.key=key;action(key,true)
 }
@@ -673,7 +700,8 @@ for(let key of ['move','pass','shot','super','fight','guard']){
   el.classList.toggle('pressed',false);const h=held[e.pointerId];if(!h)return;
   if(h.key==='fight')h.p.windup=null;
   if(h.key==='guard')h.p.guard=0;
-  if(h.key==='shot')match.charge=null;
+  if(h.key==='move'){h.p.box=false;match.doubleDrive=null}
+  if(h.key==='shot'){match.charge=null;match.runner=false}
   if(match.buffer?.key===h.key)match.buffer=null;
   delete held[e.pointerId]
  }
@@ -770,7 +798,7 @@ $('court').addEventListener('webglcontextrestored',()=>{
 });
 try{window.tap?.onHide?.(hide)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
-const demoIds=['bounce','combo','jumper','fingerRoll','slam','face','passDemo'];
+const demoIds=['bounce','combo','jumper','fingerRoll','slam','face','passDemo','boards'];
 // Motion names share one input recipe across keyboard layouts and touch.
 const sequences=[
  [
@@ -778,22 +806,35 @@ const sequences=[
   ['cross','大幅变向','横向 ＋ {move}'],
   ['turn','转身运球','斜向篮筐 ＋ {move}'],
   ['split','胯下运球','斜后方 ＋ {move}'],
-  ['stepback','后撤步','背离篮筐 ＋ {move}']
+  ['stepback','后撤步','背离篮筐 ＋ {move}'],
+  ['wrap','背后运球','横向，双击{move}'],
+  ['stride','交叉步','朝篮筐，双击{move}'],
+  ['hesi','拜佛','松方向，双击{move}'],
+  ['sham','山姆高德','后拉，双击{move}']
  ],
- [['combo','三连击','贴近对手，连按三次{fight}']],
+ [['combo','三连击','贴近对手，连按三次{fight}'],
+  ['dragon','降龙十八掌 · 亢龙有悔','朝篮筐，{tech}，命中再按'],
+  ['lion','狮子吼','松方向，{tech}'],
+  ['frog','蛤蟆功','后拉，{tech}'],
+  ['redirect','借力打力','对手起手时，横向 ＋ {tech}']],
  [
   ['pullup','急停跳投','跑动中按住{shot}，绿区松手'],
   ['jumper','定点跳投','站定按住{shot}，绿区松手'],
   ['fade','后撤步跳投','后撤步时按{shot}']
  ],
- [['layup','三步上篮','朝篮筐跑，出现「上篮」时按{lay}'],['jelly','果冻上篮','出现「上篮」时，横向 ＋ {lay}']],
+ [['layup','三步上篮','朝篮筐跑，出现「上篮」时按{lay}'],['jelly','果冻上篮','出现「上篮」时，横向 ＋ {lay}'],
+  ['float','抛投','离筐 3.24～4.8 米，朝筐轻点{shot}'],
+  ['hook','勾手','近筐斜后 ＋ {shot}'],
+  ['bank','背身勾手打板','近筐正后 ＋ {shot}']],
  [
   ['reverse','转身背扣','出现「扣篮」时，横向 ＋ {slam}'],
   ['line','罚球线起扣','飞龙真气满，罚球线附近{super}'],
   ['poster','隔人骑扣','有人守筐，正面冲到篮下按{slam}'],
   ['dunk','单手暴扣','冲到篮下按{slam}']
  ],
- [],[['pass','满级传球','按{pass}，看青圈队友接球']]
+ [],[['pass','满级传球','按{pass}，看青圈队友接球'],
+  ['behind','背身传球','队友在身后，按{pass}']],
+ [['board','卡位摘板','按住{box}，圈变金时按{jump}']]
 ];
 let variation=0;
 function selectMove(step){
@@ -803,11 +844,12 @@ function selectMove(step){
  variation=(variation+step+variants.length)%variants.length;
  const [,name,hint]=variants[variation];
  $('moveName').textContent=name;
- const key=keyLabels(),labels={move:'突破',shot:'投篮',lay:'上篮',slam:'扣篮',fight:'出招',pass:'传球'};
+ const key=keyLabels(),labels={box:'卡位',jump:'起跳',move:'突破',shot:'投篮',lay:'上篮',slam:'扣篮',fight:'出招',pass:'传球'};
  $('moveHow').textContent=hint.replace(/\{(\w+)\}/g,(_,id)=>{
+  if(id==='tech')return keysMode?key.guard+' ＋ '+key.fight:'右滑「出招」';
   if(id==='super')return keysMode?'按'+key.super:prefs.classic?'按「绝技」':'上滑「出招」';
   if(!keysMode)return '「'+labels[id]+'」';
-  return ' '+key[(id==='lay'||id==='slam')?'shot':id]+' 键'
+  return ' '+key[({lay:'shot',slam:'shot',box:'move',jump:'shot'})[id]||id]+' 键'
  });
  $('movePrev').hidden=$('moveNext').hidden=variants.length<2
 }
@@ -826,7 +868,7 @@ function ballCue(text,id,strength){sound(id,strength)}
 function initDemo(){
  demoFrame=0;
  const clip=sequences[demoIndex][variation]?.[0];
- if(clip==='pass'){
+ if(demoIndex===6){
   const player=hero||draft;
   const c=Road.make(player.name,player.num,1,player.look);c.stats[3]=5;c.crew=[0];c.buddy=0;c.school=0;
   match=new SeasonGame(c,3,ballCue)
@@ -842,10 +884,16 @@ function initDemo(){
  m.uniform??=[];m.uniform[0]=outfit(hero||{...draft,color:0});
  const p=m.user,q=m.players[1];
  p.x=[0,0,1.3,-1.75,1.31][demoIndex];p.z=[5.4,5.8,4.5,3.33,2.57][demoIndex];
- if(clip==='pass'){
+ if(demoIndex===6){
   p.x=-2.94;p.z=4.85;Object.assign(m.players[2],{x:2.94,z:4.5,angle:-1.55});
   Object.assign(m.players[3],{x:6.2,z:.3})
  }
+ if(clip==='board'){
+  p.x=.18;p.z=1.38;m.demoGuard=true
+ }
+ if(clip==='float'){p.x=-.51;p.z=3.76}
+ if(clip==='hook'||clip==='bank'){p.x=-1.28;p.z=2.21}
+ if(clip==='behind'){p.x=-1.48;p.z=3.32;Object.assign(m.players[2],{x:1.64,z:7.1})}
  if(clip==='pullup'){p.z=5.81;p.x=.68}
  if(clip==='fade'){p.z=4.21;p.x=0}
  if(clip==='poster'){p.x=0;p.z=2.81;m.demoGuard=true}
@@ -855,14 +903,21 @@ function initDemo(){
  p.angle=Math.atan2(-p.x,-p.z);
  q.x=demoIndex===1?0:-6.4;q.z=demoIndex===1?p.z-1.04:0;
  if(m.demoGuard)Object.assign(q,{x:-.11,z:.63,angle:0});
- if(demoIndex===1){m.own(q);q.angle=0}
+ if(demoIndex===1){m.own(q);q.angle=0;if(clip==='frog')q.z=p.z-2.67}
+ if(clip==='board'){
+  Object.assign(q,{x:.35,z:2.26,angle:Math.PI});
+  m.owner=null;m.ball={x:0,y:3.05,z:0};m.rebound(.12,2.02,2.76,true)
+ }
  m.hand()
 }
 function stepDemo(){
  const m=match,i=demoIndex,n=demoFrame++;
  let x=0,z=0;
  const clip=m.clip;
- if(i===0&&variation){
+ const tap=(key,dx=0,dz=0)=>{m.input(key,true,dx,dz);m.input(key,false)};
+ if(i===0&&variation>=5){
+  if(n===26||n===38)tap('move',...({wrap:[-1,0],stride:[0,-1],hesi:[0,0],sham:[0,1]})[clip])
+ }else if(i===0&&variation){
   if(n===38){
    const [dx,dz]={cross:[-1,0],turn:[-1,-1],split:[-1,1],stepback:[0,1]}[clip];
    m.input('move',true,dx,dz)
@@ -872,21 +927,33 @@ function stepDemo(){
   if(n>247&&n<=361)x=.87;
   if(n>361&&n<476)x=-.87
  }
- if(i===1&&[43,66,102].includes(n)){m.input('fight',true);m.input('fight',false)}
+ if(i===1&&variation){
+  if(n===37)tap('tech',...({dragon:[0,-1],lion:[0,0],frog:[0,1],redirect:[1,0]})[clip]);
+  if(n===79&&clip==='dragon'){m.input('fight',true);m.input('fight',false)}
+  if(n===46&&clip==='redirect')m.strike(m.players[1],true)
+ }
+ if(i===1&&!variation&&[43,66,102].includes(n)){m.input('fight',true);m.input('fight',false)}
  if(i===2){
   if(clip==='pullup'&&n<38)z=-.95;
   if(clip==='fade'&&n===18)m.input('move',true,0,1);
   const gather=clip==='fade'?62:38;
   if(n===gather||n===gather+71)m.input('shot',n===gather)
+ }else if(i===3&&variation>=2){
+  if(n===34)tap('shot',...({float:[0,-1],hook:[.26,.97],bank:[-.51,.86]})[clip])
  }else if(i===3||i===4){
   if(n<40){x=clip==='layup'?.38:clip==='dunk'?-.4:0;z=-.82}
   if(n===40){
    if(m.demoLine)m.input('super',true);
    else m.input('shot',true,clip==='jelly'||clip==='reverse'?1:0,0)
   }
+ }else if(i===7){
+  if(n===1)m.input('move',true);
+  if(n===48){m.input('shot',true);m.input('move',false)}
+ }else if(clip==='behind'){
+  if(n===35)tap('pass',.62,.78)
  }else if(i===6&&(n===35||n===144))m.input('pass',true);
  m.tick(1/120,x,z);
- if(demoFrame>=(i===0&&variation?147:[564,225,320,247,229,0,244][i]))initDemo()
+ if(demoFrame>=(i===0&&variation?167:[564,225,320,variation>=2?297:247,229,0,244,169][i]))initDemo()
 }
 function demoFrameLoop(t){
  if(state!=='demo')return;

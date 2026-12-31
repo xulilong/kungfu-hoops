@@ -10,9 +10,10 @@ const schools=[
 const COURT_SPAN=24.84;
 const dunkNames={reverse:'转身背扣',line:'罚球线起扣',poster:'隔人骑扣'};
 const rimDistance=p=>Math.hypot(p.x,p.z-(p.rimZ||0));
+const trickNames={wrap:'背后运球',stride:'交叉步',hesi:'拜佛',sham:'山姆高德',behind:'背身传球',float:'抛投',hook:'勾手',bank:'背身勾手打板',lion:'狮子吼',frog:'蛤蟆功',dragon:'降龙十八掌',lastPalm:'亢龙有悔',redirect:'借力打力'};
 class Match {
  constructor(size,school,hard,emit=()=>{}){
-  Object.assign(this,{size,school,hard,emit,score:[0,0],time:180,elapsed:0,golden:false,energy:60,players:[],stats:{shots:0,hits:0,blocks:0,steals:0,dunks:0,layups:0},ball:{x:0,y:1,z:0},finished:false,net:0,shake:0});
+  Object.assign(this,{size,school,hard,emit,score:[0,0],time:180,elapsed:0,golden:false,energy:60,players:[],stats:{rebounds:0,timedBoards:0,shots:0,hits:0,blocks:0,steals:0,dunks:0,layups:0},ball:{x:0,y:1,z:0},finished:false,net:0,shake:0});
   for(let i=0;i<size*2;i++)this.players.push({i,team:i%2,phase:0});
   this.full=size===5;
   this.endZ=this.full?COURT_SPAN+1.16:8.5;
@@ -47,6 +48,8 @@ class Match {
   return q
  }
  own(p){
+  this.doubleDrive=null;this.runner=false;
+  for(const q of this.players){q.box=false;q.dragonUntil=0;q.outlet=0}
   const caught=this.fly?.type==='pass'&&this.fly.target===p;
   if(!p.team)this.user=p;
   else if(this.size>1&&(caught||this.full&&this.team!==p.team))this.user=this.cover(p);
@@ -131,6 +134,9 @@ class Match {
   const push=Math.min(.64,n*.32),loft=4*(.18+Math.min(.41,n*.036));
   this.fly={type:'pass',from:p,target,start:{...this.ball},t:0,load,minAir,loft,len:load+minAir+extra,
    out:{x:p.x+dx/n*push,y:1.42*(this.teams?this.scale(p):1),z:p.z+dz/n*push},dx:dx/n,dz:dz/n};
+  if(p.outlet>this.elapsed){
+   this.fly.outlet=true;this.boostPass(.48);p.outlet=0
+  }
   p.pass=.3;this.owner=null;this.emit('','pass')
  }
  boostPass(factor){
@@ -170,7 +176,7 @@ class Match {
   }
  }
  shoot(p,ult,timing){
-  const d=rimDistance(p),type=ult?(this.school===0?'dunk':'jump'):this.finishType(p);
+  const d=rimDistance(p),type=ult?(this.school===0?'dunk':'jump'):this.touchShot?'layup':this.finishType(p);
   const dunk=type==='dunk',layup=type==='layup',close=dunk||layup;
   const hand=close?(Math.abs(p.x)>.38?-Math.sign(p.x):p.side):-1;
   const scale=this.teams?this.scale(p):1;
@@ -231,6 +237,33 @@ class Match {
   const dir=forward/n;
   return dir<-.915?'stepback':dir<-.38?'split':dir<.38?'cross':dir<.915?'turn':''
  }
+ // Interpret the stick in basket space. Attacking the other end flips both axes.
+ trickPick(p,k,x,z){
+  const sector=Math.hypot(x,z)<.2?0:({cross:2,split:3,stepback:3}[this.driveKind(p,x,z)]||1);
+  return ({move:['hesi','stride','wrap','sham'],fight:['lion','dragon','redirect','frog']})[k]?.[sector]
+ }
+ touchFinish(p,x,z){
+  const d=rimDistance(p);
+  if(d>4.8||Math.hypot(x,z)<.32)return '';
+  const axis=this.driveKind(p,x,z);
+  if(d>=3.24&&this.finishType(p)==='jump')return axis===''?'float':'';
+  if(d<.78||d>=3.24)return '';
+  return axis==='stepback'?'bank':axis==='split'?'hook':''
+ }
+ backPass(p,q){
+  if(!q||p.outlet>this.elapsed)return false;
+  const fwd=(q.z-p.z)*((p.rimZ||0)-p.z)-(q.x-p.x)*p.x;
+  return fwd<-.39*rimDistance(p)*dist(p,q)
+ }
+ trickDrive(p,kind,x,z){
+  const d=rimDistance(p)||1,fx=-p.x/d,fz=((p.rimZ||0)-p.z)/d;
+  const len={hesi:.64,wrap:.52,stride:.46,sham:.62}[kind];
+  const side=kind==='hesi'?p.side:kind==='sham'?-p.side:Math.sign(fz*x-fx*z)||-p.side;
+  p.footwork={kind,len,side,from:p.side,u:0,angle:p.angle,start:this.localBall(p),fx,fz,
+   bounce:{hesi:.72,wrap:.51,stride:.42,sham:.39}[kind]};
+  p.lift=0;p.oldSide=kind==='wrap'?-side:p.side;p.side=side;p.drive=len+.21;p.dash=kind==='hesi'?0:Math.min(.18,p.dash);
+  p.stepTime=p.cutWindow=p.hesitate=p.catchTime=0;p.cut=null;p.handle='pound'
+ }
  startDrive(p){
   const kind=this.driveKind(p,p.dx,p.dz);if(!kind)return;
   const len={cross:.39,split:.42,turn:.49,stepback:.34}[kind];
@@ -245,6 +278,29 @@ class Match {
  driveVelocity(p,dt){
   const w=p.footwork,{kind,len,side}=w;
   const last=w.u,u=w.u=Math.min(1,last+dt/len);
+  if(w.bounce){
+   const {fx,fz,bounce}=w;
+   if(last<bounce&&u>=bounce){p.beats++;this.emit('','bounce',1.18)}
+   p.beat=u<bounce?.5+.5*u/bounce:.5*(u-bounce)/(1-bounce);
+   const arc=(a,b)=>Math.sin(Math.PI*cap((u-a)/(b-a),0,1));
+   let run,cut;
+   if(kind==='hesi'){
+    if(last<.32&&u>=.32){
+     const q=this.enemy(p);
+     if(q!==this.user&&dist(p,q)<1.85&&!q.guard&&!q.jump&&!q.stun&&!q.down&&!q.punch&&!q.dash&&(!this.hard||Math.random()<.48)){
+      q.jump=.68;this.say('晃起防守 · 突破','jump')
+     }
+    }
+    run=8.8*arc(.48,1);cut=2.3*arc(.52,1)
+   }else if(kind==='sham'){
+    run=2.6*arc(0,.41)+6.5*arc(.53,1);cut=-4.2*arc(0,.37)+9.3*arc(.39,1)
+   }else if(kind==='wrap'){
+    run=3.3*arc(0,1);cut=9*arc(.16,1)
+   }else{
+    run=9.4*arc(.09,1);cut=-4*arc(0,.25)+5.1*arc(.23,.9)
+   }
+   return [fx*run+fz*side*cut,fz*run-fx*side*cut]
+  }
   if(last<.5&&u>=.5){p.beats++;this.emit('','bounce',1.16)}
   p.beat=(u+.5)%1;
   const peak=Math.sin(Math.PI*u);
@@ -336,7 +392,7 @@ class Match {
    z+=gate*(.126+(1-gate)*(p.handle==='step'?.291:.147))
   }
   if(this.teams){let k=this.scale(p);x*=k;z*=k;h=.146+(h-.146)*k}
-  if(p.footwork){
+  if(p.footwork&&!p.footwork.bounce){
    const {u,kind,start,from}=p.footwork,k=this.teams?this.scale(p):1;
    const take=smooth01(u/.23),sweep=smooth01((u-.24)/.52),gate=Math.sin(Math.PI*u);
    const hand=interpolate(from,p.side,sweep);
@@ -350,6 +406,27 @@ class Match {
    const rebound=4*beat*(1-beat);
    h=interpolate(start.y,.146+(.805-.19*gate)*k*rebound,take)-p.lift
   }
+  if(p.footwork?.bounce){
+   const {u,kind,start,bounce,side,from}=p.footwork,k=this.teams?this.scale(p):1;
+   const take=smooth01(u/.21),gate=Math.sin(Math.PI*u),snatch=smooth01((u-bounce+.12)/.36);
+   let hand=interpolate(from,side,snatch),reach=.46*hand,depth=.31,high=.86;
+   if(kind==='wrap'){
+    // Follow the belt line from the outside hip and bounce behind the heels.
+    const w=smooth01((u-.18)/.64);
+    reach=-side*.55*Math.cos(Math.PI*w);depth=.25-.78*Math.sin(Math.PI*w);
+    hand=reach/.55;high=.73
+   }else if(kind==='sham'){
+    const sell=Math.sin(Math.PI*cap(u/.78,0,1));
+    reach=hand*(.46+.21*sell);depth+=.47*sell;high=.95
+   }else if(kind==='hesi'){
+    const fake=smooth01(u/.3)*smooth01((.61-u)/.24);
+    reach*=1-.69*fake;depth+=.11*fake;
+    high=.86+.92*fake
+   }else{depth+=.18*gate;reach*=1+.2*gate}
+   const phase=u<bounce?u/bounce:(1-u)/(1-bounce);
+   const height=.146+high*k*(1-phase*phase)+(kind==='hesi'?.31*smooth01(u/.32)*smooth01((.56-u)/.22):0);
+   p.sideMix=hand;x=interpolate(start.x,k*reach,take);z=interpolate(start.z,k*depth,take);h=interpolate(start.y,height,take)
+  }
   if(p.catchTime){
    const q=smooth01(p.catchTime/.22);x=interpolate(x,p.receive.x,q);h=interpolate(h,p.receive.y,q);z=interpolate(z,p.receive.z,q)
   }
@@ -357,7 +434,7 @@ class Match {
    const q=smooth01(this.charge/.216),r=smooth01((this.charge-.15)/.56),start=this.gather,k=this.teams?this.scale(p):1;
    x=interpolate(start.x,(-.15+.03*r)*k,q);h=interpolate(start.y,(1.02+.39*r)*k,q);z=interpolate(start.z,(.43-.065*r)*k,q)
   }
-  if(this.action){
+  if(this.action&&!this.action.touch){
    const m=this.action,u=cap(m.t/m.len,0,1),{scale:k,hand:r}=p.finish;
    // Two hands secure the ball first. Separate the guide hand as the arm extends.
    const gather=smooth01(u/.32),rise=smooth01((u-.23)/.54),snap=smooth01((u-.71)/.29);
@@ -396,6 +473,14 @@ class Match {
     h+=k*((1.81-dip)*set+.268*flick)
    }
   }
+  if(this.action?.touch){
+   const m=this.action,u=cap(m.t/m.len,0,1),{scale:k,hand:r}=p.finish;
+   const gather=smooth01(u/.32),up=smooth01((u-(m.touch==='bank'?.41:.23))/(m.touch==='bank'?.59:.77)),hook=m.touch!=='float';
+   const sweep=Math.sin(up*Math.PI);
+   x=interpolate(m.start.x,r*k*(.19+(hook?.41:.06)*sweep+(hook?.16:0)*up),gather);
+   z=interpolate(m.start.z,k*(.42-(hook?.25:.09)*up),gather);
+   h=interpolate(m.start.y,k*(1.08+.99*up),gather)
+  }
   if(p.punch?.form==='fake'&&!this.action){
    const k=this.scale(p),u=p.punch.t/p.punch.len;
    const up=smooth01(u/.47)*smooth01((1-u)/.51);
@@ -410,6 +495,15 @@ class Match {
   const ascent=cap((u-plant)/(1-plant),0,1);
   p.lift=p.finish.peak*ascent*(2-ascent);
   p.angle=m.origin+m.turn*smooth01(u/.36);
+  if(m.touch){
+   const dir=m.origin+m.turn,hook=m.touch!=='float',bank=m.touch==='bank';
+   const spring=cap((u-(bank?.46:.24))/(bank?.54:.76),0,1);
+   const reach=Math.min(m.d*.48,hook?.26:.68)*smooth01(u);
+   p.lift=p.finish.peak*spring*(2-spring);
+   if(hook)p.angle-=p.finish.hand*(bank?2.91*smooth01(u/.4)-1.61*smooth01((u-.4)/.6):1.28*smooth01(u/.66));
+   p.x=m.x+Math.sin(dir)*reach;p.z=m.z+Math.cos(dir)*reach;
+   this.hand();return false
+  }
   if(m.style==='reverse')p.angle+=m.twist*Math.PI*smooth01((u-.20)/.65);
   if(m.style==='poster')p.lift+=.16*Math.sin(Math.PI*ascent);
   if(close){
@@ -437,8 +531,8 @@ class Match {
   const perfect=Math.abs(timing-.7)<.121;
   const contest=def.stun?0:cap((1.95-gap)/1.3,0,1)*(m.orb==="ghost"?.22:1);
   const chance=(dunk?.97:d<4?.84:d<6.25?.72:.55)-(dunk?0:Math.abs(timing-.7)*.84)-contest*(def.jump?.53:.25)+(p.team?(this.hard?.1:-.1):.08)+(m.accuracy||0);
-  const good=ult||m.orb==="dragon"&&perfect||(!this.full||d<=8.4?(!p.team&&perfect&&!dunk&&contest<.85||Math.random()<chance):Math.random()<Math.min(.55,chance)*Math.exp(-.38*(d-8.4)));
-  const len=dunk?.105:m.layup?.523:.64+Math.min(d,12)*.055,theta=Math.random()*Math.PI*2;
+  const good=ult||m.orb==="dragon"&&perfect||(!this.full||d<=8.4?(!p.team&&perfect&&!dunk&&!m.touch&&contest<.85||Math.random()<chance):Math.random()<Math.min(.55,chance)*Math.exp(-.38*(d-8.4)));
+  const len=m.touch==='bank'?.85:m.touch==='float'?.91:m.touch==='hook'?.73:dunk?.105:m.layup?.523:.64+Math.min(d,12)*.055,theta=Math.random()*Math.PI*2;
   const miss=good?.032:.235;
   let end={x:Math.cos(theta)*miss,z:(p.rimZ||0)+Math.sin(theta)*miss,y:3.05};
   p.follow=dunk?.425:m.layup?.435:.56;
@@ -450,6 +544,11 @@ class Match {
   // A defender who moved away before contact doesn't count as a poster.
   const style=m.style==='poster'&&(m.guard.down||dist(p,m.guard)>1.12)?null:m.style;
   this.fly={type:'shot',from:p,style,t:0,len,start:{...this.ball},end,points,ult,dunk,layup:m.layup,good,perfect};
+  if(m.touch){
+   this.fly.touch=m.touch;
+   // The glass sits 41 cm past the rim. The centre stays a ball radius in front.
+   if(m.touch==='bank')this.fly.board={x:cap(p.x*.21,-.46,.46),y:3.47,z:(p.rimZ||0)+(p.rimZ?.265:-.265)}
+  }
   if(!p.team){this.gain(ult?0:10);if(!dunk&&!m.layup&&!ult)this.say(perfect?'完美出手':timing<.58?'出手偏早':'出手偏晚','pass')}
   this.owner=null;this.action=null
  }
@@ -460,16 +559,67 @@ class Match {
   if(this.action&&o.finish){
    o.finish.peak=o.lift;o.shoot=o.finish.descent=Math.max(.14,Math.sqrt(o.lift/5))
   }
-  this.rebound((p.x-o.x)*-2.6,o.rimZ?-3.5:3.5,1.25);
+  this.rebound((p.x-o.x)*-2.6,o.rimZ?-3.5:3.5,1.25,true);
  }
- rebound(vx,vz,vy){
-  this.owner=null;this.action=null;this.fly={type:'loose',vx,vz,vy,t:0};this.charge=null
+ get boardLive(){return !!this.fly?.boardPlay||this.fly?.type==='shot'}
+ get boardSpot(){
+  if(!this.loose||!this.fly.boardPlay)return null;
+  const b=this.ball,f=this.fly;
+  // Forecast the descending ball at reach height, not its eventual floor bounce.
+  const t=cap((f.vy+Math.sqrt(Math.max(0,f.vy*f.vy+19.62*(b.y-2.39))))/9.81,0,.84);
+  const wall=(x,l,r)=>x<l?l+.7*(l-x):x>r?r-.7*(x-r):x;
+  return {x:wall(b.x+f.vx*t,-6.6,6.6),z:wall(b.z+f.vz*t,-.84,this.endZ+.1),t,
+   ready:t>.16&&t<.43&&b.y>1.8}
+ }
+ boxed(q,b){
+  const dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz);
+  if(d<.48)return false;
+  return this.players.some(p=>{
+   if(!p.box||p.team===q.team||p.stun||p.down||p.jump)return false;
+   const x=p.x-q.x,z=p.z-q.z,a=(dx*x+dz*z)/d;
+   return a>.24&&a<Math.min(d+.2,1.22)&&Math.abs(x*dz-z*dx)<.69*d
+  })
+ }
+ chaseBoard(p){
+  const spot=this.boardSpot;if(!spot)return this.ball;
+  const d=dist(p,spot);
+  if(!p.jump&&!p.stun&&!p.shoot&&!p.down&&this.ball.y>1.78&&d<1.18){
+   if(spot.t<.32&&spot.t>.09&&!this.boxed(p,spot)){p.jump=.68;p.box=false}
+   else if(spot.t>=.32&&d<.74&&p.stamina>20)p.box=true
+  }else if(d>.9)p.box=false;
+  return spot
+ }
+ grabBoard(){
+  const b=this.ball,f=this.fly;
+  if(f.t<.155||b.y>3.48)return;
+  let winner=null,best=-Infinity;
+  for(const q of this.players){
+   if(q.stun||q.down||q.shoot||q.punch)continue;
+   const d=dist(q,b),jump=q.jump>0,magnet=this.buff(q,'magnet');
+   const reach=(jump?2.04:1.65)*(this.teams?this.scale(q):1)+q.lift;
+   if(b.y>reach||d>(magnet?3.25:jump?1.29:.97)||!magnet&&this.boxed(q,b))continue;
+   const rating=(jump?.32+q.lift*.4:0)+(q.box?.28:0)-d;
+   if(rating>best){best=rating;winner=q}
+  }
+  if(!winner)return;
+  const p=winner,high=p.jump&&p.lift>.51&&b.y>1.93;
+  this.own(p);p.catchTime=.22;p.receive=this.localBall(p);p.beat=.08;
+  if(!f.boardPlay){this.say(p.team?'对方拿球':'抢到球');return}
+  if(!p.team){
+   this.stats.rebounds++;this.gain(high?20:14);
+   if(high){this.stats.timedBoards++;p.outlet=this.elapsed+1.45}
+  }
+  this.say(p.team?'对方篮板':high?(this.size>1?'高点摘板 · 快传':'高点摘板 · 真气 +20'):'抢到篮板','pass')
+ }
+ rebound(vx,vz,vy,boardPlay=false){
+  this.doubleDrive=null;this.runner=false;
+  this.owner=null;this.action=null;this.fly={type:'loose',vx,vz,vy,t:0,boardPlay};this.charge=null
  }
  basket(f){
   const team=f.from.team;this.score[team]+=f.points;
   if(!team){this.stats.hits++;if(f.dunk)this.stats.dunks++;if(f.layup)this.stats.layups++;this.gain(f.ult?0:16)}else this.gain(13);
   this.net=.55;this.shake=f.dunk?.27:.09;this.dead=.88;this.fly=null;this.next=1-team;
-  this.say((team?'对方':f.dunk?(dunkNames[f.style]||'暴扣'):f.layup?'上篮':f.points===3?'三分命中':'空心入网')+'  +'+f.points,f.dunk?'slam':'net');
+  this.say((team?'对方':f.dunk?(dunkNames[f.style]||'暴扣'):f.touch?trickNames[f.touch]:f.layup?'上篮':f.points===3?'三分命中':'空心入网')+'  +'+f.points,f.dunk?'slam':'net');
  }
  flight(dt){
   const f=this.fly,b=this.ball;if(!f)return;f.t+=dt;
@@ -478,20 +628,30 @@ class Match {
    if(b.y<.135){b.y=.135;f.vy*=-.61;f.vx*=.78;f.vz*=.78;if(f.vy>.8)this.emit('','bounce',cap(f.vy/4.2,.21,1.1))}
    if(Math.abs(b.x)>6.6)f.vx*=-.7;if(b.z>this.endZ+.1||b.z<-.84)f.vz*=-.7;
    b.x=cap(b.x,-6.6,6.6);b.z=cap(b.z,-.84,this.endZ+.1);
-   const q=this.players.filter(q=>!q.stun&&f.t>.16&&b.y<(q.jump?2.68:1.65)&&dist(q,b)<(this.buff(q,"magnet")?3.25:q.jump?1.36:.97)).sort((a,c)=>dist(a,b)-dist(c,b))[0];
-   if(q){this.own(q);this.say(q.team?'对方篮板':'抢到篮板');if(!q.team)this.gain(14)}
+   this.grabBoard();
    return
   }
   const pass=f.type==='pass',load=pass?f.load:0;
   if(pass&&f.t<load){
    const q=smooth01(f.t/load);
-   for(const k of ['x','y','z'])b[k]=interpolate(f.start[k],f.out[k],q);
+   if(f.behind){
+    const path=[f.start,f.hip,f.back,f.out],i=Math.min(2,Math.floor(q*3));
+    for(const k of ['x','y','z'])b[k]=interpolate(path[i][k],path[i+1][k],q*3-i)
+   }else for(const k of ['x','y','z'])b[k]=interpolate(f.start[k],f.out[k],q);
    return
   }
   const u=cap((f.t-load)/(f.len-load),0,1),e=f.end||{x:f.target.x-f.dx*.4,y:1.31*(this.teams?this.scale(f.target):1),z:f.target.z-f.dz*.4};
   const start=pass?f.out:f.start;
   for(const k of ['x','y','z'])b[k]=start[k]+(e[k]-start[k])*u;
   b.y+=(pass?f.loft:4.905*f.len*f.len)*u*(1-u);
+  if(f.board){
+   const bank=u>=.73;
+   const a=bank?f.board:start,c=bank?e:f.board,r=bank?(u-.73)/.27:u/.73;
+   for(const k of ['x','y','z'])b[k]=interpolate(a[k],c[k],r);
+   b.y+=4.905*(f.len*(bank?.27:.73))**2*r*(1-r);
+   if(bank&&!f.glass){f.glass=true;this.emit('','rim',.44)}
+  }
+  if(f.behind){const curl=4*f.bend*u*(1-u);b.x+=f.dz*curl;b.z-=f.dx*curl}
   if(f.type==='pass'){
    const snag=this.players.find(p=>p.team!==f.from.team&&!p.stun&&((p.swipe>0&&dist(p,b)<.83)||(this.has(p,"pole")&&dist(p,b)<1.5&&u>.2&&u<.86)));
    if(snag){this.own(snag);this.say('传球被截');return}
@@ -502,7 +662,7 @@ class Match {
    const blocker=this.players.find(p=>p.team!==f.from.team&&!p.stun&&p.jump>.12&&p.jump<.61&&dist(p,b)<(this.combo(p,3)?2.2:1.15)&&b.y<(this.has(p,"spring")||p.airJump?3.43:2.97));
    if(blocker&&!f.protected)return this.block(blocker);
    if(u===1){
-    if(f.good)this.basket(f);else{this.say('抢篮板','rim');this.rebound(f.end.x*11,(f.from.rimZ?-1:1)*(2+Math.random()*1.7),1.65)}
+    if(f.good)this.basket(f);else{this.say('抢篮板','rim');this.rebound(f.end.x*11,(f.from.rimZ?-1:1)*(2+Math.random()*1.7),1.65,true)}
    }
   }
  }
@@ -510,8 +670,7 @@ class Match {
   const o=this.owner,opp=this.assignment(p),b=this.ball;
   let tx=p.x,tz=p.z,speed=p.team?(this.hard?4.55:3.62):3.85;
   if(this.loose){
-   tx=b.x;tz=b.z;
-   if(!p.jump&&b.y>1.6&&b.y<2.6&&dist(p,b)<1&&Math.random()<dt*3)p.jump=.68
+   const spot=this.chaseBoard(p);tx=spot.x;tz=spot.z
   }else if(p===o){
    this.aiTime+=dt;let g=dist(this.enemy(p),p),d=dist(p);
    tx=Math.sin(this.aiTime*2.8+p.i)*1.85;tz=1.16;
@@ -567,6 +726,10 @@ class Match {
    if(this.buff(p,'reverse'))rate*=-1;
    if(this.buff(p,'frozen'))rate*=.48;
    if(p.guard||p.windup!==null)rate*=.36;
+   if(p.box){
+    if(!this.boardLive||p.stun||p.shoot||p.punch||p.down||p.jump||p.guard||p.stamina<1)p.box=false;
+    else{rate*=.33;p.stamina-=dt*11}
+   }
    if(p.punch)rate*=.41;
    vx*=rate;vz*=rate;
    if(p.footwork&&(this.owner!==p||p.stun||p.shoot||p.down||p.footwork.u>=1)){
@@ -599,8 +762,9 @@ class Match {
    if(p===this.owner)p.runTime=speed>2.15&&!p.drive?.14:Math.max(0,p.runTime-dt);
    p.phase+=Math.min(18,Math.min(1,speed*1.6)*(6.6+speed*1.24))*dt;
    let look=this.demo===2&&p.team?this.user:p.pass&&this.fly?.from===p&&this.fly.type==='pass'?this.fly.target:p===this.owner?{x:0,z:p.rimZ||0}:this.ball;
+   if(p.box&&this.loose)look=this.boardSpot||this.ball;
    let ang=Math.atan2(look.x-p.x,look.z-p.z);
-   if(this.full&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
+   if(this.full&&!p.box&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
     // Run upcourt with the hips turned, then square up to the handler or the rim in traffic.
     const target=this.owner||this.ball;
     const space=p===this.owner?rimDistance(p):dist(p,target);
@@ -608,7 +772,9 @@ class Match {
     const turn=Math.atan2(p.vx,p.vz)-ang;
     ang+=Math.atan2(Math.sin(turn),Math.cos(turn))*run
    }
-   if(!p.shoot&&!p.punch&&!p.down)p.angle+=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle))*Math.min(1,dt*15);
+   if(this.fly?.behind&&this.fly.from===p&&p.pass){
+    const f=this.fly;p.angle=f.origin+f.twist*smooth01(f.t/f.load)
+   }else if(!p.shoot&&!p.punch&&!p.down)p.angle+=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle))*Math.min(1,dt*15);
    if(p.footwork){
     const {u,kind,angle,side}=p.footwork;
     const rim=Math.atan2(-p.x,(p.rimZ||0)-p.z);
@@ -621,7 +787,11 @@ class Match {
   for(let p of this.players){
    for(let q of this.players)if(q.i>p.i){
     let d=dist(p,q)||.001;
-    if(d<.75&&!p.down&&!q.down&&!p.dash&&!q.dash&&!p.shoot&&!q.shoot){let a=Math.min((.75-d)*.5,(p.landing||q.landing)?dt*3.6:.375)/d,dx=(p.x-q.x)*a,dz=(p.z-q.z)*a;p.x+=dx;p.z+=dz;q.x-=dx;q.z-=dz}
+    if((p.box||q.box)&&p.team!==q.team&&d<1.04&&!p.down&&!q.down){
+     const push=Math.min(1.04-d,dt*5)/d,w=p.box&&q.box?.5:p.box?.08:.92;
+     const x=(p.x-q.x)*push,z=(p.z-q.z)*push;
+     p.x+=w*x;p.z+=w*z;q.x-=(1-w)*x;q.z-=(1-w)*z;
+    }else if(d<.75&&!p.down&&!q.down&&!p.dash&&!q.dash&&!p.shoot&&!q.shoot){let a=Math.min((.75-d)*.5,(p.landing||q.landing)?dt*3.6:.375)/d,dx=(p.x-q.x)*a,dz=(p.z-q.z)*a;p.x+=dx;p.z+=dz;q.x-=dx;q.z-=dz}
    }
    p.x=cap(p.x,-6.55,6.55);p.z=cap(p.z,-.78,this.endZ)
   }

@@ -59,6 +59,7 @@ class Arena extends Match {
   }
  }
  restore(p){
+  p.kungReady=p.dragonUntil=p.redirectUntil=0;
   Object.assign(p,{stamina:100,poise:100,guard:0,down:0,inv:0,punch:null,queued:false,windup:null,chain:0,lastHit:-10,combo:0,opening:0,counter:0,counterId:-1,cut:null,pushX:0,pushZ:0,fightCD:0,waitAI:.92+p.i*.18,flash:0,fallTime:0,airJump:false,twins:0,spin:0,spinCD:0,windHold:0,poseTime:0})
  }
  reset(team){
@@ -200,6 +201,13 @@ class Arena extends Match {
  }
  hit(p,q,attack){
   if(q.inv||q.down||q.shoot||q.lift>.55)return false;
+  if(q.redirectUntil>this.age&&!q.stun){
+   // Redirect one committed attack, leaving possession to be contested.
+   q.redirectUntil=0;q.punch=p.punch=null;q.fightCD=0;
+   p.stun=.58;p.pushX=8*Math.cos(q.angle);p.pushZ=-8*Math.sin(q.angle);
+   if(q===this.user){this.gain(16);q.counter=this.age+.52;q.counterId=p.i}
+   this.spark(q,'parry');this.say('借力打力 · 反击','parry');return false
+  }
   if(q.dash){if(q===this.user){this.gain(12);this.say('极限闪避','dash');this.slowMotion=.12}return false}
   if(this.buff(q,'dummy')){
    this.teams[q.team].buff.dummy=0;this.traps.push({x:q.x,z:q.z,life:1.3,dummy:true});
@@ -242,7 +250,60 @@ class Arena extends Match {
   }
   q.guard=0;return true
  }
+ // Every technique has a tell, one stamina payment and a shared recovery.
+ technique(p,tech){
+  const forms={
+   lion:['stomp',.41,.82,2.38,.44,.82,29],
+   frog:['double',.48,.89,1.52,.95,1.13,32],
+   dragon:['palm',.26,.56,1.88,.54,.25,24],
+   lastPalm:['double',.22,.76,2.32,1.05,1.38,14],
+   redirect:['circle',.24,.72,0,0,0,18]
+  };
+  const [form,delay,len,reach,power,force,cost]=forms[tech];
+  const finisher=tech==='lastPalm';
+  if(!finisher&&p.kungReady>this.age){
+   if(p===this.user)this.say('调息中 · '+(p.kungReady-this.age).toFixed(1)+' 秒');
+   return false
+  }
+  if(p.fightCD||p.punch||p.guard||p.shoot||p.stun||p.jump||p.down||p.dash||p.footwork||!this.spend(p,cost))return false;
+  if(!finisher)p.kungReady=this.age+(p.team?7:tech==='redirect'?2.5:3.8);
+  p.dragonUntil=p.combo=p.opening=0;p.queued=false;
+  const q=this.enemy(p);
+  const angle=Math.atan2(q.x-p.x,q.z-p.z);
+  const origin=p.angle,turn=Math.atan2(Math.sin(angle-origin),Math.cos(angle-origin));
+  if(tech==='redirect')p.redirectUntil=this.age+.41;
+  p.punch={tech,origin,turn,heavy:true,chain:0,form,t:0,delay,len,reach,power,force,landed:false,moveName:trickNames[tech]};
+  p.fightCD=len;
+  this.say((p.team?'对手 · ':'')+trickNames[tech],tech==='lion'?'power':'dash');
+  return true
+ }
+ techniqueHit(p,a){
+  if(a.tech==='redirect')return false;
+  let hit=false;
+  const area=a.tech==='lion';
+  for(const q of this.players.filter(q=>q.team!==p.team).sort((q,r)=>dist(p,q)-dist(p,r))){
+   const d=dist(p,q),front=(q.x-p.x)*Math.sin(p.angle)+(q.z-p.z)*Math.cos(p.angle);
+   if(d>a.reach||(!area&&front<d*.51)||area&&q.jump)continue;
+   const ok=this.hit(p,q,a);
+   hit=hit||ok;
+   if(!p.punch||!area)break
+  }
+  if(hit&&a.tech==='dragon'&&p.punch===a){
+   p.dragonUntil=this.age+1.14;
+   if(p===this.user)this.say('命中 · 再按出招接亢龙有悔','punch')
+  }
+  return hit
+ }
+ tryKung(p){
+  if(!p.team||p.i!==1||this.demo||this.stage?.lesson||this.action||this.fly||this.dead||!this.owner||
+   !(this.hard||this.stage?.index>=9)||this.age<5||p.waitAI||p.windup!==null||p.stamina<34||this.grace>.1)return false;
+  const d=dist(p,this.user);
+  if(p.dragonUntil>this.age&&d<2.22)return this.technique(p,'lastPalm');
+  if(p.kungReady>this.age||d>2.78||this.user.down||this.user.jump||this.user.shoot)return false;
+  return this.technique(p,d>2?'frog':this.owner===p?'lion':'dragon')
+ }
  swing(p,a){
+  if(a.tech)return this.techniqueHit(p,a);
   let landed=false;
   if(a.skill===0||a.skill===2)return false;
   for(let q of this.players){
@@ -272,11 +333,45 @@ class Arena extends Match {
   const o=this.owner;
   return this.age<p.counter&&o?.i===p.counterId&&o.team!==p.team&&o.stun>0&&!this.action&&!p.cd&&!p.stun&&!p.punch&&!p.jump&&!p.dash&&this.grace<=0&&dist(p,o)<1.38
  }
- cancelHeld(){this.buffer=null;this.charge=null;for(const p of this.players)if(!p.team){p.guard=0;p.windup=null;p.queued=false;if(p.punch)p.punch.follow=null}}
+ touchAttack(p,kind,x,z){
+   this.touchShot=kind;
+   try{this.shoot(p,false,.61)}finally{this.touchShot=null}
+   const m=this.action;if(m?.p!==p)return;
+   m.touch=p.finish.touch=kind;
+   m.len=kind==='float'?.47:kind==='bank'?.79:.61;
+   p.finish.peak=kind==='float'?.49:.54;p.shoot=m.len+p.finish.descent;
+   const side=Math.sign(((p.rimZ||0)-p.z)*x+p.x*z);
+   if(kind==='hook'&&side)p.finish.hand=side;
+   const clean=kind==='bank'?Math.abs(p.x)>.58:kind==='float'?m.d>1.95:dist(p,this.enemy(p))<1.65;
+   m.accuracy=(m.accuracy||0)+(clean?.075:-.096);
+   this.say(trickNames[kind],'jump')
+ }
+ behindPass(p){
+   this.throwTo(p);
+   const f=this.fly;if(f?.type!=='pass')return;
+   const s=p.side,c=Math.cos(p.angle),h=Math.sin(p.angle);
+   const point=(x,y,z)=>({x:p.x+c*x+h*z,y,z:p.z-h*x+c*z});
+   const aim=Math.atan2(f.dx,f.dz)+s*2.35-p.angle;
+   const twist=Math.atan2(Math.sin(aim),Math.cos(aim));
+   const angle=p.angle+twist;
+   Object.assign(f,{behind:true,origin:p.angle,twist,load:f.load+.15,len:f.len+.15,bend:s*Math.min(.77,dist(p,f.target)*.19),
+    hip:point(s*.49,.96,-.08),back:point(0,1.01,-.44),
+    out:{x:p.x-.47*s*Math.cos(angle)-.32*Math.sin(angle),y:1.1,z:p.z+.47*s*Math.sin(angle)-.32*Math.cos(angle)}});
+   p.pass=.46;this.say(trickNames.behind,'pass')
+ }
+ cancelHeld(){this.doubleDrive=null;this.runner=false;this.buffer=null;this.charge=null;for(const p of this.players)if(!p.team){p.box=false;p.guard=0;p.windup=null;p.queued=false;if(p.punch)p.punch.follow=null}}
  input(k,down,x=0,z=0){
   const p=this.user;
   if(this.finished||this.dead>0)return;
   if(!down){
+   if(k==='move'&&this.doubleDrive)this.doubleDrive.lifted=true;
+   if(k==='shot'&&this.runner){
+    this.runner=false;
+    if(this.owner===p&&this.charge!==null&&this.charge<.158&&!p.stun&&!p.down&&rimDistance(p)<=4.8){
+     this.charge=null;this.pullup=false;return this.touchAttack(p,'float',x,z)
+    }
+   }
+   if(k==='move')p.box=false;
    if(p.punch?.follow?.key===k){p.punch.follow.released=true;return}
    if(this.buffer?.key===k){this.buffer.released=true;return}
    if(k==='guard'){p.guard=0;return}
@@ -284,6 +379,23 @@ class Arena extends Match {
     if(p.windup!==null){const heavy=p.windup>=.38;p.windup=null;this.strike(p,heavy)}return
    }
    return super.input(k,false,x,z)
+  }
+  if(this.boardLive&&(k==='move'||k==='shot')&&!p.down&&!p.stun&&!p.jump&&!p.punch&&!p.dash&&!p.shoot){
+   p.guard=0;p.windup=null;this.doubleDrive=null;
+   if(k==='move'){p.box=p.stamina>5;return}
+   p.box=false;p.jump=.68;p.airJump=false;p.windHold=this.combo(p,3)?.39:0;
+   this.emit('','jump');return
+  }
+  if(k==='fight'&&p.dragonUntil>this.age&&p.punch?.tech==='dragon'&&(p.stamina>=14||this.buff(p,'wind'))){
+   p.punch=null;p.fightCD=0
+  }
+  // The first tap starts moving immediately. A second press changes the
+  // footwork in flight without paying twice or extending dash invulnerability.
+  const first=this.doubleDrive;this.doubleDrive=null;
+  if(k==='move'&&first?.lifted&&this.age<=first.until&&this.owner===p&&first.player===p.i&&
+     (p.dash||p.footwork)&&!p.stun&&!p.down&&!p.shoot&&!p.punch){
+   const kind=this.trickPick(first,'move',x,z);
+   this.trickDrive(p,kind,x,z);this.say(trickNames[kind],'dash');return
   }
   if(k==='move'&&this.canCounter(p)){
    p.guard=p.counter=0;this.steal(p,false);return
@@ -299,6 +411,10 @@ class Arena extends Match {
   }
   // A quick tap during a drive or incoming pass survives the animation lock.
   const receive=this.fly?.type==='pass'&&!this.team?this.fly.target:null;
+  // Keep a pass or putback tapped during the descent from a high catch.
+  if((k==='pass'||k==='shot')&&p.jump&&this.owner===p&&p.outlet>this.elapsed){
+   this.buffer={player:p.i,key:k,x,z,released:false,until:this.elapsed+p.jump+.18};return
+  }
   if((k==='shot'||k==='pass'||k==='move'&&receive)&&(receive||this.owner===p&&(p.dash||p.footwork||p.punch&&p.punch.len-p.punch.t<.155))){
    this.buffer={player:(receive||p).i,key:k,x,z,released:false,until:this.elapsed+(receive?this.fly.len-this.fly.t+.15:p.footwork?p.footwork.len+.12:.34)};return
   }
@@ -310,7 +426,25 @@ class Arena extends Match {
    return
   }
   if(k==='guard'){if(p.stamina>8&&!p.guard){p.guard=.001;p.windup=null}return}
+  if(k==='tech'||k==='fight'&&p.guard){
+   p.guard=0;p.windup=null;
+   return this.technique(p,this.trickPick(p,'fight',x,z))
+  }
   if(p.guard||p.windup!==null)return;
+  if(k==='fight'&&p.dragonUntil>this.age){this.technique(p,'lastPalm');return}
+  if(this.owner===p){
+   if(k==='shot'&&!this.buff(p,'giant')){
+    const finish=this.touchFinish(p,x,z);
+    this.runner=finish==='float';
+    if(finish&&!this.runner)return this.touchAttack(p,finish,x,z)
+   }
+   if(k==='pass'&&this.size>1){
+    const mate=this.mate(p);
+    if(this.backPass(p,mate)&&!mate.stun&&!mate.down&&!mate.shoot){
+     this.behindPass(p);if(link)this.boostPass(.87);return
+    }
+   }
+  }
   if(k==='fight'){if(!p.fightCD)p.windup=0;return}
   if(k==='heavy'){this.strike(p,true);return}
   if(k==='move'&&!p.cd&&(this.owner===p||this.loose||Math.hypot(x,z)>.18)){
@@ -329,6 +463,8 @@ class Arena extends Match {
     p.cut={x:p.dx,z:p.dz,side,len:p.dash}
    }else p.cut=null;
    if(!neutral&&this.owner===p&&!this.has(p,'blink')&&!this.combo(p,4))this.startDrive(p);
+   if(this.owner===p&&!this.has(p,'blink')&&!this.combo(p,4)&&!this.buff(p,'reverse'))
+    this.doubleDrive={player:p.i,x:p.x,z:p.z,rimZ:p.rimZ||0,until:this.age+.25,lifted:false};
    if(this.combo(p,1))p.twins=2;
    if(this.combo(p,4))p.spin=.45;
    this.gain(6);this.emit('','dash');return
@@ -420,16 +556,24 @@ class Arena extends Match {
   for(let p of this.players){
    for(const k of ['poseTime','inv','down','waitAI','flash','fightCD','twins','spin','spinCD'])p[k]=Math.max(0,p[k]-dt);
    if(!p.poseTime)p.poise=Math.min(100,p.poise+dt*19);
+   if(p.stun||p.down){p.dragonUntil=p.redirectUntil=0;if(p===this.user){this.doubleDrive=null;this.runner=false}}
    if(p.guard){
     p.guard+=dt;p.stamina=Math.max(0,p.stamina-dt*15);
     if(!p.stamina||p!==this.user&&p.guard>=(p.guardAI||.4))p.guard=0
-   }else if(!p.punch&&p.windup===null&&!p.dash)p.stamina=Math.min(100,p.stamina+dt*23);
+   }else if(!p.box&&!p.punch&&p.windup===null&&!p.dash)p.stamina=Math.min(100,p.stamina+dt*23);
    if(p.windup!==null){
     p.windup+=dt;
     if(p.windup>=(p===this.user?.62:.45)){p.windup=null;this.strike(p,true)}
    }
    if(p.punch){
-    const a=p.punch;a.t+=dt;
+    const a=p.punch,prev=a.t;a.t+=dt;
+    if(a.tech)p.angle=a.origin+a.turn*smooth01(a.t/Math.min(.18,a.delay*.67));
+    if(a.tech==='frog'||a.tech==='dragon'){
+     const frog=a.tech==='frog',at=frog?.24:.04;
+     const step=t=>smooth01((t-at)/(a.delay-at));
+     const advance=Math.min((step(a.t)-step(prev))*(frog?1.64:.46),Math.max(0,dist(p,this.enemy(p))-.84));
+     p.x+=advance*Math.sin(p.angle);p.z+=advance*Math.cos(p.angle)
+    }
     if(a.t>=a.delay&&!a.landed){a.landed=true;this.swing(p,a)}
     if(a.t>=a.len){p.punch=null;p.fightCD=0;if(p.queued&&p===this.user&&!p.stun){p.queued=false;this.strike(p)}}
    }
@@ -452,14 +596,18 @@ class Arena extends Match {
  tick(dt,x=0,z=0){
   if(this.finished)return;
   if(this.slowMotion>0){this.slowMotion-=dt;dt*=.76}
-  if(this.dead<=0){this.updateLoot(dt);this.combat(dt)}
+  if(this.dead<=0){
+   this.updateLoot(dt);
+   if(this.doubleDrive&&this.age>this.doubleDrive.until)this.doubleDrive=null;
+   this.combat(dt)
+  }
   else for(let p of this.players)p.down=Math.max(0,p.down-dt);
   super.tick(dt,x,z);
   const b=this.buffer;
   if(b){
    const p=this.players[b.player];
    if(this.elapsed>b.until||this.team||this.dead||this.loose||this.finished||p.stun)this.buffer=null;
-   else if(this.owner===p&&!p.dash&&!p.footwork&&!p.punch){
+   else if(this.owner===p&&!p.jump&&!p.dash&&!p.footwork&&!p.punch){
     this.buffer=null;this.input(b.key,true,b.x,b.z);
     if(b.released)this.input(b.key,false)
    }

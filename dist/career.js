@@ -489,7 +489,7 @@ class MartialGame extends Arena{
   this.strike(p);return !!p.punch
  }
  ai(p,dt){
-  if(!this.stage&&(this.followCombo(p)||this.tryStyle(p)))return [0,0];
+  if(!this.stage&&(this.tryKung(p)||this.followCombo(p)||this.tryStyle(p)))return [0,0];
   return super.ai(p,dt)
  }
 }
@@ -567,9 +567,9 @@ class CourtGame extends MartialGame{
   const pace=(p.team?4.32+(this.fixture.quick?(this.hard?.24:-.27):0)-this.assist*.11-(this.fixture.chapter===7?.62:this.fixture.chapter===6?.36:0):4.92)+(role===0?.54:role===3?-.15:0);
   const depth=front(p.z),ballDepth=front((o||b).z);
   if(this.loose){
-   if(!p.jump&&b.y>1.55&&b.y<2.63&&dist(p,b)<1.05)p.jump=.66;
+   const spot=this.chaseBoard(p);
    const nearer=this.players.filter(a=>a.team===p.team&&dist(a,b)<dist(p,b)).length;
-   if(nearer<2)return toward(b.x,b.z,pace);
+   if(nearer<2)return toward(spot.x,spot.z,pace);
    return toward(side*(slot<3?4.3:2.1),front(Math.max(1.4,ballDepth+(p.team===t?2:-2))),pace)
   }
   if(o===p){
@@ -735,7 +735,7 @@ class CourtGame extends MartialGame{
   super.input(k,down,x,z);
   this.aimPass=null;
   if(!cd&&p.cd>0)p.cd*=1-.055*this.skills[p.dash?0:4];
-  if(!jump&&p.jump>0)p.jump+=.021*this.skills[5];
+  if(!jump&&p.jump>0&&!this.boardLive)p.jump+=.021*this.skills[5];
   if(link&&(p.dash||p.shoot||this.charge!==null||this.fly?.type==='pass'))this.linkUntil=this.age+2.8;
   if(k==='super'&&down&&energy===100&&this.energy<100)this.stats.specials++
  }
@@ -815,7 +815,7 @@ class CourtGame extends MartialGame{
   super.combat(dt)
  }
  ai(p,dt){
-  if(this.followCombo(p)||this.tryStyle(p))return [0,0];
+  if(this.tryKung(p)||this.followCombo(p)||this.tryStyle(p))return [0,0];
   if(this.fixture.team)return this.cupAI(p,dt);
   if(p.stun||p.shoot||p.punch||p.guard||p.windup!==null||p.jump||p.dash||this.loose||this.action||this.fly)return super.ai(p,dt);
   const o=this.owner;
