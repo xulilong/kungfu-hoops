@@ -139,7 +139,7 @@ html,body{margin:0;background:#081814}
 })();
 </script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="court.css">
-<main id="game" data-build="3.7.4-r1" inert>
+<main id="game" data-build="3.7.5-r1" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -168,9 +168,9 @@ html,body{margin:0;background:#081814}
   <button id="trip"></button><small id="roadSave"></small>
  </div>
  <div id="pad"></div><div id="stick"><div></div></div>
- <div id="actions"><button id="fight"><span>出招</span>
+ <div id="actions"><button id="fight"><span>格斗</span><b class="fixedHelp">↓ 格挡</b>
   <i class="dial" aria-hidden="true"><b id="fightTop">绝技</b><b id="fightRight">武学</b><b id="fightBottom">格挡</b><b id="fightLeft">传球</b><em id="fightHint" hidden></em></i>
-  <small>A</small></button><button id="guard"><span>格挡</span><small>Shift</small></button><button id="shot"><span>投篮</span><small>S</small></button><button id="move"><span>突破</span><b id="easyNote"></b><small>D</small></button><div id="easyPreview" hidden></div><button id="pass"><span>传球</span><small>W</small></button><button id="super"><span>绝技</span><small>空格</small></button></div>
+  <small>A</small></button><button id="guard"><span>格挡</span><small>Shift</small></button><button id="shot"><span>投篮</span><small>S</small></button><button id="move"><span>变向</span><small>D</small></button><div id="easyPreview" hidden></div><div id="burstCue" hidden>点格斗放大招</div><button id="pass"><span>传球</span><small>W</small></button><button id="super"><span>绝技</span><small>空格</small></button></div>
 </section>
 <section id="home" aria-label="功夫篮球">
  <div id="courtSun" aria-hidden="true"></div>

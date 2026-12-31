@@ -757,8 +757,8 @@ class CourtGame extends MartialGame{
   const reach=p.team?(this.foes[p.i]===3?.45:0):.105*this.skills[2]+((this.fixture.team?this.five[p.i/2-1]:this.partner)===4&&this.passUntil>this.age?.72:0);
   return kind==='layup'&&rimDistance(p)<1.82+reach+(this.age<p.reachUntil?.72:0)?'dunk':kind
  }
- shoot(p,ult,timing){
-  super.shoot(p,ult,timing);
+ shoot(p,ult,timing,finish){
+  super.shoot(p,ult,timing,finish);
   const a=this.action;if(!a||a.p!==p)return;
   if(this.age<p.riseUntil&&!a.dunk&&!a.layup){p.finish.peak+=.24;p.riseUntil=0}
   a.afterPass=this.passUntil>=this.age;a.linked=this.linkUntil>=this.age;

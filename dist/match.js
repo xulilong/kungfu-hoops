@@ -175,8 +175,8 @@ class Match {
    a.plantTravel=cap((distance-line)/distance*a.d/Math.max(.1,a.d-.415*f.scale),0,.32)
   }
  }
- shoot(p,ult,timing){
-  const d=rimDistance(p),type=ult?(this.school===0?'dunk':'jump'):this.touchShot?'layup':this.finishType(p);
+ shoot(p,ult,timing,finish){
+  const d=rimDistance(p),type=ult?(this.school===0?'dunk':'jump'):this.touchShot?'layup':finish||this.finishType(p);
   const dunk=type==='dunk',layup=type==='layup',close=dunk||layup;
   const hand=close?(Math.abs(p.x)>.38?-Math.sign(p.x):p.side):-1;
   const scale=this.teams?this.scale(p):1;
@@ -255,17 +255,17 @@ class Match {
   const fwd=(q.z-p.z)*((p.rimZ||0)-p.z)-(q.x-p.x)*p.x;
   return fwd<-.39*rimDistance(p)*dist(p,q)
  }
- trickDrive(p,kind,x,z){
+ trickDrive(p,kind,x,z,chosenSide){
   const d=rimDistance(p)||1,fx=-p.x/d,fz=((p.rimZ||0)-p.z)/d;
   const len={hesi:.64,wrap:.52,stride:.46,sham:.62}[kind];
-  const side=kind==='hesi'?p.side:kind==='sham'?-p.side:Math.sign(fz*x-fx*z)||-p.side;
+  const side=chosenSide||(kind==='hesi'?p.side:kind==='sham'?-p.side:Math.sign(fz*x-fx*z)||-p.side);
   p.footwork={kind,len,side,from:p.side,u:0,angle:p.angle,start:this.localBall(p),fx,fz,
    bounce:{hesi:.72,wrap:.51,stride:.42,sham:.39}[kind]};
   p.lift=0;p.oldSide=kind==='wrap'?-side:p.side;p.side=side;p.drive=len+.21;p.dash=kind==='hesi'?0:Math.min(.18,p.dash);
   p.stepTime=p.cutWindow=p.hesitate=p.catchTime=0;p.cut=null;p.handle='pound'
  }
- startDrive(p){
-  const kind=this.driveKind(p,p.dx,p.dz);if(!kind)return;
+ startDrive(p,kind=this.driveKind(p,p.dx,p.dz)){
+  if(!kind)return;
   const len={cross:.39,split:.42,turn:.49,stepback:.34}[kind];
   const side=Math.sign(((p.rimZ||0)-p.z)*p.dx+p.x*p.dz)||p.side;
   const from=kind==='stepback'?p.side:-side;
@@ -696,6 +696,39 @@ class Match {
   let dx=tx-p.x,dz=tz-p.z,r=Math.max(.65,Math.hypot(dx,dz));
   return [dx/r*speed,dz/r*speed]
  }
+ // A planted defender owns the lane in front of the handler. Resolve only
+ // the closing component along the contact normal. Sliding across the body
+ // and changing direction away from it are always allowed.
+ contain(o,g,d,dt){
+  if(this.demo||this.walkOn||this.yard||this.action||o.team===g.team||
+     g.down||g.stun||g.jump||g.shoot||g.punch||g.dash||o.down||o.stun||o.shoot||o.jump)return false;
+  const fx=-o.x,fz=(o.rimZ||0)-o.z,toRim=Math.hypot(fx,fz);
+  if(toRim<.25)return false;
+  const nx=(g.x-o.x)/d,nz=(g.z-o.z)/d;
+  const front=(nx*fx+nz*fz)/toRim;
+  if(front<=.14)return false;
+  const square=smooth01((front-.14)/.74);
+  const radius=.75+.22*square;
+  if(d>=radius)return false;
+  const closing=o.vx*nx+o.vz*nz,retreat=g.vx*nx+g.vz*nz;
+  const rush=o.dash||o.footwork;
+  const stop=rush&&square>.76&&closing>3.05&&closing-retreat>2.4;
+  if(stop){
+   o.dash=o.drive=0;o.footwork=o.cut=null;o.handle='pound';o.oldSide=o.side;
+   if(o===this.user)this.doubleDrive=null;
+   if(o===this.user||g===this.user)this.say(o===this.user?'突破受阻':'封住路线')
+  }
+  const shared=Math.max(0,retreat),brake=Math.max(0,closing-shared)*(stop?1:.6+.4*square);
+  o.vx-=nx*brake;o.vz-=nz*brake;
+  if(retreat<0){g.vx-=nx*retreat;g.vz-=nz*retreat}
+  // The attacker absorbs a drive. Running into an idle ball carrier cannot
+  // bulldoze them backward or award the defender a free steal.
+  const correction=Math.min(radius-d,dt*13);
+  const share=closing>0?cap(closing/(closing+Math.max(0,-retreat)),.35,1):0;
+  o.x-=nx*correction*share;o.z-=nz*correction*share;
+  g.x+=nx*correction*(1-share);g.z+=nz*correction*(1-share);
+  return true
+ }
  tick(dt,x=0,z=0){
   if(this.finished)return;
   this.elapsed+=dt;this.shake=Math.max(0,this.shake-dt);this.net=Math.max(0,this.net-dt);
@@ -746,7 +779,12 @@ class Match {
     }
     p.cutBeat=Math.max(0,p.cutBeat-dt)
    }
-   if(this.full&&p===this.user&&!p.dash&&!p.footwork&&!p.shoot&&!p.stun){
+   const marking=p===this.user&&this.owner?.team===1&&!this.action&&!p.jump&&!p.dash&&!p.stun&&
+    !p.shoot&&!p.guard&&!p.punch&&dist(p,this.owner)<2.6;
+   if(marking){
+    // Quicker lateral planting, no automatic pursuit or movement with a neutral stick.
+    smooth=1-Math.exp(-dt*48)
+   }else if(this.full&&p===this.user&&!p.dash&&!p.footwork&&!p.shoot&&!p.stun){
     // A short stick movement is a measured step. A hard cut plants before reversing.
     const speed=Math.hypot(p.vx,p.vz),wish=Math.hypot(vx,vz);
     const against=speed>2.1&&wish>1.3&&vx*p.vx+vz*p.vz<-.35*speed*wish;
@@ -762,6 +800,7 @@ class Match {
    if(p===this.owner)p.runTime=speed>2.15&&!p.drive?.14:Math.max(0,p.runTime-dt);
    p.phase+=Math.min(18,Math.min(1,speed*1.6)*(6.6+speed*1.24))*dt;
    let look=this.demo===2&&p.team?this.user:p.pass&&this.fly?.from===p&&this.fly.type==='pass'?this.fly.target:p===this.owner?{x:0,z:p.rimZ||0}:this.ball;
+   if(marking)look=this.owner;
    if(p.box&&this.loose)look=this.boardSpot||this.ball;
    let ang=Math.atan2(look.x-p.x,look.z-p.z);
    if(this.full&&!p.box&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
@@ -787,6 +826,8 @@ class Match {
   for(let p of this.players){
    for(let q of this.players)if(q.i>p.i){
     let d=dist(p,q)||.001;
+    if(d<.97&&this.owner&&(p===this.owner||q===this.owner)&&
+       this.contain(this.owner,p===this.owner?q:p,d,dt))continue;
     if((p.box||q.box)&&p.team!==q.team&&d<1.04&&!p.down&&!q.down){
      const push=Math.min(1.04-d,dt*5)/d,w=p.box&&q.box?.5:p.box?.08:.92;
      const x=(p.x-q.x)*push,z=(p.z-q.z)*push;
