@@ -189,9 +189,11 @@ for(const [group,clips] of [['bounce',['dribble','cross','turn','split','stepbac
  for(const [index,clip] of clips.entries()){
   if(index)els.moveNext.onclick();
   const tags=new Set();
+  assert(!/[{}]/.test(els.moveHow.textContent));
   for(let n=0;n<155;n++){
    step(1);const a=active.action;
    assert.equal(active.clip,clip);assert(els.moveName.textContent);
+   assert(els.playerKit.innerHTML.includes('>'+active.uniform[0].no+'</text>'));
    if(a)tags.add(a.style||(a.jelly?'jelly':a.pullup?'pullup':a.layup?'layup':a.dunk?'dunk':'jumper'));
    if(active.user.footwork)tags.add(active.user.footwork.kind);
    if(active.fly?.type==='pass'){assert.equal(active.skills[3],6);tags.add('pass')}

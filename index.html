@@ -1235,7 +1235,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #showcase nav button{width:clamp(3.65em,11.7vw,4.85em);padding-inline:.22em}
 @media(orientation:portrait){#showcase nav button{width:clamp(3.65em,11.7vh,4.85em)}}
 </style>
-<main id="game" data-build="3.7.1-r1" inert>
+<main id="game" data-build="3.7.1-r2" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -8118,14 +8118,29 @@ $('court').addEventListener('webglcontextrestored',()=>{
 try{window.tap?.onHide?.(hide)}catch{}
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
 const demoIds=['bounce','combo','jumper','fingerRoll','slam','face','passDemo'];
-// These are controller inputs, never a second animation system. The demo has no saved results.
+// Motion names share one input recipe across keyboard layouts and touch.
 const sequences=[
- [['dribble','自由运球','观察换手和拍球节奏'],['cross','大幅变向','横向 ＋ 突破'],['turn','转身运球','斜向篮筐 ＋ 突破'],['split','胯下运球','斜后方 ＋ 突破'],['stepback','后撤步','背离篮筐 ＋ 突破']],
- [['combo','三连击','贴近对手，连点三次出招']],
- [['pullup','急停跳投','跑动中按投篮，绿区松手'],['jumper','定点跳投','站定蓄力，绿区松手'],['fade','后撤步跳投','后撤步时按投篮']],
- [['layup','三步上篮','显示上篮时，向前投篮'],['jelly','果冻上篮','显示上篮时，横向 ＋ 投篮']],
- [['reverse','转身背扣','显示扣篮时，横向 ＋ 投篮'],['line','罚球线起扣','选飞龙，真气满时在线上放绝技'],['poster','隔人骑扣','有人守筐时，迎面扣篮'],['dunk','单手暴扣','冲向篮筐，近身扣篮']],
- [],[['pass','满级传球','沿青色轨迹看接球人']]
+ [
+  ['dribble','自由运球','观察换手和拍球节奏'],
+  ['cross','大幅变向','横向 ＋ {move}'],
+  ['turn','转身运球','斜向篮筐 ＋ {move}'],
+  ['split','胯下运球','斜后方 ＋ {move}'],
+  ['stepback','后撤步','背离篮筐 ＋ {move}']
+ ],
+ [['combo','三连击','贴近对手，连按三次{fight}']],
+ [
+  ['pullup','急停跳投','跑动中按住{shot}，绿区松手'],
+  ['jumper','定点跳投','站定按住{shot}，绿区松手'],
+  ['fade','后撤步跳投','后撤步时按{shot}']
+ ],
+ [['layup','三步上篮','朝篮筐跑，出现「上篮」时按{lay}'],['jelly','果冻上篮','出现「上篮」时，横向 ＋ {lay}']],
+ [
+  ['reverse','转身背扣','出现「扣篮」时，横向 ＋ {slam}'],
+  ['line','罚球线起扣','飞龙真气满，罚球线附近{super}'],
+  ['poster','隔人骑扣','有人守筐，正面冲到篮下按{slam}'],
+  ['dunk','单手暴扣','冲到篮下按{slam}']
+ ],
+ [],[['pass','满级传球','按{pass}，看青圈队友接球']]
 ];
 let variation=0;
 function selectMove(step){
@@ -8135,8 +8150,12 @@ function selectMove(step){
  variation=(variation+step+variants.length)%variants.length;
  const [,name,hint]=variants[variation];
  $('moveName').textContent=name;
- const key=keyLabels();
- $('moveHow').textContent=keysMode?hint.replace('突破',key.move+' 键').replace('投篮',key.shot+' 键').replace('放绝技','按'+key.super).replace('出招',key.fight+' 键'):hint;
+ const key=keyLabels(),labels={move:'突破',shot:'投篮',lay:'上篮',slam:'扣篮',fight:'出招',pass:'传球'};
+ $('moveHow').textContent=hint.replace(/\{(\w+)\}/g,(_,id)=>{
+  if(id==='super')return keysMode?'按'+key.super:prefs.classic?'按「绝技」':'上滑「出招」';
+  if(!keysMode)return '「'+labels[id]+'」';
+  return ' '+key[(id==='lay'||id==='slam')?'shot':id]+' 键'
+ });
  $('movePrev').hidden=$('moveNext').hidden=variants.length<2
 }
 for(const [id,dir] of [['movePrev',-1],['moveNext',1]])on(id,()=>{selectMove(dir);initDemo();round=0});
@@ -8155,7 +8174,8 @@ function initDemo(){
  demoFrame=0;
  const clip=sequences[demoIndex][variation]?.[0];
  if(clip==='pass'){
-  const c=Road.make(null,1,1,hero?.look);c.stats[3]=5;c.crew=[0];c.buddy=0;c.school=0;
+  const player=hero||draft;
+  const c=Road.make(player.name,player.num,1,player.look);c.stats[3]=5;c.crew=[0];c.buddy=0;c.school=0;
   match=new SeasonGame(c,3,ballCue)
  }else match=new Arena(demoIndex===5?2:1,0,false,ballCue);
  const m=match;
@@ -8165,7 +8185,8 @@ function initDemo(){
   for(const p of m.players){p.x=0;p.z=4.2;p.angle=modelYaw}
   return
  }
- if(hero&&clip!=='pass')m.uniform=[outfit(hero)];
+ // Keep the user's shirt in every clip, including the isolated max-pass build.
+ m.uniform??=[];m.uniform[0]=outfit(hero||{...draft,color:0});
  const p=m.user,q=m.players[1];
  p.x=[0,0,1.3,-1.75,1.31][demoIndex];p.z=[5.4,5.8,4.5,3.33,2.57][demoIndex];
  if(clip==='pass'){
