@@ -554,6 +554,11 @@ class Arena extends Match {
   if(p.guard||p.windup!==null)return;
   if(k==='fight'&&p.dragonUntil>this.age){this.technique(p,'lastPalm');return}
   if(this.owner===p){
+   // On the outer part of the key use a running floater. This also
+   // covers legacy layouts, court practice and a buffered catch.
+   if(k==='shot'&&!this.action&&this.inPaint(p)&&this.finishType(p)==='jump'){
+    this.runner=false;return this.touchAttack(p,'float',0,0)
+   }
    if(k==='shot'&&this.assisted&&!this.action){
     if(this.finishType(p)!=='jump')return this.beginFinish(p);
     this.pullup=p.runTime>0&&p.drive<=0;

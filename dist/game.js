@@ -31,15 +31,10 @@ if(!Object.prototype.hasOwnProperty.call(touchNames,prefs.touchLayout))prefs.tou
 prefs.classic=prefs.touchLayout==='classic';
 const fixed=()=>prefs.touchLayout==='fixed';
 const easy=()=>fixed()||prefs.touchLayout==='duo';
-// Physical slots stay put. Resolve the action once on press so a turnover
-// cannot change the meaning of a key that is already held.
-function courtKey(slot,m){
- if(!fixed()||!m.team||m.size===1)return slot;
- return slot==='move'?'pass':slot==='pass'?'move':slot
-}
+// One physical control per pair. A turnover changes only its label.
 function showRoles(m){
- const solo=m.size===1,def=!!m.team;
- const labels=def?['盖帽',solo?'抢断':'切换人','抢断']:['投篮','变向','传球'];
+ const def=!!m.team;
+ const labels=def?['盖帽','抢断','换人']:['投篮','变向','传球'];
  for(const [i,id] of ['shot','move','pass'].entries()){
   const label=$(id).firstElementChild;
   if(label.textContent!==labels[i])label.textContent=labels[i]
@@ -86,7 +81,7 @@ function keyboardMap(){
  if(prefs.legacyKeys)map.Space='shot';
  return map
 }
-let keyActions=keyboardMap(),keyPresses={};
+let keyActions=keyboardMap();
 const movementKey=code=>code.startsWith('Arrow')||prefs.legacyKeys&&['KeyW','KeyA','KeyS','KeyD'].includes(code);
 function keyHints(){
  const labels=keyLabels();
@@ -296,7 +291,7 @@ function playbook(){
  const solo=(pause?match.size:prefs.size)===1;
  const tech=simple?combat+'右划松手':compact?'右摇杆向右推再松手':touch?'右滑「出招」':hot.guard+' ＋ '+hot.fight;
  const entries=[
-  ['投篮','怎么投得准？','持球，站在篮下以外的位置。','按住'+shot+'，看白线移动。','白线进入绿色区域时松手。',touch?'投篮':hot.shot,2],
+  ['投篮','怎么投得准？','持球，站到禁区外练习跳投。','按住'+shot+'，看白线移动。','白线进入绿色区域时松手。',touch?'投篮':hot.shot,2],
   ['突破','怎么换手过人？','朝篮筐侧面移动，点'+move+'变向。','斜前方加突破转身，斜后方加突破走胯下。','向后突破，再按'+shot+'后撤跳投。',touch?'突破':hot.move,0],
   ['上篮扣篮','怎么在篮下得分？','持球冲到篮下，点'+shot+'上篮或扣篮。','同时向侧面移动，可做果冻上篮或背扣。','有人守在篮下，正面起扣可骑扣。',simple?'投篮':touch?'扣篮':hot.shot,4],
   ['传球','怎么把球给队友？',solo?'单挑没有队友，搭档赛里可以传球。':'自己拿球，等队友跑出空位。',simple?'在「突破」上向左划，松手传球。':compact?'点「传球」或右摇杆左推松手。':'点一下'+button('传球',hot.pass)+'，接球后你控制队友。','青圈是接球人。3V3、5V5 可按方向选人。',touch?'传球':hot.pass,6],
@@ -309,25 +304,25 @@ function playbook(){
   ['门派绝技','怎么用'+skill+'？',pause&&match.apprentice?'先打完第三战，拜师学会绝技。':'先攒满 100 点真气。',['持球到篮筐 5 米内，试试从罚球线起跳。','自己持球，找一个空位。','对手持球时，靠近到 4 米内。'][school],simple?combat+'上划松手，拉回原位可取消。':compact?'右摇杆上推再松手，拉回中心可取消。':'点一下'+button('绝技',hot.super)+'。',simple?'↑ 上划':compact?'↑ 上推':touch?'绝技':hot.super],
   ['捡道具','球场的宝箱怎么开？','等宝箱落地，找到发光的圆圈。',stick+'，跑进光圈就能自动拾取。','队友也能捡，效果只留在这一局。',touch?'摇杆':prefs.legacyKeys?'WASD':'方向键'],
   ['花式过人','怎么晃开防守？','推方向，快速点两次'+move+'。','朝篮筐交叉步，横向背后运球。','后拉山姆高德，松方向拜佛骗跳。',touch?'突破':hot.move,0],
-  ['巧投背传','怎么躲开封盖？','离筐 3.24～4.8 米，向前轻点'+shot+'抛投。','近筐斜后勾手，正后背身勾手打板。',simple?'队友在身后，「突破」左划背传。':'队友在身后，按'+button('传球',hot.pass)+'自动背传。',touch?'投篮':hot.shot,3],
+  ['巧投背传','怎么躲开封盖？','禁区边缘轻点'+shot+'抛投。','近筐斜后勾手，正后背身勾手打板。',simple?'队友在身后，「突破」左划背传。':'队友在身后，按'+button('传球',hot.pass)+'自动背传。',touch?'投篮':hot.shot,3],
   ['抢篮板','怎么抢到高点？','球出手后，站在对手和篮筐之间。',simple?'按住「突破」卡位，靠近落点圈。':'按住'+button('卡位',hot.move)+'挡人，靠近落点圈。',simple?'圈变金时松手起跳，也可点「投篮」。':'圈变金时按'+button('起跳',hot.shot)+'。摘板后可接快传。',simple?'突破':touch?'卡位':hot.move,7],
   ['拆招','怎么接亢龙有悔？','朝篮筐，'+tech+'使降龙十八掌。',simple?'打中再点'+combat+'追击，后拉使蛤蟆功。':'打中再点'+hit+'追击。后拉使蛤蟆功。','不推方向狮子吼，横向借力反击。',simple?'右划松手':compact?'右推松手':touch?'右滑':hot.guard+'+'+hot.fight,1]
  ];
  if(fixed()){
   const cut=button('变向',hot.move),pass=button('传球',hot.pass);
-  const sw=button('切换人',hot.move),steal=button('抢断',solo?hot.move:hot.pass);
+  const sw=button('换人',hot.pass),steal=button('抢断',hot.move);
   const guardKey=touch?'在「格斗」上往下滑，按住不放。':'按住 '+hot.guard+' 格挡。';
-  const box=touch?'变向或抢断':solo?hot.move:hot.move+' 或 '+hot.pass;
+  const box=touch?'变向或抢断':hot.move;
   const place=(i,heading,question,a,b,c,label)=>{
    entries[i]=[heading,question,a,b,c,label,entries[i][6]]
   };
   place(1,'变向','怎么过人？','左手选空位，点一下'+cut+'。','不推方向时，球员会自己找空当。','正面被堵住，先往侧面拉开。',touch?'变向':hot.move);
-  place(2,'上篮扣篮','怎么选择上篮和扣篮？','篮下轻点'+shot+'上篮，不用看绿区。','够近时按住就扣，自动起跳。','避开正面防守，修炼抗干扰也能投得更稳。',touch?'投篮':hot.shot);
+  place(2,'上篮扣篮','怎么选择上篮和扣篮？','禁区内轻点'+shot+'上篮，不用看绿区。','贴筐按住就扣，禁区边缘自动抛投。','避开正面防守，修炼抗干扰也能投得更稳。',touch?'投篮':hot.shot);
   place(3,'传球','怎么传给队友？',solo?'单挑没有队友，组队赛才有传球。':'青圈标出准备接球的队友。','持球时点'+pass+'，接球后接管队友。','多人赛可用方向选择接球人。',touch?'传球':hot.pass);
-  place(4,'贴防抢断','怎么挡住带球人？',stick+'，站到对手和篮筐之间。','跟着对手横移，正面挡住突破。','贴身点'+steal+'，不必松开'+(touch?'摇杆。':'方向键。'),touch?'抢断':solo?hot.move:hot.pass);
+  place(4,'贴防抢断','怎么挡住带球人？',stick+'，站到对手和篮筐之间。','跟着对手横移，正面挡住突破。','贴身点'+steal+'，不必松开'+(touch?'摇杆。':'方向键。'),touch?'抢断':hot.move);
   place(5,'盖帽','怎么拦住投篮？','先用脚步挡住进攻路线。','等对方抬手，点'+button('盖帽',hot.shot)+'。','球弹框后，同一个键可跳起抢板。',touch?'盖帽':hot.shot);
   place(6,'格挡反抢','怎么挡拳？',guardKey,'对方出拳前一刻挡住，能震住对手。','松手，贴身点'+steal+'夺球。',touch?'↓ 格挡':hot.guard);
-  place(7,'切换人','怎么换队友防守？',solo?'单挑全程自己防守。':'对手持球时，变向键切换为「切换人」。','组队时点'+sw+'换人。','跟着新的脚下标记，先封路线。',touch?'切换人':hot.move);
+  place(7,'换人','怎么换队友防守？',solo?'单挑全程自己防守。':'传球和换人在同一个位置。','组队防守时，点'+sw+'切换球员。','看脚下标记，先封住突破路线。',touch?'换人':hot.pass);
   place(8,'格斗','怎么出拳？','点'+hit+'出拳。',touch?'贴身按住可连招，松手停。':'贴身连按，命中后接下一拳。','真气满了，轻点会改放大招。',touch?'格斗':hot.fight);
   place(10,'随机大招','真气满了怎么放？',pause&&match.apprentice?'先打完第三战，再去拜师。':'格斗外圈亮满，等球落到人手里。','轻点'+hit+'，随机使出一招。','能用时，门派绝技「'+skill+'」也会入选。',touch?'格斗':hot.fight);
   place(12,'花式过人','怎么做花式运球？','迎着防守人点一下'+cut+'。','贴身时背运或转身，留空时可拜佛。','只选路线，动作由球员自己接。',touch?'变向':hot.move);
@@ -487,7 +482,7 @@ if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
 on('pick',pick);on('guide',guide);on('start',()=>start());on('pause',pause);
 function clear(){
  for(const h of Object.values(held))$(h.origin).classList.toggle('pressed',false);
- resetDial();keys={};keyPresses={};held={};resetStick();
+ resetDial();keys={};held={};resetStick();
  if(match)match.cancelHeld()
 }
 function goHome(){
@@ -542,7 +537,8 @@ function firstPlay(m,p,moving){
  }
  else if(m.owner===p){
   const type=m.finishType(p);
-  if(type!=='jump')hint='shot',line=fixed()?'轻点'+(usingKeys?key.shot:'「投篮」')+'上篮，篮下按住扣篮':press('shot','投篮')+(type==='dunk'?'扣篮':'上篮');
+  if(type==='jump'&&m.inPaint(p))hint='shot',line=press('shot','投篮')+'直接抛投';
+  else if(type!=='jump')hint='shot',line=fixed()?'轻点'+(usingKeys?key.shot:'「投篮」')+'上篮，篮下按住扣篮':press('shot','投篮')+(type==='dunk'?'扣篮':'上篮');
   else if(m.elapsed<3.8&&!moving&&!p.cd&&!m.stats.shots)
    hint='move',line=usingKeys?'方向键移动　'+key.move+' 突破　'+key.shot+' 投篮':fixed()?'左手拖动　点「变向」突破':'左手拖动　右手点「突破」';
   else if(dist(m.enemy(p),p)<1.58&&!p.punch&&!p.fightCD)
@@ -552,7 +548,7 @@ function firstPlay(m,p,moving){
  }else if(m.team&&m.owner&&m.elapsed<17&&!p.cd&&!m.stats.steals){
   if(dist(p,m.owner)>=1.38)line='贴近持球人，准备抢断';
   else if(!m.owner.dash&&m.grace<=0){
-   if(fixed()){hint=courtKey('move',m);line=usingKeys?'按 '+key[hint]+' 抢断':'点「抢断」夺球'}
+   if(fixed()){hint='move';line=usingKeys?'按 '+key[hint]+' 抢断':'点「抢断」夺球'}
    else if(moving&&(usingKeys||!easy()))line=usingKeys?'松开方向键，再按 '+key.move+' 抢断':'先松开摇杆，再点抢断';
    else if(easy()&&!usingKeys)hint='move',line='点「突破」抢断';
    else if(m.canCounter(p))hint='move',line=press('move','反抢');
@@ -625,7 +621,7 @@ function update(){
  const shirt=m.uniform?.[p.i];
  txt($('me'),m.size===1?'我':m.stage?shirt.name.slice(0,3):'#'+(shirt?.no||(p.i?'23':'1')));
  function txt(el,str){if(el.textContent!==String(str))el.textContent=str}
- showMeter(m.power,m.charge!==null);
+ showMeter(m.power,m.aiming);
  if(firstRun&&(m.charge!==null||m.action&&highlighted==='shot'))firstPlay(m,p,false);
  if(fixed()&&rolesTeam!==m.team){showRoles(m);rolesTeam=m.team;lastHud=-1}
  if(lastHud>=0&&m.elapsed-lastHud<.048&&!m.finished&&known===m.found.size)return;
@@ -980,7 +976,6 @@ for(let key of ['move','pass','shot','super','fight','guard']){
   usingKeys=false;el.setPointerCapture(e.pointerId);
   const p=match.user,h=held[e.pointerId]={id:e.pointerId,key,origin:key,p,x:e.clientX,y:e.clientY,min:cap(Math.min(innerHeight,innerWidth)*.061,18,34)};
   el.classList.toggle('pressed',true);
-  h.key=courtKey(key,match);
   if(fixed()&&h.key==='move'&&!match.boardLive){
    // Take off on contact. On defense, a held direction must never dodge.
    if(match.team)match.input('move',true,0,0);else action('move',true);
@@ -1046,7 +1041,7 @@ document.onkeydown=e=>{
  if(cmd&&Object.keys(keys).some(k=>keyActions[k]===cmd)){keys[code]=true;return}
  keys[code]=true;
  if(cmd){
-  const k=keyPresses[cmd]=courtKey(cmd,match);
+  const k=cmd;
   if(fixed()&&k==='move'&&match.team)match.input(k,true,0,0);
   else if(fixed()&&k==='fight'&&match.energy>=100&&!match.apprentice&&!match.user.guard&&match.user.dragonUntil<=match.age)combatTap();
   else action(k,true)
@@ -1059,7 +1054,7 @@ document.onkeyup=e=>{
  delete keys[e.code];
  if(!cmd||Object.keys(keys).some(k=>keyActions[k]===cmd))return;
  if(state==='yard'&&cmd==='shot')shootAround(false);
- else{action(keyPresses[cmd]||cmd,false);delete keyPresses[cmd]}
+ else action(cmd,false)
 };
 document.oncontextmenu=e=>e.preventDefault();
 function hide(){if(!writeOK&&hero&&!rehearsal)writeOK=Road.save(hero,saves);saves.retry();away=true;if(video.loading())video.cancel();track?.stop();drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
@@ -1141,7 +1136,7 @@ const sequences=[
   ['fade','后撤步跳投','后撤步时按{shot}']
  ],
  [['layup','三步上篮','冲到篮下按{lay}'],['jelly','果冻上篮','靠近篮筐，横向 ＋ {lay}'],
-  ['float','抛投','离筐 3.24～4.8 米，朝筐轻点{shot}'],
+  ['float','抛投','禁区边缘朝筐轻点{shot}'],
   ['hook','勾手','近筐斜后 ＋ {shot}'],
   ['bank','背身勾手打板','近筐正后 ＋ {shot}']],
  [
@@ -1831,7 +1826,7 @@ function walk(t){
  }
  const note=!writeOK||rehearsal?caption():yard.rewardTime>yard.age?'修为 +100':yard.path>=0?'前往'+stops[yard.path].label:'';
  if($('roadSave').textContent!==note)$('roadSave').textContent=note;
- showMeter(yard.power,yard.charge!==null);
+ showMeter(yard.power,yard.aiming);
  view.render(yard,dt);film=requestAnimationFrame(walk)
 }
 stops.forEach((spot,i)=>on('stop'+i,()=>travel(i)));

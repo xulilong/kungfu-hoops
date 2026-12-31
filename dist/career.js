@@ -922,7 +922,7 @@ class Yard extends Arena{
   if(c.wear>=0)this.take(this.user,Road.cast[c.wear].gift,true)
  }
  ai(){return [0,0]}
- shoot(p,u,t){super.shoot(p,u,t);this.action.protected=true}
+ shoot(p,u,t,finish){super.shoot(p,u,t,finish);this.action.protected=true}
  basket(f){
   this.stats.hits++;this.net=.5;this.emit('进球',f.dunk?'slam':'net');this.fly=null;this.returning=.36
  }

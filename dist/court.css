@@ -602,7 +602,6 @@
 #actions.compact.easy.fixed :is(#move,#pass,#shot,#fight) span{
  transform:none;font-size:1.46em;letter-spacing:.035em;white-space:nowrap;line-height:1
 }
-#actions.compact.easy.fixed.defense:not(.solo) #move span{font-size:1.23em}
 #actions.compact.easy.fixed #fight span{transform:translateY(-.4em)}
 #actions.compact.easy.fixed #fight .fixedHelp{
  position:absolute;display:block;font:800 .93em/1 var(--print);

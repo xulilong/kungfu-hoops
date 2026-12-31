@@ -63,6 +63,12 @@ class Match {
  say(t,s='tick'){this.emit(t,s)}
  enemy(p){return this.players.filter(q=>q.team!==p.team).sort((a,b)=>dist(a,p)-dist(b,p))[0]}
  mate(p){return this.players.find(q=>p.team===q.team&&p!==q)}
+ // Include the whole painted lane, mirrored for the visitors in 5v5.
+ inPaint(p){
+  return Math.abs(p.x)<=(this.full?2.39:2.31)&&Math.abs(p.z-(p.rimZ||0))<=(this.full?COURT_SPAN/2-8.32:4.11)
+ }
+ freeFinish(p){return this.finishType(p)!=='jump'||this.inPaint(p)}
+ get aiming(){return this.charge!==null&&this.owner===this.user&&!this.freeFinish(this.user)}
  get power(){return this.charge===null?0:1-Math.abs(1-this.charge%2)}
  get loose(){return this.fly&&this.fly.type==='loose'}
  input(key,down,x=0,z=0){
@@ -92,8 +98,9 @@ class Match {
   }
   if(key==='shot'){
    if(o===p&&!this.action){
-    if(this.finishType(p)!=="jump"){
-     this.shoot(p,false,.7);
+    if(this.freeFinish(p)){
+     const type=this.finishType(p);
+     this.shoot(p,false,.7,type==='jump'?'layup':type);
      // A lateral finish becomes a reverse at the rim or a double clutch from farther out.
      const lateral=((p.rimZ||0)-p.z)*x+p.x*z;
      if(this.action?.dunk&&Math.abs(lateral)>.53*rimDistance(p)){
@@ -187,8 +194,8 @@ class Match {
   const direction=Math.atan2(-p.x,(p.rimZ||0)-p.z);
   const origin=p.angle,turn=Math.atan2(Math.sin(direction-origin),Math.cos(direction-origin));
   this.action={p,d,dunk,layup,pullup,ult,timing,charged:this.charge!==null&&this.charge>.13,t:0,len,x:p.x,z:p.z,start:this.localBall(p),origin,turn,points:d>=6.25&&!dunk?3:2};
-  // A floater uses the layup rig, but is still a distance shot.
-  this.action.inside=close&&this.touchShot!=='float';
+  // Only floaters outside the paint use the distance-shot rules.
+  this.action.inside=close&&(this.touchShot!=='float'||this.inPaint(p));
   if(this.action.inside)this.action.pressure=this.rimPressure(this.action);
   // Lock the takeoff point and preserve the original scoring distance.
   const fade=close?0:pullup?-.085:ult?.135:cap(.41-.044*Math.max(d-3,0),.19,.41);
@@ -886,6 +893,14 @@ class Match {
     }else if(d<.75&&!p.down&&!q.down&&!p.dash&&!q.dash&&!p.shoot&&!q.shoot){let a=Math.min((.75-d)*.5,(p.landing||q.landing)?dt*3.6:.375)/d,dx=(p.x-q.x)*a,dz=(p.z-q.z)*a;p.x+=dx;p.z+=dz;q.x-=dx;q.z-=dz}
    }
    p.x=cap(p.x,-6.55,6.55);p.z=cap(p.z,-.78,this.endZ)
+  }
+  // A held shot can cross the lane line before release. Re-evaluate after
+  // movement and collisions so the gather takes over on that very frame.
+  if(this.charge!==null&&this.owner===this.user&&!this.action&&this.freeFinish(this.user)){
+   const held=this.charge/1.18;
+   this.charge=null;this.runner=this.pullup=false;
+   this.input('shot',true);
+   if(this.action?.rimHeld)this.action.heldBefore=held
   }
   if(this.action){
    let m=this.action,p=m.p;m.t+=dt;let u=Math.min(1,m.t/m.len);
