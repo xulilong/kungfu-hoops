@@ -9608,7 +9608,7 @@ async function compare(){
    g.fillStyle=color;g.textAlign=align;g.fillText(t,x,y)
   }
   rect(0,0,c.width,c.height,'#0d201d');rect(32,34,8,47,'#f46d39');
-  text(title,59,76,45);text('功夫篮球    /    0'+number,c.width-pad,70,28,'#ffcf7f','right');
+  text(title,59,76,45);text('功夫篮球    /    '+String(number).padStart(2,'0'),c.width-pad,70,28,'#ffcf7f','right');
   text(sub,33,125,26,'#c5cdc1','left',400);
   function cell(item,col,row,tag,h,x,y){
    const source=item.canvas,sw=source.width,sh=source.height;
@@ -9698,7 +9698,7 @@ async function compare(){
  await profile.save();
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF377-vs-R7.tar';save.hidden=false;
+ save.download='KF377-vs-R7-full.tar';save.hidden=false;
  get('state').textContent='10 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
  for(const {canvas} of pair){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
