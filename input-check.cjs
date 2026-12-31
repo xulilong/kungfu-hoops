@@ -1,7 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.0.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.1.html','utf8');
+for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
  return {setAttribute(k,v){this[k]=v},style:{setProperty(){}},classList:{toggle(k,v){this[k]=v}},lastElementChild:{style:{}},firstElementChild:{style:{}},addEventListener(){},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,x:60,y:290}},append(){},querySelectorAll(selector){
@@ -104,7 +105,8 @@ clearLane();press('shot');step(36);assert.ok(active.power>.58&&active.power<.82)
 handlers.blur();let s=active.time;step(100);assert.equal(s,active.time);btn('guide');btn('pause');btn('options');btn('zoom');btn('resume');step(180);assert.ok(active.time<s);
 els.pause.onclick();btn('home');els.pick.onclick();btn('size',2);btn('school',0);btn('save');els.start.onclick();
 press('pass');lift('pass');step(34);assert.equal(active.user.i,2);
-let pos=active.user.x;els.stick.onpointerdown({pointerId:11,clientX:70,clientY:340});press('move');step(14);assert(active.user.x<pos-1.5);els.stick.onlostpointercapture();
+let pos=active.user.x;els.stick.onpointerdown({pointerId:11,clientX:70,clientY:340});press('move');step(14);assert(active.user.x<pos-.5&&active.user.footwork);
+step(16);assert(active.user.x<pos-1.5);els.stick.onlostpointercapture();
 innerWidth=400;innerHeight=800;pos=active.user.z;els.stick.onpointerdown({pointerId:11,clientX:154,clientY:340});step(25);assert(active.user.z<pos-.55);els.stick.onlostpointercapture();
 document.onkeydown({code:'Escape'});btn('home');els.start.onclick();clearLane();document.onkeydown({code:'KeyS',preventDefault(){}});step(35);document.onkeyup({code:'KeyS'});step(115);assert.equal(active.score[0],3);
 step(24000);assert.ok(active.finished);btn('start');assert.equal(active.time,180);
@@ -181,6 +183,22 @@ for(const [idx,key] of ['bounce','combo','jumper','fingerRoll','slam'].entries()
   if(!idx)seen.add(p.handle);
  }
  for(const part of [['right','left','snap','split','step'],[1,2,3],['jump'],['layup'],['dunk']][idx])assert.ok(seen.has(part),key+' '+part+' '+Array.from(seen).join(','))
+}
+for(const [group,clips] of [['bounce',['dribble','cross','turn','split','stepback']],['jumper',['pullup','jumper','fade']],['fingerRoll',['layup','jelly']],['slam',['reverse','line','poster','dunk']],['passDemo',['pass']]]){
+ els[group].onclick();
+ for(const [index,clip] of clips.entries()){
+  if(index)els.moveNext.onclick();
+  const tags=new Set();
+  for(let n=0;n<155;n++){
+   step(1);const a=active.action;
+   assert.equal(active.clip,clip);assert(els.moveName.textContent);
+   if(a)tags.add(a.style||(a.jelly?'jelly':a.pullup?'pullup':a.layup?'layup':a.dunk?'dunk':'jumper'));
+   if(active.user.footwork)tags.add(active.user.footwork.kind);
+   if(active.fly?.type==='pass'){assert.equal(active.skills[3],6);tags.add('pass')}
+  }
+  for(const t of clip==='fade'?['stepback','jumper']:clip==='dribble'?[]:[clip])assert(tags.has(t),clip+' '+[...tags].join(','))
+ }
+ if(clips.length>1){els.moveNext.onclick();step(2);assert.equal(active.clip,clips[0]);els.movePrev.onclick();step(2);assert.equal(active.clip,clips.at(-1))}
 }
 els.rate.onclick();step(60);els.exitDemo.onclick();
 assert(!els.home.hidden&&els.showcase.hidden);assert.equal(JSON.stringify(storage),saved);

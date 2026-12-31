@@ -51,7 +51,9 @@ test('second hit into shot, no late cancel',()=>{
 test('hit into pass and handover',()=>{
  const m=spawnGame(2),p=m.user,q=m.players[1],mate=m.mate(p);m.drops=[];m.ai=()=>[0,0];
  q.x=p.x;q.z=p.z-1.02;tap(m,'fight');run(m,12);tap(m,'pass');
- assert.equal(m.fly.type,'pass');assert(!p.punch);run(m,55);assert.equal(m.user,mate)
+ assert.equal(m.fly.type,'pass');assert(!p.punch);assert(m.fly.len<.49);
+ const frames=Math.ceil(m.fly.len*120);run(m,frames-1);assert(!m.owner);
+ run(m,2);assert.equal(m.user,mate)
 });
 test('parry opens a directional counter-steal, respects protected possession',()=>{
  for(const locked of [false,true]){

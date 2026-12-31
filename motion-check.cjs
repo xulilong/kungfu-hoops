@@ -22,7 +22,7 @@ for(const [x,z,type] of [[1,1,'dunk'],[-1,1,'dunk'],[-1.7,2,'layup'],[1.7,2,'lay
 }
 let m=fresh(0,5);tap(m,'move');step(m,12);tap(m);step(m,24);assert(m.action?.dunk);
 m=fresh(0,5.9);tap(m,'move');step(m,12);tap(m);step(m,24);assert(m.action?.layup);
-m=fresh(0,5);tap(m,'move');tap(m,'pass');step(m,40);assert.equal(m.fly.type,'pass');tap(m);step(m,38);assert(m.action&&m.user.i===2&&!m.buffer);
+m=fresh(0,5);tap(m,'move');tap(m,'pass');step(m,40);assert.equal(m.fly.type,'pass');tap(m);step(m,Math.ceil((m.fly.len-m.fly.t)*120)+1);assert(m.action&&m.user.i===2&&!m.buffer);
 m=fresh(0,5);tap(m,'move');tap(m);m.cancelHeld();step(m,36);assert(!m.action&&!m.buffer);
 m=fresh();tap(m,'pass');m.input('shot',true);step(m,65);assert(m.charge>0);m.input('shot',false);assert(m.action);
 console.log('Mirrored finishes, gather continuity, rim contact, landing, drive buffering, catch-and-shoot and cancel passed')

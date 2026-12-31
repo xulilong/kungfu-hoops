@@ -1,6 +1,21 @@
-# 功夫篮球 3.7.0
+# 功夫篮球 3.7.1
 
 横屏 H5 单机，需支持 WebGL 2。快速赛支持 1V1 单挑、2V2 搭档、3V3 半场、5V5 全场，其余球员由电脑操控。快速赛 3 分钟内先得 21 分获胜，时间到时领先者胜，平分时下一球决胜。快速赛半场每次进攻限 14 秒，5V5 全场限 24 秒，投篮在哨响前启动时会等待结果。
+
+## 3.7.1 球场动作
+
+大厅点「演示」，选底部分类，再用动作名两侧的箭头切换。右上角可以切换 0.35、0.65 和 1 倍速。动作以进攻篮筐为方向基准。手机用摇杆和动作键，以下键位为电脑默认值。
+
+| 动作 | 操作 |
+| --- | --- |
+| 大幅变向、转身运球、胯下运球、后撤步 | 横向、斜前、斜后、正后分别配合 D。突破途中可以预按投篮或传球。 |
+| 急停跳投 | 在上篮范围外跑动时按住 S，在绿区松开。 |
+| 三步上篮、果冻上篮 | 按键显示上篮时按 S，横向加 S 为果冻上篮。 |
+| 转身背扣、隔人骑扣 | 按键显示扣篮时横向加 S 背扣。防守人挡在篮下时正面起扣可骑扣，仍可能被盖。 |
+| 罚球线起扣 | 飞龙门派，真气满后在罚球线附近按空格。手机从出招键上滑。 |
+| 传球 | W 传给青圈队友。出手固定 100 毫秒，飞行时间随距离增加。传球技能、默契、连招和道具只缩短可加速的部分。 |
+
+发布网页版时运行 `node build.cjs`，将根目录的 `index.html` 和 `court360.html` 一起提交到主干。两个入口的构建内容一致，存档仍按原地址区分。构建后运行 `node input-check.cjs` 核对两个入口和演示操作。
 
 ## 3.7 首局体验
 
@@ -178,6 +193,7 @@ node music-check.cjs
 node pickup-check.cjs
 node verify.cjs
 node motion-check.cjs
+node footwork-check.cjs
 node equipment-check.cjs
 node input-check.cjs
 node perf.cjs
@@ -191,7 +207,7 @@ node tap-check.cjs
 node reward-check.cjs
 node season-probe.cjs 5
 node build.cjs && node music-check.cjs &&
-  zip -X -9 -r -FS 功夫篮球-v3.7.0-TapTap-H5.zip dist -x "*/.DS_Store"
+  zip -X -9 -r -FS 功夫篮球-v3.7.1-TapTap-H5.zip dist -x "*/.DS_Store"
 ```
 
 TapTap H5 压缩包顶层只包含一个 dist 文件夹，入口为 dist/index.html。重新打包时使用新的空目标文件，避免保留旧的顶层条目。只使用 H5 包上传自测。仅接入 TapTap 可选激励视频，未接入支付、联网对战和云存档。测试使用模拟输入及渲染接口。发布前需在真实客户端验证多点触控、横屏安全区、切后台恢复和低端机帧率。

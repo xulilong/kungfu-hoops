@@ -109,12 +109,16 @@ for(let size of [1,2]){
  const assert=require('node:assert/strict'),V=THREE.Vector3;
  for(const fps of [30,60,120]){
   const stride=120/fps,stats={wrist:0,ankle:0,closest:Infinity,farthest:0,held:0};
-  for(const mode of ['cross','jump','layup','dunk','pass','block']){
+  for(const mode of ['cross','jump','layup','dunk','pass','block','poster','reverse','line','jelly','pullup','turn','stepback','split','wide']){
    const m=new Arena(2,0,false),p=m.user,q=m.players[1],r=m.mate(p);
    m.ai=()=>[0,0];m.drops=[];
-   Object.assign(p,{x:0,z:mode==='dunk'?1.45:mode==='layup'?2.62:5,angle:Math.PI});
+   const drive={turn:[1,-1],stepback:[0,1],split:[1,1],wide:[1,0]}[mode];
+   const finish=['dunk','reverse','line','poster'].includes(mode)?'dunk':mode==='jelly'?'layup':mode==='pullup'?'jump':mode;
+   Object.assign(p,{x:0,z:mode==='line'?4.48:finish==='dunk'?1.65:finish==='layup'?2.62:5,angle:Math.PI});
    q.x=-6;q.z=7;m.players[3].x=6;m.players[3].z=7;r.x=3.6;r.z=4.7;
    if(mode==='block')m.own(q);
+   if(mode==='poster'){q.x=.05;q.z=.55}
+   if(mode==='line')m.energy=100;
    m.hand();view.render(m,0);
    const sk=[];
    scene.traverseVisible(o=>{if(o.geometry?.attributes.knuckles)sk.push(o.skeleton.bones)});
@@ -122,15 +126,29 @@ for(let size of [1,2]){
    const joints=(bones)=>[4,10].map(j=>new V().setFromMatrixPosition(bones[j].matrixWorld)).concat(
     [6,12].map(j=>new V(...athleteData.b[j+1]).sub(new V(...athleteData.b[j])).applyMatrix4(bones[j].matrixWorld)));
    let last,contacts=0,reached=0,landed=false;
-   const end=mode==='cross'?430:184;
+   const end=mode==='cross'?430:222;
    for(let i=0;i<end;i++){
     if(i===42&&mode!=='cross'){
-     const id=mode==='pass'?'pass':'shot';
-     m.input(id,true);m.input(id,false)
+     const id=mode==='pass'?'pass':drive?'move':mode==='line'?'super':'shot';
+     const [x,z]=drive||[mode==='reverse'||mode==='jelly'?1:0,0];
+     m.input(id,true,x,z);m.input(id,false);
+     if(drive)assert(p.footwork);
+     if(['line','reverse','poster'].includes(mode))assert.equal(m.action.style,mode);
+     if(mode==='jelly'||mode==='pullup')assert(m.action[mode])
     }
-    m.tick(1/120,mode==='cross'?(i<140?.74:i<255?-.89:0):0,0);
+    m.tick(1/120,mode==='cross'?(i<140?.74:i<255?-.89:0):0,mode==='pullup'&&i<42?-1:0);
     if((i+1)%stride)continue;
     view.render(m,1/fps);
+    if(mode==='pass'&&m.fly?.type==='pass'&&m.fly.t>m.fly.load+.08){
+     let glow=0,ring=false;
+     scene.traverseVisible(o=>{
+      if(o.material?.color?.getHex()!==0x69ffdc)return;
+      if(o.material.blending===THREE.AdditiveBlending){
+       assert(o.position.x<m.ball.x&&o.position.x>=m.fly.out.x);glow++
+      }else if(o.position.x===r.x&&o.position.z===r.z)ring=true
+     });
+     assert(glow>0&&ring,'pass should keep a short trail and the receiver ring')
+    }
     const pose=joints(sk[0]),ball=new V(m.ball.x,m.ball.y,m.ball.z);
     if(mode==='pass')pose.push(...joints(sk[2]));
     for(let j=0;j<pose.length;j++){
@@ -152,8 +170,9 @@ for(let size of [1,2]){
    }
    if(mode==='block'){assert(reached>2.55);assert(landed)}
    else if(mode==='pass')assert.equal(m.owner,r);
+   else if(drive)assert(!p.footwork&&m.owner===p);
    else{
-    if(mode!=='cross'){assert.equal(p.finish.type,mode);assert(landed)}
+    if(mode!=='cross'){assert.equal(p.finish.type,finish);assert(landed)}
     assert(contacts>0);stats.held+=contacts
    }
   }
