@@ -19,7 +19,7 @@ html=html.replace('</head>',()=>'<\x21--\n'+src('THREE-LICENSE.txt')+src('MODEL.
 assert(!/url\(\w+\.webp/.test(html));assert(!html.includes(' src="'));assert(!/'\w+\.(?:webp|jpg)'/.test(html));
 assert(!html.includes('lamps.mp3'));
 assert.equal((html.match(/data:audio\/mpeg;base64,/g)||[]).length,Number(music));
-fs.writeFileSync('功夫篮球-v3.7.4.html',html);
+fs.writeFileSync('功夫篮球-v3.7.5.html',html);
 // Both public entry points must be generated from the same artifact.
 for(const page of ['index.html','court360.html'])fs.writeFileSync(page,html);
 console.log('Standalone bytes',Buffer.byteLength(html))

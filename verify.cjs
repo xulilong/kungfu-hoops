@@ -22,8 +22,10 @@ m=new Arena(1,1,false);m.energy=100;m.input('super',true);step(m,211);assert.equ
 m=new Arena(1,2,false);m.reset(1);m.energy=100;m.input('super',true);assert.equal(m.team,0);
 m=fresh();m.reset(1);m.user.z=m.owner.z-.4;m.grace=0;m.input('move',true);assert.equal(m.team,0);
 m=fresh();m.reset(1);m.user.z=m.owner.z-.7;m.shoot(m.owner,false,.7);m.input('shot',true);step(m,26);assert.equal(m.stats.blocks,1);
-m=fresh();m.time=.03;step(m,6);assert.ok(m.golden);m.input('shot',true);step(m,71);m.input('shot',false);step(m,490);assert.ok(m.finished);
-m=fresh();m.time=.91;m.input('shot',true);step(m,71);m.input('shot',false);step(m,490);assert.ok(m.finished);assert.equal(m.score[0],3);
+// Isolate the clock from random contests. The preceding test covers a
+// blocked attempt. A legal block in overtime must not count as a victory.
+m=fresh();m.ai=()=>[0,0];m.time=.03;step(m,6);assert.ok(m.golden);m.input('shot',true);step(m,71);m.input('shot',false);step(m,490);assert.ok(m.finished);assert.deepEqual(m.score,[3,0]);
+m=fresh();m.ai=()=>[0,0];m.time=.91;m.input('shot',true);step(m,71);m.input('shot',false);step(m,490);assert.ok(m.finished);assert.equal(m.score[0],3);
 m=fresh();m.ai=()=>[0,0];step(m,1710);assert.equal(m.team,1);
 console.log('12 scripted game checks passed');
 let canvas={clientWidth:1280,clientHeight:720},view=createView(canvas);

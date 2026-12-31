@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.4.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.5.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -40,7 +40,7 @@ assert.equal(tiles.size,31);btn('tab',1);
 assert(els.panel.innerHTML.includes('生涯战胜铁牛可解锁同款信物'));
 assert(els.panel.innerHTML.includes('还没捡到'));btn('home');
 els.guide.onclick();btn('device',0);
-for(const [index,hint] of [[3,'向左划'],[4,'不必松开摇杆'],[8,'按住绿色键'],[9,'向右划'],[10,'上划松手'],[14,'松手起跳']]){
+for(const [index,hint] of [[1,'点一下「变向」'],[3,'点「传球」'],[4,'不必松开摇杆'],[8,'点「格斗」出拳'],[9,'向右划'],[10,'随机使出一招'],[14,'松手起跳']]){
  btn('lesson',Math.floor(index/4)*4);btn('lesson',index);
  assert(els.panel.innerHTML.includes(hint)&&!els.panel.innerHTML.includes('右摇杆'))
 }
@@ -57,17 +57,26 @@ btn('lesson',8);btn('lesson',11);btn('book');assert(els.panel.innerHTML.includes
 btn('tab',5);assert(els.panel.innerHTML.includes('三连击命中后'));
 btn('tab',4);assert(els.panel.innerHTML.includes('奇物'));
 btn('home');
+function checkRoles(team=active.team){
+ const ids=['fight','shot','move','pass','guard','super'].filter(k=>!els[k].hidden);
+ const expected=team?['格斗','盖帽',active.size===1?'抢断':'切换人','抢断']:['格斗','投篮','变向','传球'];
+ assert.deepEqual(ids.map(k=>els[k].firstElementChild.textContent),expected.slice(0,active.size===1?3:4))
+}
 for(const size of [3,5]){
  els.pick.onclick();step(6);
  assert.equal(active.walkOn,'quickPick');assert(els.panel.innerHTML.includes('5V5'));
  btn('size',size);btn('hard',1);
  for(const school of [0,2,1]){btn('school',school);step(12);assert.equal(active.school,school)}
  btn('start');step(4);
- assert.equal(active.players.length,2*size);assert(!active.stage&&els.pass.hidden&&els.fight.hidden&&els.super.hidden&&els.guard.hidden);
+ assert.equal(active.players.length,2*size);assert(!active.stage);checkRoles(0);
+ active.reset(1);step(4);checkRoles(1);const defender=active.user;press('move');lift('move');assert.notEqual(active.user,defender);
+ active.reset(0);step(4);checkRoles(0);
  assert.equal(active.full,size===5);assert.equal(active.school,1);
  assert(!els.roadTag.hidden);assert.equal(active.hard,true);
  clearLane();active.user.z=6.74;active.score[0]=19;active.energy=100;active.hand();
- els.move.onpointerdown(finger(31,600,290));els.move.onpointerup(finger(31,600,244));step(255);
+ const savedRandom=Math.random;Math.random=()=>0;
+ press('fight');lift('fight');Math.random=savedRandom;
+ assert(active.action?.ult);assert.equal(active.stats.specials,1);step(255);
  assert(active.finished);assert(els.panel.innerHTML.includes('再来一场'));btn('start');
  assert.equal(active.size,size);assert.equal(active.score[0],0);
  els.pause.onclick();btn('home');assert(els.quickInfo.textContent.includes(size+'V'+size))
@@ -75,7 +84,9 @@ for(const size of [3,5]){
 els.pick.onclick();btn('hard',0);btn('size',2);btn('school',0);btn('save');
 console.log('Quick selector, 6/10 players, saved preference, HUD, win and rematch passed');
 els.pick.onclick();btn('size',1);btn('school',1);btn('start');
-assert.equal(active.size,1);assert.equal(active.school,1);assert.ok(els.pass.hidden&&els.fight.hidden);
+assert.equal(active.size,1);assert.equal(active.school,1);checkRoles(0);active.reset(1);step(4);checkRoles(1);
+active.grace=0;active.user.x=active.owner.x;active.user.z=active.owner.z-.95;
+press('move');lift('move');assert.equal(active.stats.steals,1);active.reset(0);step(4);checkRoles(0);
 // Verify physical-key dispatch separately from touch. Capture the gameplay
 // boundary so this test does not depend on the current ball possession.
 function down(code){document.onkeydown({code,preventDefault(){}})}
@@ -109,14 +120,14 @@ console.log('Arrow movement, ASDW, Shift, Space, input separation, repeat, class
 clearLane();press('shot');step(36);assert.ok(active.power>.58&&active.power<.82);lift('shot');step(100);assert.equal(active.score[0],3);
 handlers.blur();let s=active.time;step(100);assert.equal(s,active.time);btn('guide');btn('pause');btn('options');btn('zoom');btn('resume');step(180);assert.ok(active.time<s);
 els.pause.onclick();btn('home');els.pick.onclick();btn('size',2);btn('school',0);btn('save');els.start.onclick();
-els.move.onpointerdown(finger(51,600,290));els.move.onpointerup(finger(51,556,290));step(34);assert.equal(active.user.i,2);
+press('pass');lift('pass');step(34);assert.equal(active.user.i,2);
 let pos=active.user.x;els.stick.onpointerdown({pointerId:11,clientX:70,clientY:340});press('move');lift('move');step(14);assert(active.user.x<pos-.5&&active.user.footwork);
 step(16);assert(active.user.x<pos-1.5);els.stick.onlostpointercapture();
 innerWidth=400;innerHeight=800;pos=active.user.z;els.stick.onpointerdown({pointerId:11,clientX:154,clientY:340});step(25);assert(active.user.z<pos-.55);els.stick.onlostpointercapture();
 document.onkeydown({code:'Escape'});btn('home');els.start.onclick();clearLane();document.onkeydown({code:'KeyS',preventDefault(){}});step(35);document.onkeyup({code:'KeyS'});step(115);assert.equal(active.score[0],3);
 step(24000);assert.ok(active.finished);btn('start');assert.equal(active.time,180);
 // Check the previous independent layout with its buttons actually visible.
-els.pause.onclick();btn('options');btn('keys');btn('keys');btn('pause');btn('resume');assert(!els.guard.hidden);
+els.pause.onclick();btn('options');btn('keys');btn('keys');btn('keys');btn('pause');btn('resume');assert(!els.guard.hidden);
 console.log('UI simulation passed: configuration, shot, blur, resume, pass, simultaneous dash and joystick, portrait axes, keyboard, finish and replay')
 els.pause.onclick();btn('home');
 const storage={};
@@ -153,7 +164,7 @@ function gesture(dx,dy){
  const a=finger(73,200,640),b=finger(73,200-dy,640+dx);
  els.fight.onpointerdown(a);els.fight.onpointermove(b);return b
 }
-els.pause.onclick();btn('options');btn('keys');btn('keys');assert(els.panel.innerHTML.includes('出招摇杆'));
+els.pause.onclick();btn('options');btn('keys');btn('keys');btn('keys');assert(els.panel.innerHTML.includes('出招摇杆'));
 let picks=0;els.courtSong.click=()=>picks++;
 const hasTrack=fs.existsSync('dist/fastbreak.mp3');
 assert.equal((html.match(/data:audio\/mpeg;base64,/g)||[]).length,Number(hasTrack));
@@ -231,9 +242,34 @@ els.pause.onclick();btn('home');
 els.pick.onclick();btn('size',2);btn('start');clearLane();
 els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('独立按键'));btn('pause');btn('resume');
 gesture(42,0);assert.equal(active.user.punch.tech,'lion');els.fight.onpointerup(right);
-els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('双键'));btn('pause');btn('home');
+els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('攻防四键'));btn('pause');btn('home');
 innerWidth=844;innerHeight=390;handlers.resize();
-// Default touch mode is two targets in every format. Real taps are modelled
+els.start.onclick();clearLane();checkRoles(0);
+const fixedReset=(team=0)=>{active.reset(team);clearLane();active.energy=60;step(4);checkRoles(team)};
+const setNear=()=>{const p=active.user,q=active.players[1];q.x=p.x;q.z=p.z-.95;q.stun=3;q.inv=0};
+setNear();press('fight');lift('fight');assert(active.user.punch&&!active.user.dash);checkRoles(0);
+fixedReset();setNear();press('fight');step(94);lift('fight');assert.equal(active.stats.combos,1);
+fixedReset();active.energy=100;step(4);assert(!els.burstCue.hidden);
+els.fight.onpointerdown(finger(25,600,190));els.fight.onpointermove(finger(25,600,230));
+assert(active.user.guard);step(4);checkRoles(0);els.fight.onpointerup(finger(25,600,230));
+assert(!active.user.guard&&!active.user.punch&&active.energy===100);
+press('fight');lift('fight');assert.equal(active.energy,0);checkRoles(0);
+fixedReset();press('move');lift('move');assert(active.user.footwork);step(5);checkRoles(0);
+fixedReset();press('pass');lift('pass');assert.equal(active.fly.type,'pass');step(4);checkRoles(0);
+fixedReset(1);press('move');lift('move');assert.equal(active.user.i,2);
+fixedReset(1);active.grace=0;active.user.x=active.owner.x;active.user.z=active.owner.z-.94;
+down('ArrowRight');press('pass');lift('pass');up('ArrowRight');assert.equal(active.owner,active.user);
+step(3);checkRoles(0);
+fixedReset(1);press('shot');lift('shot');assert(active.user.jump);
+fixedReset(1);down('KeyD');up('KeyD');assert.equal(active.user.i,2);
+fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');lift('shot');assert(active.action.layup);
+fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');step(18);checkRoles(0);lift('shot');assert(active.action.dunk);
+fixedReset();active.fly={type:'shot'};active.owner=null;press('move');assert(active.user.box);lift('move');assert(active.user.jump);
+fixedReset();innerWidth=390;innerHeight=844;handlers.resize();const blockDown=gesture(0,36);assert(active.user.guard);els.fight.onpointercancel(blockDown);
+assert(!active.user.guard);innerWidth=844;innerHeight=390;handlers.resize();
+els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('双键'));btn('pause');btn('home');
+console.log('Solo three and team four roles, transition, guard, combo, burst, auto drive and shot pressure passed');
+// The optional two-button mode remains available. Real taps are modelled
 // as down + up, including gestures that have no intermediate move event.
 const twoKeys=()=>assert.deepEqual(['move','shot','pass','fight','guard','super'].filter(k=>!els[k].hidden),['move','shot']);
 const easyDown=()=>els.move.onpointerdown(finger(51,600,290));
