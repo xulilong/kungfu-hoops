@@ -562,3 +562,39 @@
 #actions #shot.boardNow{box-shadow:0 0 0 .17em #ffd275,0 0 1em #ffa124a6}
 #showcase nav button{width:clamp(3.15em,10vw,4.72em)}
 @media(orientation:portrait){#showcase nav button{width:clamp(3.15em,10vh,4.72em)}}
+
+/* Two thumb targets on the same low arc in solo and team games. */
+#easyNote,#easyPreview{display:none}
+#actions.compact.easy{width:15em;height:10em;bottom:max(6.5%,env(safe-area-inset-bottom))}
+#actions.compact.easy #move{
+ right:8em;bottom:1.85em;width:6.65em;height:6.65em;
+ border:0;isolation:isolate;color:#fff5d6;
+ background:conic-gradient(#ffe085 var(--charge,0%),#9a9976cc 0);
+ box-shadow:0 .24em .6em #04100c80
+}
+#actions.compact.easy #move:before{
+ content:'';position:absolute;inset:.2em;z-index:-1;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 16%,#36786b,#103b32 74%,#0d2a24);
+ box-shadow:inset 0 0 0 .15em #05231d,inset 0 0 0 .23em #cae2bd77
+}
+#actions.compact.easy #move:is(.aiming,.fighting):before{background:linear-gradient(145deg,#478878,#124735)}
+#actions.compact.easy #move.recovering:before{background:linear-gradient(#38524a,#102d29)}
+#actions.compact.easy #move span{font-size:1.48em;transform:translateY(-.35em);letter-spacing:.04em}
+#actions.compact.easy #move small{display:none}
+#actions.compact.easy #easyNote{
+ display:block;position:absolute;bottom:23%;font:800 .94em/1 var(--print);
+ color:#ffe6a2;white-space:nowrap
+}
+#actions.compact.easy #shot{width:7.25em;height:7.25em}
+#actions.compact.easy #shot span{font-size:1.62em}
+#actions.compact.easy:is(.charged,.counter,.linkMove) #move,
+#actions.compact.easy #move.fighting{box-shadow:0 0 0 .14em #ffdc79,0 0 1em #ffb733bd}
+#actions.compact.easy #easyPreview{
+ display:block;pointer-events:none;position:absolute;bottom:93%;right:6em;white-space:nowrap;
+ text-align:center;padding:.54em 1.1em;clip-path:var(--cut);font:800 1.08em/1.2 var(--print);
+ background:#091f1cf2;color:#ffde93;border-bottom:.14em solid #de9e4e
+}
+@media(pointer:fine){
+ #actions.compact.easy #move small{display:block;bottom:9%;font-size:.66em}
+ #actions.compact.easy #easyNote{bottom:26%;font-size:.87em}
+}

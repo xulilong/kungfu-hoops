@@ -290,7 +290,7 @@ class Arena extends Match {
   }
   if(hit&&a.tech==='dragon'&&p.punch===a){
    p.dragonUntil=this.age+1.14;
-   if(p===this.user)this.say('命中 · 再按出招接亢龙有悔','punch')
+   if(p===this.user)this.say('命中 · 可追击亢龙有悔','punch')
   }
   return hit
  }
