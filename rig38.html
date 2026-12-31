@@ -1346,7 +1346,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  #actions.compact.easy.fixed #fight .fixedHelp{bottom:25%;font-size:.81em}
 }
 </style>
-<main id="game" data-build="3.8.0-preview-r4" inert>
+<main id="game" data-build="3.8.0-preview-r4b" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -5843,7 +5843,11 @@ function createView(canvas,art=createCourtArt()){
      const limit=px<216?px:216+58*Math.tanh((px-216)/58);
      uv[3*j]=(offset+s*limit)/1254;
      const lidSpace=Math.exp(-(((y-.7016)/.019)**2));
-     const py=(y-.7016)/.0806*(1-(female?.055:.128)*lidSpace);
+     // Retain an athletic expression without doubling the atlas eye height
+     // with the physical eyelid enlargement. Ease into the brow and lip.
+     const py=(y-.7016)/.0806*(1+(female?.205:-.03)*lidSpace)
+      +(female?.009:.024)*Math.tanh((ax-.034)/.014)*eyeBand
+      +(female?.052:.034)*mouthZone*smooth01(ax/.033);
      uv[3*j+1]=cap(py+.002*eyeBand-(female?.103:.077)*Math.exp(-(((y-.654)/.015)**2)),-1.47,.414);
      uv[3*j+2]=smooth01((y-.57)/.022)*smooth01((.746-y)/.012);
      // A shallow nasal bridge and the mouth seam meet the painted landmarks.
@@ -5894,10 +5898,10 @@ function createView(canvas,art=createCourtArt()){
    // the joint line where the arm changes from spine to shoulder weights.
    if(y>.29&&y<.56){
     const shoulder=smooth01((ax-.068)/.128)*smooth01((.323-ax)/.092)*smooth01((y-.29)/.12);
-    const cap=smooth01((.556-y)/.04)*shoulder;
-    q.x+=s*cap*(i>=8?-.024:.014);
-    q.z*=1+cap*(i>=8?-.133:.07);
-    q.y-=cap*(i>=8?.012:-.004)
+    const margin=smooth01((.556-y)/.04)*shoulder;
+    q.x+=s*margin*(i>=8?-.021:.009);
+    q.z*=1+margin*(i>=8?-.109:.045);
+    q.y-=margin*(i>=8?.009:-.001)
    }
    if(y<-.236&&y>-.91){
     const mid=rig[joint+4],ankle=rig[joint+5],upper=rig[joint+3];
@@ -5907,7 +5911,17 @@ function createView(canvas,art=createCourtArt()){
     const quad=Math.exp(-(((y+.317)/.12)**2)),knee=Math.exp(-(((y+.47)/.089)**2));
     const width=i>=8?.055*quad-.079*knee-.077*Math.exp(-(((y+.702)/.16)**2)):.046*quad+.026*knee;
     q.x+=(x-center)*width;
-    q.z+=(z-depth)*width
+    q.z+=(z-depth)*width;
+    // Centre the high thigh on its bone before it exits the shorts.
+    // Both render tiers must fit inside the narrowest posed cuff.
+    const covered=smooth01((y+.393)/.107);
+    if(covered){
+     const dx=q.x-center,dz=q.z-depth;
+     const r=Math.hypot(dx/.080,dz/.094);
+     const scale=1-covered*(1-Math.min(1,.96/Math.max(.001,r)));
+     q.x=center+dx*scale;
+     q.z=depth+dz*scale
+    }
    }
    if(y>.494&&y<.634&&ax<.12){
     // Preserve the mandible as the head turns. Blend neck vertices towards
@@ -5919,7 +5933,7 @@ function createView(canvas,art=createCourtArt()){
     const throat=smooth01((y-.499)/.058)*smooth01((.632-y)/.054)*(1-mandible);
     const taper=throat*smooth01((.111-ax)/.044);
     const tendon=Math.exp(-(((ax-.024-(y-.534)*.34)/.009)**2));
-    q.x*=1-(i===0?.116:i>=8?.292:.14)*taper;
+    q.x*=1-(i===0?.177:i>=8?.265:.14)*taper;
     q.z-=taper*smooth01((z+.031)/.09)*(.010-.0023*tendon);
     const shadow=smooth01((y-.522)/.055)*(1-smooth01((y-.575)/.036));
     shade*=1-.38*shadow*(1-mandible*.91)*smooth01((z+.05)/.09);
@@ -5988,13 +6002,18 @@ function createView(canvas,art=createCourtArt()){
     const outer=smooth01((x-.024)/.037);
     const angle=mask*g(x-.027,.025)*g(y-.63,.017);
     const cheekPad=upper*g(x-.048,.023);
-    const width=1+(female?-.123:.042)*jawEdge+upper*(female?.018:-.032);
-    p.setX(j,p.getX(j)*width+sign*((x-.0336)*(female?.14:.105)+.001)*orbital);
-    p.setY(j,p.getY(j)+(y-.7016)*orbital*(female?.254:.21)+.0027*outer*orbital+
-      (female?.0038:-.0036)*jawEdge*(1-outer)+.0016*angle);
+    const rounding=female?g(y-.608,.035)*smooth01((z-.075)/.036):0;
+    // A wider mandibular arc and a shorter chin blend into the lower cheek.
+    // The lip seam, eyes and start of the neck keep their original height.
+    const width=1+.032*jawEdge+upper*(female?.012:-.023)
+     +.118*rounding*g(x-.022,.021);
+    p.setX(j,p.getX(j)*width+sign*((x-.0336)*(female?.057:.068)+.00035)*orbital);
+    p.setY(j,p.getY(j)+(y-.7016)*orbital*(female?.106:.13)+.0015*outer*orbital+
+      (female?0:-.0036)*jawEdge*(1-outer)+.0016*angle+
+       rounding*(.0082*g(x,.021)-.0044*g(x-.039,.015))*smooth01((.628-y)/.026));
     p.setZ(j,p.getZ(j)+mask*((female?.0025:.0044)*crest+(female?.0031:.002)*tip
-      +(female?-.002:.004)*chin+.0019*orbital+(female?.0041:.0016)*cheekPad
-      -.0029*angle-.0024*g(x,.015)*g(y-.646,.006)));
+      +(female?-.002:.004)*chin+(female?-.0017:.0006)*orbital+(female?.0041:.0016)*cheekPad
+      -.0018*angle-.0024*g(x,.015)*g(y-.646,.006))+rounding*(.0026*g(x-.022,.016)-.0018*g(x,.015)));
    }
   }
   // Neck deformation and smoothing move the underside of the jaw a few
@@ -6227,11 +6246,11 @@ function createView(canvas,art=createCourtArt()){
   // The body mesh omits the covered torso. These are the actual outer
   // cross sections in metres. The two cuts share collar UVs, not a scale.
   const sections=female?[
-   [-.044,.226,.148,-.008],[-.034,.228,.151,-.008],[.003,.208,.143,-.007],
-   [.044,.183,.125,-.006],[.08,.165,.111,-.006],[.114,.152,.105,-.004],
-   [.153,.148,.101,-.002],[.186,.152,.105],[.216,.16,.112],[.238,.168,.118],
-   [.258,.175,.124],[.278,.182,.129],[.299,.187,.133],[.32,.191,.136],
-   [.341,.193,.137],[.362,.192,.134],[.382,.19,.13],[.406,.186,.124]
+   [-.055,.219,.155,-.005],[-.044,.221,.157,-.005],[.003,.205,.152,-.005],
+   [.044,.189,.14,-.004],[.08,.175,.133,-.002],[.114,.166,.129],
+   [.153,.162,.128],[.186,.165,.128],[.216,.171,.129],[.238,.176,.131],
+   [.258,.181,.133],[.278,.185,.135],[.299,.188,.136],[.32,.191,.137],
+   [.341,.193,.137],[.362,.192,.135],[.382,.19,.131],[.406,.186,.127]
   ]:[
    [-.056,.214,.151],[-.046,.217,.154],[-.018,.213,.148],[.009,.207,.144],
    [.033,.197,.138],[.068,.186,.131],[.112,.173,.12],[.159,.176,.122],
@@ -6246,10 +6265,10 @@ function createView(canvas,art=createCourtArt()){
    if(female){
     // Smooth supported sports-jersey envelope, continuous across the
     // centre panel. Use the underlying chest wall at the axilla and ribs.
-    const rise=(height-.322)/(height<.322?.084:.096);
-    const fit=Math.exp(-rise*rise);
+    const rise=(height-.319)/(height<.319?.123:.118);
+    const fit=Math.exp(-rise*rise*(.93+.18*rise*rise));
     const lateral=Math.abs(Math.sin(a)),dome=Math.exp(-(((lateral-.406)/.33)**2));
-    p.z+=face*face*(.060+.024*dome)*fit+.009*face*Math.exp(-(((height-.246)/.08)**2));
+    p.z+=face*face*(.033+.012*dome)*fit+.011*face*Math.exp(-(((height-.226)/.105)**2));
     p.z-=.014*Math.max(0,-Math.cos(a))*smooth01((.08-height)/.094)
    }else{
     p.z+=.012*face*Math.exp(-(((height-.356)/.084)**2));
@@ -6275,9 +6294,18 @@ function createView(canvas,art=createCourtArt()){
    const waist=Math.exp(-(((p.y-.122)/.104)**2));
    p.x*=1+chest*(profiles[i][4]-1)*.48+waist*(frame===3?.093:frame===0?-.04:0);
    p.z*=1+(frame-1)*.034;
-   if(female)p.x*=1+.029*waist*(frame-1);
+   if(female)p.x*=1+.004*waist*(frame-1);
    if(j<13)p.z+=Math.cos(a)*Math.sin(17*p.y+2*Math.sin(4*a))*.004;
-   p.z+=.008*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
+   p.z+=(female?.004:.008)*Math.cos(a)*Math.pow(Math.sin(2*a),2)*chest;
+   // Keep the number on a broad, uninterrupted front panel. Knitted
+   // fabric bridges the hollow under the chest instead of following skin.
+   if(female&&height<.43&&face>0){
+    const torso=smooth01((height-.016)/.084)*smooth01((.423-height)/.062);
+    const frontPanel=1-smooth01((Math.abs(p.x)-.05)/.079);
+    const draped=.129+.045*Math.exp(-(((height-.325)/.131)**2))
+     +.011*Math.exp(-(((height-.228)/.108)**2))-.97*p.x*p.x;
+    p.z+=(draped*(1+(frame-1)*.034)-p.z)*torso*frontPanel*.88
+   }
    if(height<.112){
     const drape=Math.sin(a*3+j*.47);
     p.y+=drape*.006;
@@ -6440,15 +6468,15 @@ function createView(canvas,art=createCourtArt()){
    if(cut===5){
     // Asymmetric lifted forelock, with a short temple taper.
     for(let j=-8;j<=9;j++){
-     const u=j/9,bias=(1-u*u),lift=.017+.018*jitter();
-     const x=.078*u,w=jitter()*.015,y=.101+.053*bias;
+     const u=j/9,bias=(1-u*u),lift=.013+.016*jitter();
+     const x=.078*u,w=jitter()*.015,y=.097+.05*bias;
      tuft([[x*.87,.061-.024*u*u,.079],[x,.083-.026*u*u,.119-.048*u*u],
        [x+.008,y-.022,.12-.039*u*u],[x+.017,y+lift*.56,.073+w],
        [x+.029-.009*u,y+lift,.019+w]],.012+.008*jitter(),
        [0x211a19,0x33241f,0x281e1d,0x21191b][(j+8)%4],u*.36)
     }
     for(let j=0;j<5;j++){
-     const x=-.055+.009*j;
+     const x=-.052+.009*j;
      tuft([[x,.133,.046],[x-.005,.117,.104],[x-.002,.083,.126],
       [x+.01,.049+.003*j,.124],[x+.018,.018+.006*j,.12]],.0095-.0007*j,
       j%2?0x30211d:0x211918,-.13)
@@ -6510,7 +6538,7 @@ function createView(canvas,art=createCourtArt()){
   if(female&&!cropped){
    // Two swept banks of hair follow the skull from a soft part at the forehead.
    // These and the loose locks are batched into the animated head surface.
-   const part=cut===2?-.024:cut===6?-.027:0;
+   const part=cut===2?-.024:cut===6?-.019:0;
    for(const sign of [-1,1]){
     // Each side of the part is a continuous combed surface. Fine ridges
     // follow the sweep and share normals, without stacked open tube ends.
@@ -6621,7 +6649,7 @@ function createView(canvas,art=createCourtArt()){
   // tapered end. They are attached to the head, never projected on skin.
   function tuft(path,r,shade,tilt=0){
    const curve=new T.CatmullRomCurve3(path.map(p=>V(...p)));
-   const xyz=[],idx=[],rgb=[],rows=15,n=10;
+   const xyz=[],idx=[],rgb=[],rows=11,n=8;
    const tint=new T.Color(shade);
    for(let k=0;k<=rows;k++){
     const t=k/rows,c=curve.getPointAt(t),tangent=curve.getTangentAt(t);
@@ -6697,7 +6725,7 @@ function createView(canvas,art=createCourtArt()){
      [x+.012,-.136,-.18+z],[x*.84+.032,-.233,-.19+z*1.36],
      [.028+.043*Math.sin(w+.7),-.28-.09*f,-.236+z-.022*Math.cos(w)]],.0018+.0012*(j%3),.016)
    }
-   if(female){pony.scale.set(1.12,1.105,.946);pony.rotation.y=-.21}
+   if(female){pony.scale.set(1.088,1.055,.946);pony.rotation.y=-.21}
    batchDetails(pony)
   }
   const ribbons=[];
@@ -6744,12 +6772,12 @@ function createView(canvas,art=createCourtArt()){
     [.578,.114,.13],[.586,.114,.13],[hem,.111,.127],[hem,.09,.102]],32,(p,a,j)=>{
     if(female){
      const seat=smooth01((.43-p.y)/.29);
-     p.x*=.91+.211*seat;p.z*=.912+.177*seat;
-     p.y*=.914;
-     p.z-=.015*seat
+     p.x*=.977+.128*seat;p.z*=1.003+.078*seat;
+     p.y*=.969;
+     p.z-=.021*seat
     }
     if(j===10)return;
-    const v=.0034*Math.sin(a*8+p.y*6)+.0025*Math.cos(a*6-p.y*3);
+    const v=.0026*Math.sin(a*8+p.y*6)+.002*Math.cos(a*6-p.y*3);
     p.x+=v*Math.sin(a);p.z+=v*Math.cos(a);
     p.y-=.032*smooth01((p.y-.22)/.31)*Math.max(0,s*Math.sin(a))**6
    });
@@ -10236,7 +10264,7 @@ function fitAction(key,n){
  }
  else if(key==='height')f.height=cap(f.height+n,165,210);
  else if(key==='face')f.model=f.model>=8?8+(f.model-8+n+4)%4:(f.model+n+8)%8;
- editLook(!['height','frame'].includes(key))
+ editLook(key==='sex'?sceneCard.zoom:!['height','frame'].includes(key))
 }
 
 function createCard(forceName=false){
@@ -10639,7 +10667,8 @@ if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('archive=1')){
  hero=Road.make();archive()
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('female=1')){
- draft.look=Looks.preset(8,6,180,1);draft.name=Road.defaultName(draft.look);beginLook()
+ draft.look=Looks.preset(8,6,186,1);draft.name=Road.defaultName(draft.look);beginLook()
+ if(card==='fitting'&&window.location.search.split(/[?&]/).includes('fullbody=1'))editLook(false)
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('skills=1')){
  const pick=Number(window.location.search.match(/[?&]fighter=(\d+)(?:&|$)/)?.[1]);
  dojo(Arts.ids.includes(pick)?pick:0)
