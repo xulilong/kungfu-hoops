@@ -53,7 +53,9 @@ for(const far of [true,false])for(const [kind,x,z] of [['float',0,-1],['hook',1,
  m.flight(f.len);assert.equal(m.score[0],2);assert.equal(glass,kind==='bank'?1:0)
 }
 {
- const m=court(1,4);m.input('shot',true,0,-1);tick(m,68);m.input('shot',false);
+ const inside=court(1,4);inside.input('shot',true,0,-1);tick(inside,12);
+ assert(inside.action?.inside&&inside.action.touch==='float'&&!inside.aiming);
+ const m=court(1,4.4);m.input('shot',true,0,-1);tick(m,68);m.input('shot',false);
  assert(!m.action.touch&&m.action.charged);
  const a=court(1,2.4);tap(a,'shot',0,1);tick(a,50);
  Object.assign(a.players[1],{x:.1,z:2,jump:.43});tick(a,7);

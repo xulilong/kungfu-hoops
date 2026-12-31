@@ -4,7 +4,7 @@ const fresh=(x=0,z=4)=>{const m=new Arena(2,0,false);m.ai=()=>[0,0];m.drops=[];m
  Object.assign(m.user,{x,z,angle:Math.atan2(-x,-z)});m.hand();return m};
 const step=(m,n)=>{for(let i=0;i<n;i++)m.tick(1/120)};
 const tap=(m,id='shot')=>{m.input(id,true);m.input(id,false)};
-for(const [x,z,type] of [[1,1,'dunk'],[-1,1,'dunk'],[-1.7,2,'layup'],[1.7,2,'layup'],[0,4,'jump']]){
+for(const [x,z,type] of [[1,1,'dunk'],[-1,1,'dunk'],[-1.7,2,'layup'],[1.7,2,'layup'],[0,4.3,'jump']]){
  const m=fresh(x,z),p=m.user;tap(m);assert.equal(p.finish.type,type);
  if(x)assert.equal(p.finish.hand,-Math.sign(x));
  let prev={...m.ball},max=0;

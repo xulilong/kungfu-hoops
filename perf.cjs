@@ -114,7 +114,7 @@ for(let size of [1,2]){
    m.ai=()=>[0,0];m.drops=[];
    const drive={turn:[1,-1],stepback:[0,1],split:[1,1],wide:[1,0]}[mode];
    const finish=['dunk','reverse','line','poster'].includes(mode)?'dunk':mode==='jelly'?'layup':mode==='pullup'?'jump':mode;
-   Object.assign(p,{x:0,z:mode==='line'?4.48:finish==='dunk'?1.65:finish==='layup'?2.62:5,angle:Math.PI});
+   Object.assign(p,{x:0,z:mode==='pullup'?6.18:mode==='line'?4.48:finish==='dunk'?1.65:finish==='layup'?2.62:5,angle:Math.PI});
    q.x=-6;q.z=7;m.players[3].x=6;m.players[3].z=7;r.x=3.6;r.z=4.7;
    if(mode==='block')m.own(q);
    if(mode==='poster'){q.x=.05;q.z=.55}

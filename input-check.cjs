@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.6.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.7.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -40,7 +40,7 @@ assert.equal(tiles.size,31);btn('tab',1);
 assert(els.panel.innerHTML.includes('生涯战胜铁牛可解锁同款信物'));
 assert(els.panel.innerHTML.includes('还没捡到'));btn('home');
 els.guide.onclick();btn('device',0);
-for(const [index,hint] of [[1,'点一下「变向」'],[3,'点「传球」'],[4,'不必松开摇杆'],[8,'点「格斗」出拳'],[9,'向右划'],[10,'随机使出一招'],[14,'松手起跳']]){
+for(const [index,hint] of [[1,'点一下「变向」'],[3,'点「传球」'],[4,'不必松开摇杆'],[7,'组队防守时'],[8,'点「格斗」出拳'],[9,'向右划'],[10,'随机使出一招'],[14,'松手起跳']]){
  btn('lesson',Math.floor(index/4)*4);btn('lesson',index);
  assert(els.panel.innerHTML.includes(hint)&&!els.panel.innerHTML.includes('右摇杆'))
 }
@@ -59,7 +59,7 @@ btn('tab',4);assert(els.panel.innerHTML.includes('奇物'));
 btn('home');
 function checkRoles(team=active.team){
  const ids=['fight','shot','move','pass','guard','super'].filter(k=>!els[k].hidden);
- const expected=team?['格斗','盖帽',active.size===1?'抢断':'切换人','抢断']:['格斗','投篮','变向','传球'];
+ const expected=team?['格斗','盖帽','抢断','换人']:['格斗','投篮','变向','传球'];
  assert.deepEqual(ids.map(k=>els[k].firstElementChild.textContent),expected.slice(0,active.size===1?3:4))
 }
 for(const size of [3,5]){
@@ -69,7 +69,7 @@ for(const size of [3,5]){
  for(const school of [0,2,1]){btn('school',school);step(12);assert.equal(active.school,school)}
  btn('start');step(4);
  assert.equal(active.players.length,2*size);assert(!active.stage);checkRoles(0);
- active.reset(1);step(4);checkRoles(1);const defender=active.user;press('move');lift('move');assert.notEqual(active.user,defender);
+ active.reset(1);step(4);checkRoles(1);const defender=active.user;press('pass');lift('pass');assert.notEqual(active.user,defender);
  active.reset(0);step(4);checkRoles(0);
  assert.equal(active.full,size===5);assert.equal(active.school,1);
  assert(!els.roadTag.hidden);assert.equal(active.hard,true);
@@ -256,14 +256,21 @@ assert(!active.user.guard&&!active.user.punch&&active.energy===100);
 press('fight');lift('fight');assert.equal(active.energy,0);checkRoles(0);
 fixedReset();press('move');lift('move');assert(active.user.footwork);step(5);checkRoles(0);
 fixedReset();press('pass');lift('pass');assert.equal(active.fly.type,'pass');step(4);checkRoles(0);
-fixedReset(1);press('move');lift('move');assert.equal(active.user.i,2);
+fixedReset(1);press('pass');lift('pass');assert.equal(active.user.i,2);
 fixedReset(1);active.grace=0;active.user.x=active.owner.x;active.user.z=active.owner.z-.94;
-down('ArrowRight');press('pass');lift('pass');up('ArrowRight');assert.equal(active.owner,active.user);
+down('ArrowRight');press('move');lift('move');up('ArrowRight');assert.equal(active.owner,active.user);
 step(3);checkRoles(0);
 fixedReset(1);press('shot');lift('shot');assert(active.user.jump);
-fixedReset(1);down('KeyD');up('KeyD');assert.equal(active.user.i,2);
+fixedReset(1);down('KeyW');up('KeyW');assert.equal(active.user.i,2);
+fixedReset();down('KeyW');up('KeyW');assert.equal(active.fly.type,'pass');
+fixedReset(1);active.grace=0;active.user.x=active.owner.x;active.user.z=active.owner.z-.94;
+down('KeyD');up('KeyD');assert.equal(active.owner,active.user);
 fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');assert(active.action.layup);assert.equal(active.charge,null);lift('shot');assert(active.action.layup);
 fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');step(18);checkRoles(0);assert(els.meter.hidden);assert(active.action.dunk);lift('shot');assert(active.action.dunk);
+fixedReset();Object.assign(active.user,{x:2.26,z:4.08});active.hand();press('shot');step(5);
+assert(els.meter.hidden&&active.action?.touch==='float');lift('shot');
+fixedReset();Object.assign(active.user,{x:0,z:3.28});active.hand();down('KeyS');step(4);
+assert(els.meter.hidden&&active.action?.inside);up('KeyS');
 fixedReset();active.fly={type:'shot'};active.owner=null;press('move');assert(active.user.box);lift('move');assert(active.user.jump);
 fixedReset();innerWidth=390;innerHeight=844;handlers.resize();const blockDown=gesture(0,36);assert(active.user.guard);els.fight.onpointercancel(blockDown);
 assert(!active.user.guard);innerWidth=844;innerHeight=390;handlers.resize();

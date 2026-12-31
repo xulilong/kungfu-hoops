@@ -29,7 +29,24 @@ for(const cancel of [false,true]){
  if(cancel)m.cancelHeld();else m.input('shot',false);
  tick(m,25);assert(m.action.layup&&!m.action.dunk);assert.equal(m.charge,null)
 }
-for(const d of [3.24,5,7]){
+for(const assisted of [true,false])for(const full of [true,false])for(const far of [true,false]){
+ const gameAt=(x,z)=>{
+  const m=game(z,x);m.assisted=assisted;m.full=full;
+  if(far){m.user.rimZ=COURT_SPAN;m.user.z=COURT_SPAN-z;m.user.angle=0;m.endZ=26}
+  m.hand();return m
+ };
+ for(const [x,z] of [[0,1.35],[0,3.24],[0,3.28],[-2.29,4.09],[2.29,4.09],[2.8,.8]]){
+  const m=gameAt(x,z);m.input('shot',true);assert(m.action?.inside&&!m.aiming);tick(m,18);
+  assert.equal(m.charge,null);assert.equal(m.stats.shots,1);m.input('shot',false);
+  assert(m.action?.inside&&!m.aiming)
+ }
+ const walk=gameAt(0,4.18);walk.input('shot',true);assert(walk.aiming);
+ for(let i=0;i<40&&!walk.action;i++)tickWalk();
+ function tickWalk(){walk.tick(1/120,0,far?1:-1);if(walk.inPaint(walk.user))assert(!walk.aiming)}
+ assert(walk.action?.inside&&walk.action.touch==='float');assert.equal(walk.charge,null);
+ walk.input('shot',false);assert.equal(walk.stats.shots,1)
+}
+for(const d of [4.15,5,7]){
  const m=game(d);m.input('shot',true);tick(m,70);
  assert(m.charge!==null&&!m.action);m.input('shot',false);assert(!m.action.inside);
  tick(m,55);assert(m.fly?.perfect&&m.fly?.good)
