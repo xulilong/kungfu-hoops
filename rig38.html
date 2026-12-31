@@ -5661,16 +5661,18 @@ function createView(canvas,art=createCourtArt()){
      float u=facePoint.x, v=facePoint.y, side=abs(u);
      float sideSign=sign(u), lin=step(0.,captain);
      float lift=welcome*facePoint.z;
-     float width=smoothstep(.0,.091,side)*(1.-smoothstep(.095,.158,side));
+     // Ease outward over the lip pad. A raised centre keeps the closed
+     // seam curved instead of pulling the centre down into a V.
+     float width=(.195+.805*smoothstep(.019,.103,side))*(1.-smoothstep(.104,.168,side));
      float corner=width*(1.-smoothstep(.04,.335,abs(v+1.)));
      float cheek=smoothstep(.031,.116,side)*(1.-smoothstep(.124,.206,side))
                 *(1.-smoothstep(.04,.54,abs(v+.54)));
      float brow=(1.-smoothstep(.031,.13,abs(v-.232)))*(1.-smoothstep(.10,.16,side));
      float lid=(1.-smoothstep(.036,.092,abs(side-.109)))*(1.-smoothstep(.007,.153,abs(v+.098)));
      float inner=1.-smoothstep(.045,.14,side);
-     float smile=corner*mix(1.+.155*sideSign,1.-.055*sideSign,lin);
-     transformed.x+=sideSign*lift*(.0026*corner+.0012*cheek);
-     transformed.y+=lift*(.0048*smile+.0032*cheek+.0015*lid+
+     float smile=corner*mix(1.+.175*u/.10,1.-.053*u/.10,lin);
+     transformed.x+=sideSign*lift*(.0024*corner*smoothstep(.0,.052,side)+.0012*cheek);
+     transformed.y+=lift*(.00385*smile+.0029*cheek+.00137*lid+
                          (.00235*inner+.00065*sideSign*(1.-lin))*brow);
      transformed.z+=lift*(.0024*cheek-.00175*corner);
     }
@@ -5693,6 +5695,7 @@ function createView(canvas,art=createCourtArt()){
      float iris=1.-smoothstep(.19,1.,dot(eyeUV,eyeUV));
      st.x-=expression.x*iris*(1.-lid);
      float lipCorner=smoothstep(.007,.076,abs(fp.x))*(1.-smoothstep(.076,.112,abs(fp.x)));
+     if(captain!=0.)lipCorner*=.28+.72*smoothstep(.025,.089,abs(fp.x));
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
      // Keep full texture filtering in motion. Recover fine relief from a
      // coarser mip in close shots only, with no extra texture on startup.
@@ -5708,13 +5711,24 @@ function createView(canvas,art=createCourtArt()){
      // catchlight keep their original UVs throughout the blink.
      if(lid>.0 && spacing>.0 && abs(fp.y)<.155){
       float k=(abs(fp.x)-spacing)/.074;
-      float margin=1.-smoothstep(.72,1.07,abs(k));
-      float crease=-.061+.041*k*k+.006*k;
+      float margin=1.-smoothstep(.78,1.12,abs(k));
+      float crease=-.061+.057*k*k+.005*k;
       float lash=mix(.112-.12*k*k,crease,lid);
-      float cover=smoothstep(lash-.012,lash+.012,fp.y)*margin*(1.-smoothstep(.062,.15,fp.y));
-      vec3 tone=texture2D(faces,vec2(st.x,landmarks.y-.14*landmarks.z)).rgb*paintTint;
-      albedo=mix(albedo,tone*vec3(1.,.95,.925),cover*smoothstep(.0,.25,lid));
-      albedo=mix(albedo,tone*.095,margin*smoothstep(.04,.5,lid)*(1.-smoothstep(.003,.013,abs(fp.y-lash))));
+      // The original eye extends under the closed lash, particularly
+      // near the inner canthus. Cover that last sliver as the lids meet.
+      float shut=smoothstep(.62,.95,lid);
+      float cover=smoothstep(lash-.011-.069*shut,lash+.008-.030*shut,fp.y);
+      cover=max(cover,shut*smoothstep(-.148,-.091,fp.y));
+      cover*=margin*(1.-smoothstep(.074,.151,fp.y))*smoothstep(-.155,-.102,fp.y);
+      // Use a single cheek sample per eye. Stretching a noisy strip
+      // vertically created visible bars across the lid in close shots.
+      vec2 cheekUv=landmarks.xy+vec2(sign(fp.x)*spacing,-.215*landmarks.z);
+      vec3 tone=textureGrad(faces,cheekUv,vec2(.009,0.),vec2(0.,.009)).rgb*paintTint;
+      float fold=1.-smoothstep(.006,.039,abs(fp.y-.064+.047*k*k));
+      tone*=vec3(.98,.944,.914)*(.986-.077*fold-.138*k*k);
+      albedo=mix(albedo,tone,cover*smoothstep(.0,.25,lid));
+      float taper=1.-smoothstep(.60,.984,abs(k));
+      albedo=mix(albedo,tone*vec3(.146,.108,.092),taper*smoothstep(.04,.5,lid)*(1.-smoothstep(.002,.014,abs(fp.y-lash))));
      }
      // Skin stays continuous from temples to throat. Only high-information
      // landmarks get full pigment; no rectangular cutout on the side of a cheek.
