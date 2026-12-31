@@ -1346,7 +1346,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  #actions.compact.easy.fixed #fight .fixedHelp{bottom:25%;font-size:.81em}
 }
 </style>
-<main id="game" data-build="3.8.0-preview-r1" inert>
+<main id="game" data-build="3.8.0-preview-r2" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -5867,6 +5867,8 @@ function createView(canvas,art=createCourtArt()){
     shade=.85+.15*calf
    }else if(y>.41&&y<.555){
     shade=.72+.23*smooth01((.56-y)/.14);
+    // Keep the skin just inside the shoulder seam in the bind pose.
+    q.y-=.008*smooth01((y-.46)/.055)*smooth01((ax-.055)/.038);
     q.x*=1+(shoulders-1)*.48+(frame-1)*.018
    }
    if(y>.494&&y<.634&&ax<.12){
@@ -5921,6 +5923,23 @@ function createView(canvas,art=createCourtArt()){
      p.setXYZ(j,q.x,q.y,q.z)
     }
    }
+  }
+  // Restore the nasal profile after smoothing. Keep the eyelid openings
+  // and iris projection fixed. A real tip casts a silhouette at 90 degrees.
+  for(let j=0;j<p.count;j++){
+   const x=Math.abs(p.getX(j)),y=p.getY(j),z=p.getZ(j);
+   if(y<.56||y>.764||x>.078||z<.053)continue;
+   const g=(d,r)=>Math.exp(-((d/r)**2)),mask=smooth01((z-.073)/.042);
+   const tip=g(x,.0125)*g(y-.662,.0115),crest=g(x,.0105)*g(y-.677,.023);
+   const ala=g(x-.014,.009)*g(y-.655,.0085);
+   const lip=g(x,.026)*g(y-.632,.008),chin=g(x,.029)*g(y-.602,.016);
+   const female=i>=8;
+   const lower=mask*smooth01((.643-y)/.039)*smooth01((y-.559)/.033);
+   const cheek=g(x-.051,.019)*g(y-.666,.023);
+   p.setZ(j,z+mask*((female?.0108:.0085)*tip+.006*crest+.003*ala+.002*lip
+    -.0022*chin+.002*cheek-.0026*g(y-.695,.01)*g(x,.012)));
+   p.setX(j,p.getX(j)*(1-(female?.044:.015)*lower));
+   p.setY(j,y+mask*.0016*tip+lower*.0012)
   }
   // Neck deformation and smoothing move the underside of the jaw a few
   // millimetres. Recheck the final positions before interpolating coverage.
@@ -6158,7 +6177,11 @@ function createView(canvas,art=createCourtArt()){
    if(j>=10){
     const front=Math.max(0,Math.cos(a));
     p.y-=Math.min(1,(j-9)*.25)*.058*front**2;
-    if(!female)p.y+=.013*smooth01((j-11)/3)*(1-front*front);
+    // Raise the shoulder yoke over the trapezius and give the back
+    // panel clearance without opening the front of the neckline.
+    const rise=smooth01((j-10)/3)*(1-front*front);
+    p.y+=rise*(female?.022:.023);
+    if(j>=12)p.z-=.011*rise*Math.max(0,-Math.cos(a));
     if(j>12)p.z+=.015*front*front
    }
    const chest=smooth01((p.y-.17)/.18);
@@ -6227,9 +6250,11 @@ function createView(canvas,art=createCourtArt()){
     p.y+=temple*[.056,.033,.011,.002][j];
     if(tied){
      const nape=smooth01((.1-Math.cos(a))/.69);
-     p.y+=nape*[.013,.006,0,0][j];
-     p.z+=nape*[.031,.015,.003,0][j];
-     p.x*=1-nape*[.154,.06,.017,0][j]
+     // Sweep the nape upward behind the ear with a feathered taper.
+     const rim=smooth01((-.03-Math.cos(a))/.55);
+     p.y+=nape*[.023,.009,0,0][j]+rim*(.0023*Math.sin(a*21)+.0017*Math.sin(a*37))*(1-j/3);
+     p.z+=nape*[.046,.021,.004,0][j];
+     p.x*=1-nape*[.24,.085,.017,0][j]
     }
     p.x*=1-temple*[.17,.13,.082,.008][j]
    }
@@ -6501,6 +6526,15 @@ function createView(canvas,art=createCourtArt()){
       [x*1.19,.026+y,-.105],[x+.31*dx,-.05,-.163+y],[dx*1.13+.009,-.156,-.177+dy],
       [dx*.9+.032,-.257,-.196+dy*1.23],[dx+.027+curl,end,-.247+dy+curl]],
       outer?.0028+.003*jitter():.023+.005*jitter(),outer?.034:.016)
+   }
+   // Secondary ribbons turn around the mass of the ponytail with uneven
+   // taper. Render in the same clothing draw as the primary hair volume.
+   for(let j=0;j<13;j++){
+    const w=j*2.4,x=.039*Math.cos(w),z=.033*Math.sin(w),f=j/12;
+    strand(pony,[0x211619,0x4b322b,0x291c1d,0x362320][j%4],[
+     [x*.6,.018+z*.66,-.021],[x,.027+z,-.077],[x*1.13+.004,-.024,-.151+z],
+     [x+.012,-.136,-.18+z],[x*.84+.032,-.233,-.19+z*1.36],
+     [.028+.043*Math.sin(w+.7),-.28-.09*f,-.236+z-.022*Math.cos(w)]],.0018+.0012*(j%3),.016)
    }
    batchDetails(pony)
   }
@@ -6877,7 +6911,9 @@ function createView(canvas,art=createCourtArt()){
    for(const l of legs){
     const s=l.s,jump=cap(air*1.7,0,1);
     // Heel strike, support and recovery, offset half a cycle. Plant moves back at ground speed.
-    const phase=((ph/(2*PI)+(s<0?.5:0))%1),support=.46-run*.157;
+    // A sideways plant is shorter. Land in front of the moving hip so
+    // the trailing leg never has to step across the other leg to keep up.
+    const phase=((ph/(2*PI)+(s<0?.5:0))%1),support=.46-run*.157-.078*shuffle;
     const recovery=cap((phase-support)/(1-support),0,1);
     const kneeUp=Math.sin(PI*recovery);
     const swing=phase<support?.5-phase/support:smooth01(recovery)-.5;
@@ -6887,7 +6923,8 @@ function createView(canvas,art=createCourtArt()){
     if(shuffle){
      // A lateral slide opens with the outside foot. The trailing foot comes
      // under the hip without crossing the lead leg.
-     b.x=interpolate(b.x,s*(.292+.162*s*dx*swing+.072*Math.abs(dx)),shuffle);
+     const reach=Math.min(.385,Math.abs(vx*co-vz*si)*2*PI*support/rate);
+     b.x=interpolate(b.x,s*.301+Math.sign(dx)*reach*swing,shuffle);
      b.z=interpolate(b.z,s*.126+step*dz*.72,shuffle);
      b.y=interpolate(b.y,.096+.095*kneeUp*kneeUp,shuffle)
     }
@@ -7060,6 +7097,12 @@ function createView(canvas,art=createCourtArt()){
     const cutFoot=drive&&s!==drive.side&&['cross','stride','sham','wrap'].includes(drive.kind)&&drive.u>.09&&drive.u<.39;
     const blocked=pose||(drive&&!cutFoot)||split||thread||upshot||air||punch||(p.dash&&!cutFoot)||down||
      p.jump||p.spin||p.stun||p.box||p.guard||m.portrait||m.walkOn||plantLoad;
+    if(shuffle>.75&&walking&&!l.plant){
+     // A sudden first slide can begin mid-stride. Reserve enough travel
+     // for the lead foot to stay on its own side until the next lift.
+     const travel=Math.max(0,s*(vx*co-vz*si))*(support-phase)*2*PI/rate;
+     b.x=s*Math.max(s*b.x,Math.min(.49,.068+travel))
+    }
     if(!blocked&&(walking||brace||cutFoot)&&b.y<.133){
      let pin=l.plant;
      if(!pin||!dt||!cutFoot&&walking&&(pin.rest||phase<pin.phase)){
