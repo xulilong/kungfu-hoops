@@ -18,7 +18,7 @@ nav{display:flex;flex-wrap:wrap;gap:4px}nav a{font-size:14px;padding:5px 4px}
 @media(max-width:1000px),(pointer:coarse){body>canvas{width:960px;height:540px}}
 @media(max-width:640px){body{padding:0 9px 20px}#replay{padding:8px}#replay button{font-size:.86rem;min-height:38px;padding:5px 8px}#frame{font-size:.83rem}#replay h2{font-size:16px}.moves,.transport{gap:5px}p,#state,small{font-size:13px}#motion{margin:6px 0}nav a{font-size:13px}#seek{min-width:80px}#replay label{font-size:14px;min-height:38px}#links{max-height:5.6rem;overflow:auto}article{margin:12px 0}}
 </style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1><span id="baseline">线上版 3.7.7</span>　与　试玩版 3.8 R15</h1></div>
-<nav><a href="rig38-look.html?v=r15">免 WebGL 对比图 ↗</a><a href="rig38-drive.html?v=r15">单挑试玩 ↗</a><a href="rig38.html?v=r15">球员造型 ↗</a><a id="switch" href="?base=r14&amp;v=r15">对比上版 R14</a><a href="#shot1">看脸部 ↓</a></nav></header>
+<nav><a href="rig38-look.html?v=r15b">免 WebGL 对比图 ↗</a><a href="rig38-drive.html?v=r15b">单挑试玩 ↗</a><a href="rig38.html?v=r15b">球员造型 ↗</a><a id="switch" href="?base=r14&amp;v=r15b">对比上版 R14</a><a href="#shot1">看脸部 ↓</a></nav></header>
 <p>左旧右新。狮子吼用同一组 Shift + A 输入，点播放或拖动滑杆，勾选阿琳可换人。</p>
 <div id="state" role="status">正在准备球场与球员…</div><section id="replay" hidden>
 <h2>动作对照</h2>
@@ -14568,7 +14568,7 @@ function createView(canvas,art=createCourtArt()){
   // One calibration for the runtime and the GLB bake. Each tile has
   // different eye spacing and a different distance to the mouth seam.
   const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
-  const tint=i===0?V(1.018,1.105,1.174):i===8?V(1.052,1.127,1.18):portrait?(i<8?V(.99,1.095,1.21):V(1.073,1.18,1.22)):V(1,1,1);
+  const tint=i===0?V(.994,1.087,1.164):i===8?V(1.039,1.122,1.18):portrait?(i<8?V(.99,1.095,1.21):V(1.073,1.18,1.22)):V(1,1,1);
   mat.userData.face={cx,eye,mouth,pupil:portrait?portrait[3]:0,tint};
   if(renderer.software)mat.userData.face.paint=paint;
   mat.onBeforeCompile=shader=>{
@@ -14689,8 +14689,8 @@ function createView(canvas,art=createCourtArt()){
      if(fitted>0.){
       float lower=smoothstep(.025,.124,-fp.y)*(1.-smoothstep(.128,.29,-fp.y));
       float corners=smoothstep(.041,.13,side)*smoothstep(.05,.18,-fp.y);
-      albedo=mix(albedo,diffuseColor.rgb,(.21*lower+.10*corners)*eyes*(captain>0.?.57:1.));
-      albedo=mix(albedo,diffuseColor.rgb,.12*lip);
+      albedo=mix(albedo,diffuseColor.rgb,(.18*lower+.085*corners)*eyes*(captain>0.?.57:1.));
+      albedo=mix(albedo,diffuseColor.rgb,.066*lip);
      }
      // Keep the original lip colours. The alae already contain occlusion
      // in the portrait. Reduce it locally without fading out the bridge.
@@ -14711,7 +14711,10 @@ function createView(canvas,art=createCourtArt()){
       float transmitted=amber*smoothstep(-.21,.67,-cornea.y);
       albedo+=irisCoat*transmitted*vec3(.105,.046,.014);
       vec2 fleck=cornea-vec2(.128,.31);
-      glint=(1.-smoothstep(.052,.19,length(fleck)))*irisCoat*smoothstep(.09,.37,albedo.g);
+      // Keep the existing catchlight readable when mip filtering softens it.
+      float shine=mix(.19,.235,fitted);
+      glint=(1.-smoothstep(.052,shine,length(fleck)))*irisCoat*
+         mix(smoothstep(.09,.37,albedo.g),.58+.42*smoothstep(.05,.31,albedo.g),fitted);
       // Keep a soft rim under the brow. Avoid dark painted eye outlines.
       vec2 socket=vec2((side-pupil)/.099,(fp.y-.095)/.22);
       float hollow=1.-smoothstep(.25,1.,dot(socket,socket));
@@ -14723,7 +14726,7 @@ function createView(canvas,art=createCourtArt()){
       faceDetail=(.038*apple+.044*lipCoat)*(1.-.6*girl);
      }
      float upper=1.-smoothstep(.02,.128,abs(fp.y+1.));
-     float pigment=mix(1.,.68,fitted)*upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
+     float pigment=mix(1.,.81,fitted)*upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
      albedo*=mix(vec3(1.),vec3(1.01,.815,.94),pigment);
      edgeFade=vFacePoint.z*(1.-smoothstep(spacing>0.?.154:.124,spacing>0.?.181:.156,side));
      // Blend the cheeks into both the skin and the colour of the lip.
@@ -14754,8 +14757,20 @@ function createView(canvas,art=createCourtArt()){
      float amount=mix(.113+.887*marks,.17+.83*feature,beard);
      if(fitted>0.){
       // Fall off before the upper lip so the paint cannot cast a moustache.
-      float colour=max(eyes,max(lip*max(vermilion,.54),.80*bridge));
+      float colour=max(eyes,max(lip*max(vermilion,.54),.86*bridge));
       amount=mix(amount,.12+.88*colour,.53);
+      // Recover the contrast of the natural brow and the line between
+      // the lips on small screens. Do not darken bare skin or closed eyes.
+      float browHair=brow*(1.-smoothstep(.21,.52,albedo.r));
+      float detail=max(browHair,aperture*(1.-lid));
+      float centre=1.-smoothstep(.55,.98,lipX);
+      float seam=centre*(1.-smoothstep(.009,.050,abs(level-.042*lipX*lipX)));
+      amount=max(amount,max(.99*detail,.97*seam));
+      float warm=step(0.,captain);
+      base*=1.-(.18-.05*warm)*browHair;
+      base+=.175*detail*(base-vec3(.17,.088,.061));
+      base*=1.-seam*mix(.19,.078,warm);
+      base=max(base,vec3(.002));
       vec2 blush=vec2((side-.131)/.079,(fp.y+.39)/.34);
       base*=mix(vec3(1.),vec3(1.075,.938,.935),1.-smoothstep(.02,1.,dot(blush,blush)));
      }
@@ -14783,7 +14798,7 @@ function createView(canvas,art=createCourtArt()){
       float curve=clamp(dot(normal,vec3(-.4,.34,.83)),0.,1.);
       soft*=.969+.105*curve;
       soft+=.013*pow(curve,8.)*skinMask;
-      soft+=vec3(.028,.016,.012)*lipCoat*nv+vec3(.87,.84,.78)*glint*closeUp;
+      soft+=vec3(.028,.016,.012)*lipCoat*nv+vec3(.87,.84,.78)*glint*max(closeUp,fitted*(1.-smoothstep(.02,.044,footprint.x+footprint.y*.24)));
       outgoingLight=mix(outgoingLight,soft,vHead);
      }
      float edge=1.-nv;
@@ -15169,7 +15184,7 @@ function createView(canvas,art=createCourtArt()){
      const v=uv[k+1], band=smooth01((y-.666)/.025)*smooth01((.748-y)/.021);
      const t=(y-.7016)/(lin?.0768:.079);
      uv[k]=uv[k]*(lin?1.016:1.19)*(1-band)+x*scale*band;
-     uv[k+1]=v*(1-band)+t*(1-(lin?.185:.165)*Math.exp(-((t/.16)**2)))*band
+     uv[k+1]=v*(1-band)+t*(1-(lin?.215:.206)*Math.exp(-((t/.16)**2)))*band
     }
     const jaw=Math.exp(-(((y-.613)/.034)**2))*front;
     const cheek=Math.exp(-(((Math.abs(x)-.043)/.022)**2+((y-.666)/.022)**2))*front;
@@ -17514,10 +17529,10 @@ async function compare(){
  if(last){
   get('baseline').textContent='上版 3.8 R14';
   get('switch').textContent='对比线上 3.7.7';
-  get('switch').href='?v=r15'
+  get('switch').href='?v=r15b'
  }
  if(compact){
-  get('more').href='?v=r15&all=1'+(last?'&base=r14':'');
+  get('more').href='?v=r15b&all=1'+(last?'&base=r14':'');
   get('more').hidden=false
  }
  const art=original.createCourtArt();
@@ -17781,6 +17796,6 @@ async function compare(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback()});
  panel.hidden=false;choose();
 }
-compare().catch(e=>{console.error(e);document.getElementById('state').textContent='回放加载失败，正在切换到对比图';window.location.replace('rig38-look.html?v=r15&from=compare')})
+compare().catch(e=>{console.error(e);document.getElementById('state').textContent='回放加载失败，正在切换到对比图';window.location.replace('rig38-look.html?v=r15b&from=compare')})
 
 </script></body></html>
