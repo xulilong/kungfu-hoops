@@ -27,6 +27,18 @@ const old=Object.assign(Road.make('阿琳',17,1,Looks.preset(8,6,180,1)),{rank:3
 old.runs[2]={best:[9,4],games:2,stars:3};
 const settings={music:false,win:3,played:8,seen:['pole'],earned:['KF_FIRST'],tapConsent:0};
 async function run(){
+ // Pre-3.7.6 native snapshot, no WebView cache: load, spend and restart.
+ for(const make of [host,file,slow]){
+  const tap=make(new Map()),before=JSON.parse(JSON.stringify(old));
+  before.stats=before.stats.slice(0,14);before.stats[13]=2;
+  let storage=await start(tap);assert(Road.save(before,storage));await idle(storage);
+  storage=await start(tap);const upgraded=Road.load(storage);
+  same(upgraded.stats.slice(0,14),before.stats);
+  assert.equal(upgraded.stats[14],0);assert.equal(Road.points(upgraded),Road.points(before));
+  assert(Road.train(upgraded,14));assert(Road.save(upgraded,storage));await idle(storage);
+  same(Road.load(await start(tap)),upgraded)
+ }
+ console.log('Native 14-slot career migration, contact training and cold restart passed');
  const w=db();w.setItem(career,JSON.stringify(old));w.setItem(prefs,JSON.stringify(settings));
  for(const make of [host,file,slow]){
   const m=new Map(),tap=make(m);let s=await start(tap,w);

@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.5.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.6.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -262,8 +262,8 @@ down('ArrowRight');press('pass');lift('pass');up('ArrowRight');assert.equal(acti
 step(3);checkRoles(0);
 fixedReset(1);press('shot');lift('shot');assert(active.user.jump);
 fixedReset(1);down('KeyD');up('KeyD');assert.equal(active.user.i,2);
-fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');lift('shot');assert(active.action.layup);
-fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');step(18);checkRoles(0);lift('shot');assert(active.action.dunk);
+fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');assert(active.action.layup);assert.equal(active.charge,null);lift('shot');assert(active.action.layup);
+fixedReset();Object.assign(active.user,{x:0,z:1.36});active.hand();press('shot');step(18);checkRoles(0);assert(els.meter.hidden);assert(active.action.dunk);lift('shot');assert(active.action.dunk);
 fixedReset();active.fly={type:'shot'};active.owner=null;press('move');assert(active.user.box);lift('move');assert(active.user.jump);
 fixedReset();innerWidth=390;innerHeight=844;handlers.resize();const blockDown=gesture(0,36);assert(active.user.guard);els.fight.onpointercancel(blockDown);
 assert(!active.user.guard);innerWidth=844;innerHeight=390;handlers.resize();
@@ -479,7 +479,9 @@ for(let j=0;j<Road.stages.length;j++){
  if(Road.stages[j].join!=null)assert(saved.crew.includes(Road.stages[j].join));
  Road.settle(saved,active);assert.equal(saved.played,j+2);
  if(j===0){
-  route('profile');route('raise',1);assert.equal(readRoad().stats[1],1);route('yard');
+  route('profile');route('raise',1);assert.equal(readRoad().stats[1],1);
+  assert(els.panel.innerHTML.includes('抗干扰'));route('raise',14);assert.equal(readRoad().stats[14],1);
+  assert(els.panel.innerHTML.includes('抗干扰'));route('yard');
   els.stop4.onclick();step(280);route('inspectGift',0);route('wear',0);assert.equal(readRoad().wear,0);
  }else if(j===1){route('yard');step(2);els.stop3.onclick();step(280);route('recruit',0)}
  else if([2,7,12].includes(j)){route('master');route('learn')}
