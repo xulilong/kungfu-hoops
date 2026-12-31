@@ -1346,7 +1346,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  #actions.compact.easy.fixed #fight .fixedHelp{bottom:25%;font-size:.81em}
 }
 </style>
-<main id="game" data-build="3.8.0-preview-r5" inert>
+<main id="game" data-build="3.8.0-preview-r5a" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -5621,7 +5621,7 @@ function createView(canvas,art=createCourtArt()){
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
   // Both the runtime and the review GLB use skin-relative matte lip colours.
-  mat.userData.lipTone=i<8?V(.924,.797,.866):V(.975,.728,.817);
+  mat.userData.lipTone=i<8?V(.958,.816,.862):V(.995,.741,.803);
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
    shader.uniforms.salute=mat.userData.salute;
@@ -5914,6 +5914,14 @@ function createView(canvas,art=createCourtArt()){
     q.z*=1+margin*(i>=8?-.109:.045);
     q.y-=margin*(i>=8?.009:-.001)
    }
+   if(i<8&&y>.276&&y<.47&&ax>.09&&z>0){
+    // The front fold of the armpit belongs inside the shirt. Recess
+    // just this fold and return to the rounded cap of the deltoid.
+    const rise=smooth01((q.y-.28)/.061)*smooth01((.461-q.y)/.082);
+    const inset=smooth01((ax-.09)/.044)*smooth01((.269-ax)/.061);
+    const lim=.102-.063*smooth01((Math.abs(q.x)-.12)/.07)+.019*smooth01((q.y-.367)/.065);
+    q.z-=rise*inset*Math.max(0,q.z-lim)
+   }
    if(y<-.236&&y>-.91){
     const mid=rig[joint+4],ankle=rig[joint+5],upper=rig[joint+3];
     const near=y>mid.y?upper:ankle;
@@ -5932,6 +5940,19 @@ function createView(canvas,art=createCourtArt()){
      const scale=1-covered*(1-Math.min(1,.96/Math.max(.001,r)));
      q.x=center+dx*scale;
      q.z=depth+dz*scale
+    }
+   }
+   // Fit the shin under the sock in bone space. The ankle tapers more
+   // rapidly than the calf. Leave room for the inscribed ten-sided cuff.
+   if(y<-.64){
+    const mid=rig[joint+4],ankle=rig[joint+5];
+    d.subVectors(ankle,mid);a.subVectors(q,mid);
+    const t=a.dot(d)/d.lengthSq();
+    if(t>.37){
+     a.addScaledVector(d,-t);
+     const radius=.056-.014*cap((t-.55)/.45,0,1);
+     const inward=Math.max(0,1-radius/Math.max(.001,a.length()));
+     q.addScaledVector(a,-inward*smooth01((t-.37)/.155))
     }
    }
    if(y>.494&&y<.634&&ax<.12){
@@ -6499,7 +6520,7 @@ function createView(canvas,art=createCourtArt()){
     for(let j=0;j<5;j++){
      const x=-.048+.007*j;
      tuft([[x,.133,.046],[x-.005,.117,.104],[x-.002,.083,.126],
-      [x+.014,.061+.002*j,.124],[x+.025,.036+.003*j,.116]],.009-.00065*j,
+      [x+.014,.066+.002*j,.123],[x+.022,.05+.003*j,.113]],.009-.00065*j,
       j%2?0x30211d:0x211918,-.13)
     }
    }
@@ -6620,8 +6641,8 @@ function createView(canvas,art=createCourtArt()){
      for(let k=0;k<6;k++){
       const d=.0019*k;
       strand(head,line[(k+3)%4],[[sign*.063,.068,.079],
-       [sign*(.084+d*.45),.046,.068-d],[sign*(.089+d*.36),.022,.044-d],
-       [sign*(.085+d*.33),.003,.038-d],[sign*.084,-.018+d,.026-d]],.00125+.00017*k,.03)
+       [sign*(.084+d*.45),.046,.068-d],[sign*(.089+d*.36),.034,.039-d],
+       [sign*(.085+d*.33),.022,.021-d],[sign*.084,.006+d,.005-d]],.00125+.00017*k,.03)
      }
     }
     if(cut===6)for(let j=0;j<12;j++){
@@ -6697,13 +6718,13 @@ function createView(canvas,art=createCourtArt()){
      const u=k/3;
      tuft([[start,.106,.06],[start+sign*.028,.099+.015*u,.097-.024*u],
        [sign*(.059+.005*u),.058+.025*u,.106-.02*u],
-       [sign*(.078+.004*u),.027+.01*u,.081-.016*u],
-       [sign*(.085+.003*u),-.019+.02*u,.065-.015*u],
-       [sign*(.084+.003*u),-.044+.025*u+(sign<0?.009:0),.05-.04*u]],
+       [sign*(.078+.004*u),.035+.008*u,.071-.018*u],
+       [sign*(.087+.003*u),.014+.012*u,.036-.014*u],
+       [sign*(.086+.002*u),-.009+.021*u+(sign<0?.005:0),.019-.029*u]],
        .010-.003*u,[0x301b19,0x40241f,0x4b2c23,0x37201b][k],sign*.64)
     }
     strand(head,0x4b3026,[[sign*.049,.085,.093],[sign*.072,.054,.09],
-     [sign*.093,.014,.074],[sign*.092,-.016,.056],[sign*.087,-.046,.042]],.00135)
+     [sign*.093,.026,.048],[sign*.092,.011,.032],[sign*.087,-.011,.016]],.00135)
    }
    // A matched pair of gold slides on the right temple.
    for(const h of [0,.009]){
