@@ -110,7 +110,8 @@ const Road=(()=>{
 
  const attrs=[
   ['运球','突破冷却缩短'],['投篮','跳投准度提升'],['扣篮','起扣距离增加'],['传球','传球飞行加快'],['防守','抢断冷却缩短'],['弹跳','延长盖帽滞空'],['速度','跑动速度提升'],
-  ['拳法','轻拳破势增强'],['腿法','第三击破势增强'],['轻功','突破消耗降低'],['内力','真气恢复加快'],['格挡','格挡消耗降低'],['身法','变向衔接时间延长'],['抗击打','倒地恢复加快']
+  ['拳法','轻拳破势增强'],['腿法','第三击破势增强'],['轻功','突破消耗降低'],['内力','真气恢复加快'],['格挡','格挡消耗降低'],['身法','变向衔接时间延长'],['抗击打','倒地恢复加快'],
+  ['抗干扰','篮下受干扰时更准']
  ];
  const roots=[['突破','运球、速度、身法',[0,6,12]],['投射','投篮、传球、内力',[1,3,10]],['强攻','扣篮、拳法、抗击打',[2,7,13]]];
  const defaultName=look=>look?.model>=8?'阿琳':'阿龙';
@@ -122,7 +123,7 @@ const Road=(()=>{
  const level=c=>1+Math.floor(c.xp/100),points=c=>2*(level(c)-1)-c.stats.reduce((a,b)=>a+b,0);
  const stars=c=>c.runs.reduce((sum,r)=>sum+r.stars,0);
  const badges=c=>c.history.length?'天下球王':c.rank>=stages.length?'天下球王':c.rank>=16?'全城名将':c.rank>=10?'武馆高手':c.rank>=4?'街头新锐':'无名小卒';
- const stat=(c,i)=>c.stats[i]+(roots[c.root][2].includes(i)?1:0);
+ const stat=(c,i)=>(c.stats[i]??0)+(roots[c.root][2].includes(i)?1:0);
  const saved='kungfu.changle.career.3';
  const integer=(value,min=0,max=1e7)=>Number.isInteger(value)&&value>=min&&value<=max;
  const valid=c=>c&&[c.stats,c.runs,c.learned,c.crew,c.bonds,c.history].every(Array.isArray)
@@ -131,7 +132,7 @@ const Road=(()=>{
   &&c.history.every(h=>h&&integer(h.season,1)&&integer(h.stars,0,3*stages.length))
   &&integer(c.buddy,-1,6)&&integer(c.wear,-1,6)&&integer(c.school,-1,2)
   &&[20,stages.length].includes(c.runs.length)&&c.runs.every(r=>r&&integer(r.games)&&integer(r.stars,0,3)&&(!r.stars||Array.isArray(r.best)&&r.best.length===2&&r.best.every(n=>integer(n))))
-  &&c.stats.length===14&&c.stats.every(n=>integer(n,0,5))&&c.bonds.length===8&&c.bonds.every(n=>integer(n))
+  &&[14,attrs.length].includes(c.stats.length)&&c.stats.every(n=>integer(n,0,5))&&c.bonds.length===8&&c.bonds.every(n=>integer(n))
   &&c.crew.every(n=>integer(n,0,6))&&c.learned.every(n=>integer(n,0,2));
  function sign(c,id){
   if(id==null||c.crew.includes(id))return false;
@@ -140,6 +141,8 @@ const Road=(()=>{
  // The original final keeps its record and its winning lineup. Completed
  // seasons can revisit the six unplayed games without having to reclaim a title.
  function upgrade(c){
+  // Append only. Keep the 14 existing attribute indices and all spent points.
+  if(c.stats.length===14)c.stats.push(0);
   if(c.runs.length===20){
    const final=c.runs.pop();
    c.runs.push(...make().runs.slice(19,-1),final);
@@ -164,7 +167,7 @@ const Road=(()=>{
  }
  function train(c,i){
   if(!attrs[i]||points(c)<=0||c.stats[i]>=5)return false;
-  c.stats[i]++;return true
+  c.stats[i]=(c.stats[i]||0)+1;return true
  }
  const allowance=c=>+(c.rank>=3)+ +(c.rank>=8)+ +(c.rank>=13);
  function learn(c,i){

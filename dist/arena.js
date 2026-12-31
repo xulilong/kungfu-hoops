@@ -1,4 +1,5 @@
 'use strict';
+const finishHold=.12;
 const qualities=['普通','精良','稀有','史诗','传说'],hues=['#f3eee0','#61f6a7','#58baff','#d395ff','#ffbf37'];
 const slots=['兵器','护具','轻功','灵球','奇物','秘籍'];
 const codex=[
@@ -331,7 +332,7 @@ class Arena extends Match {
   const o=this.owner;
   return this.age<p.counter&&o?.i===p.counterId&&o.team!==p.team&&o.stun>0&&!this.action&&!p.cd&&!p.stun&&!p.punch&&!p.jump&&!p.dash&&this.grace<=0&&dist(p,o)<1.38
  }
- touchAttack(p,kind,x,z){
+ touchAttack(p,kind,x,z,quiet=false){
    this.touchShot=kind;
    try{this.shoot(p,false,.61)}finally{this.touchShot=null}
    const m=this.action;if(m?.p!==p)return;
@@ -342,7 +343,7 @@ class Arena extends Match {
    if(kind==='hook'&&side)p.finish.hand=side;
    const clean=kind==='bank'?Math.abs(p.x)>.58:kind==='float'?m.d>1.95:dist(p,this.enemy(p))<1.65;
    m.accuracy=(m.accuracy||0)+(clean?.075:-.096);
-   this.say(trickNames[kind],'jump')
+   if(!quiet)this.say(trickNames[kind],'jump')
  }
  behindPass(p){
    this.throwTo(p);
@@ -357,31 +358,51 @@ class Arena extends Match {
     out:{x:p.x-.47*s*Math.cos(angle)-.32*Math.sin(angle),y:1.1,z:p.z+.47*s*Math.sin(angle)-.32*Math.cos(angle)}});
    p.pass=.46;this.say(trickNames.behind,'pass')
  }
- // A single tap chooses one finish. Duration is available on keyboards and
- // touchscreens alike, including devices that always report pressure = .5.
- assistedShot(p){
-  const d=rimDistance(p),strong=this.charge>=.236,timing=this.charge<.158?.46:this.power;
+ // Start gathering on button down. A hold changes the finish during the
+ // first step, without restarting the shot or waiting for a release event.
+ beginFinish(p){
+  const d=rimDistance(p),side=Math.sign(p.x)||p.side;
+  if(this.buff(p,'giant'))return this.shoot(p,false,.7,'dunk');
+  const canDunk=d<2.04||this.finishType(p)==='dunk';
   const q=this.enemy(p),pressured=!q.down&&!q.stun&&dist(p,q)<1.36;
-  const natural=this.finishType(p),giant=this.buff(p,'giant')&&d<4;
-  if(!strong&&d>=3.24&&d<=4.8&&!giant){
-   this.pullup=false;this.charge=null;return this.touchAttack(p,'float',0,0)
+  if(!canDunk&&d>1.55&&pressured&&Math.abs(p.x)>.68){
+   this.touchAttack(p,'hook',side,0,true);
+   this.action.rimHeld='bank';return
   }
-  if(!giant&&d>=3.24){this.shoot(p,false,timing);return}
-  const dunk=giant||strong&&(natural==='dunk'||d<2.04);
-  const side=Math.sign(p.x)||p.side;
-  if(!dunk&&d>1.55&&pressured&&Math.abs(p.x)>.68){
-   this.charge=null;this.pullup=false;
-   return this.touchAttack(p,strong?'bank':'hook',side,0)
-  }
-  this.shoot(p,false,.7,dunk?'dunk':'layup');
+  this.shoot(p,false,.7,'layup');
   const a=this.action;
-  if(!a||a.p!==p)return;
-  if(dunk){
-   if(!a.guard&&!giant&&d>1&&Math.abs(p.x)>d*.62)this.setDunk('reverse',side)
-  }else if(d>.92&&(pressured||Math.abs(p.x)>d*.64)){
+  if(canDunk)a.rimHeld='dunk';
+  if(d>.92&&(pressured||Math.abs(p.x)>d*.64)){
    a.jelly=p.finish.jelly=true;p.finish.hand=-side;
    a.len=.88;p.shoot=a.len+p.finish.descent
   }
+ }
+ chooseFinish(a,strong){
+  const kind=a.rimHeld,p=a.p,f=p.finish,u=a.t/a.len;
+  a.rimHeld=null;
+  if(strong&&u>0)a.gatherFrom={u,hand:f.hand};
+  if(kind==='bank'){
+   if(strong){a.touch=f.touch='bank';a.len=.79}
+   this.say(trickNames[a.touch],'jump')
+  }else if(strong){
+   const side=Math.sign(a.x)||p.side;
+   a.layup=a.jelly=f.jelly=false;a.dunk=p.dunking=true;
+   f.type='dunk';f.peak=3.33-2.025*f.scale;f.descent=.46;
+   f.hand=Math.abs(a.x)>.38?-Math.sign(a.x):p.side;
+   a.len=.534;
+   const guard=a.d>1.05&&this.rimGuard(p);
+   if(guard)this.setDunk('poster',f.hand,guard);
+   else if(a.d>1&&Math.abs(a.x)>a.d*.62)this.setDunk('reverse',side)
+  }
+  // Both animations share the same normalized gather and original ball.
+  a.t=u*a.len;p.shoot=a.len-a.t+f.descent
+ }
+ assistedShot(p){
+  const d=rimDistance(p),timing=this.charge<.158?.46:this.power;
+  if(this.charge<.236&&d>=3.24&&d<=4.8){
+   this.pullup=false;this.charge=null;return this.touchAttack(p,'float',0,0)
+  }
+  this.shoot(p,false,timing,'jump')
  }
  // Work in the attacker's basket frame. Preserve a deliberate stick direction,
  // but use free space, the nearest defender and court edges for a neutral tap.
@@ -443,16 +464,23 @@ class Arena extends Match {
  // deliberate dunk queued mid-drive cannot collapse into a zero-length tap.
  replayInput(b){
   this.input(b.key,true,b.x,b.z);
-  if(this.assisted&&b.key==='shot'&&this.charge!==null&&b.start!==undefined)
-   this.charge=1.18*Math.max(0,(b.end??this.age)-b.start);
+  if(this.assisted&&b.key==='shot'&&b.start!==undefined){
+   const held=Math.max(0,(b.end??this.age)-b.start);
+   if(this.charge!==null)this.charge=1.18*held;
+   else if(this.action?.rimHeld){
+    this.action.heldBefore=held;
+    if(held>=finishHold)this.chooseFinish(this.action,true)
+   }
+  }
   if(b.released)this.input(b.key,false)
  }
- cancelHeld(){this.doubleDrive=null;this.runner=false;this.buffer=null;this.charge=null;for(const p of this.players)if(!p.team){p.box=false;p.guard=0;p.windup=null;p.queued=false;if(p.punch)p.punch.follow=null}}
+ cancelHeld(){if(this.action?.rimHeld)this.action.rimHeld=null;this.doubleDrive=null;this.runner=false;this.buffer=null;this.charge=null;for(const p of this.players)if(!p.team){p.box=false;p.guard=0;p.windup=null;p.queued=false;if(p.punch)p.punch.follow=null}}
  input(k,down,x=0,z=0){
   const p=this.user;
   if(this.finished||this.dead>0)return;
   if(!down){
    if(k==='move'&&this.doubleDrive)this.doubleDrive.lifted=true;
+   if(k==='shot'&&this.action?.rimHeld&&this.action.p===p)return this.chooseFinish(this.action,false);
    if(k==='shot'&&this.assisted&&this.charge!==null&&this.owner===p){
     if(p.stun||p.down){this.charge=null;this.pullup=false;return}
     return this.assistedShot(p)
@@ -527,6 +555,7 @@ class Arena extends Match {
   if(k==='fight'&&p.dragonUntil>this.age){this.technique(p,'lastPalm');return}
   if(this.owner===p){
    if(k==='shot'&&this.assisted&&!this.action){
+    if(this.finishType(p)!=='jump')return this.beginFinish(p);
     this.pullup=p.runTime>0&&p.drive<=0;
     this.gather=this.localBall(p);this.charge=0;return
    }
@@ -606,7 +635,7 @@ class Arena extends Match {
   super.shoot(p,ult,timing,finish);
   const a=this.action;
   a.orb=this.teams[p.team].gear[3];
-  a.protected=ult||['rock','fire'].includes(a.orb)||a.orb==='dragon'&&Math.abs(timing-.7)<.121;
+  a.protected=ult||['rock','fire'].includes(a.orb)||a.orb==='dragon'&&!a.inside&&Math.abs(timing-.7)<.121;
   if(a.orb==='fire')for(let q of this.players)if(q.team!==p.team&&dist(q,p)<2){q.pushX=(q.x-p.x)*6;q.pushZ=(q.z-p.z)*6}
  }
  release(){
@@ -700,6 +729,8 @@ class Arena extends Match {
    this.combat(dt)
   }
   else for(let p of this.players)p.down=Math.max(0,p.down-dt);
+  const shot=this.action;
+  if(shot?.rimHeld&&shot.t+dt+(shot.heldBefore||0)>=finishHold)this.chooseFinish(shot,true);
   super.tick(dt,x,z);
   const b=this.buffer;
   if(b){

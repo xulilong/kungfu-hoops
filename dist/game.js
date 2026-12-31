@@ -322,7 +322,7 @@ function playbook(){
    entries[i]=[heading,question,a,b,c,label,entries[i][6]]
   };
   place(1,'变向','怎么过人？','左手选空位，点一下'+cut+'。','不推方向时，球员会自己找空当。','正面被堵住，先往侧面拉开。',touch?'变向':hot.move);
-  place(2,'上篮扣篮','怎么选择上篮和扣篮？','靠近篮筐，轻点'+shot+'上篮。','篮下按住约 0.2 秒再松手，强起扣篮。','角度偏或有人挡，动作会跟着变。',touch?'投篮':hot.shot);
+  place(2,'上篮扣篮','怎么选择上篮和扣篮？','篮下轻点'+shot+'上篮，不用看绿区。','够近时按住就扣，自动起跳。','避开正面防守，修炼抗干扰也能投得更稳。',touch?'投篮':hot.shot);
   place(3,'传球','怎么传给队友？',solo?'单挑没有队友，组队赛才有传球。':'青圈标出准备接球的队友。','持球时点'+pass+'，接球后接管队友。','多人赛可用方向选择接球人。',touch?'传球':hot.pass);
   place(4,'贴防抢断','怎么挡住带球人？',stick+'，站到对手和篮筐之间。','跟着对手横移，正面挡住突破。','贴身点'+steal+'，不必松开'+(touch?'摇杆。':'方向键。'),touch?'抢断':solo?hot.move:hot.pass);
   place(5,'盖帽','怎么拦住投篮？','先用脚步挡住进攻路线。','等对方抬手，点'+button('盖帽',hot.shot)+'。','球弹框后，同一个键可跳起抢板。',touch?'盖帽':hot.shot);
@@ -537,8 +537,7 @@ function firstPlay(m,p,moving){
  const key=keyLabels(),press=(action,name)=>usingKeys?'按 '+key[action]:'点「'+name+'」';
  let line='',hint='';
  if(m.charge!==null){
-  if(fixed()&&rimDistance(p)<3.24)line=m.charge>=.236?'松手强起':'轻点上篮，按住强起';
-  else line=m.power>.82?'等白线回到绿区':m.power>=.58?(usingKeys?'松开 '+key.shot+'！':'现在松手！'):'白线进绿区就松手';
+  line=m.power>.82?'等白线回到绿区':m.power>=.58?(usingKeys?'松开 '+key.shot+'！':'现在松手！'):'白线进绿区就松手';
   hint='shot'
  }
  else if(m.owner===p){
@@ -957,6 +956,7 @@ function cancelTouch(e){
  if(h.key==='move'&&(!h.easy||h.board)){h.p.box=false;match.doubleDrive=null}
  if(h.key==='shot'){
   match.charge=null;match.runner=false;
+  if(match.action?.rimHeld)match.action.rimHeld=null;
   if(h.p.punch?.follow?.key==='shot')h.p.punch.follow=null
  }
  if(!h.easy&&match.buffer?.key===h.key)match.buffer=null;
@@ -1168,9 +1168,9 @@ function selectMove(step){
  const byRole=fixed()&&(
   demoIndex===0&&clip!=='dribble'?'点'+(keysMode?key.move:'「变向」')+'，根据防守站位自动过人':
   ({layup:'近筐轻点'+shot,jelly:'侧面靠近篮筐，轻点'+shot,float:'中近距离轻点'+shot,
-    hook:'近筐侧面被贴防，轻点'+shot,bank:'近筐侧面被贴防，按住'+shot+'再松手',
-    dunk:'篮下按住'+shot+'再松手',reverse:'从侧面切入，按住'+shot+'再松手',
-    poster:'正面遇到守筐人，按住'+shot+'再松手',line:'飞龙满气，罚球线点格斗有机会触发',
+    hook:'近筐侧面被贴防，轻点'+shot,bank:'近筐侧面被贴防，按住'+shot,
+    dunk:'篮下按住'+shot,reverse:'从侧面切入，按住'+shot,
+    poster:'正面遇到守筐人，按住'+shot,line:'飞龙满气，罚球线点格斗有机会触发',
     pass:'点'+pass+'，青圈队友接球',behind:'队友在身后，点'+pass+'自动背传',
     board:keysMode?'按住变向或抢断键卡位，按 '+key.shot+' 起跳':'按住变向或抢断卡位，圈变金松手起跳'
    })[clip]
@@ -1920,9 +1920,10 @@ function substitute(id){
  persist();selection(swapSeat)
 }
 
+const skillTab=i=>i>=7&&i<14?1:0;
 function profile(tab=0){
  const a=Road.attrs.map(([name,help],i)=>{
-  if(Math.floor(i/7)!==tab)return '';
+  if(skillTab(i)!==tab)return '';
   return cb('raise','<span>'+name+'<i class="ticks" style="--level:'+hero.stats[i]*20+'%"></i></span><small>'+help+'</small><b>'+Road.stat(hero,i)+'</b><em>'+(hero.stats[i]===5?'满':'+')+'</em>',i,hero.stats[i]===5||!Road.points(hero)?'capped':'')
  }).join('');
  sheet('profile',7,'球员　'+hero.name+'　#'+Road.jerseyNo(hero.num),ribbon('修炼','Lv.'+Road.level(hero)+'　'+hero.xp%100+' / 100　·　可用 '+Road.points(hero)),
@@ -2079,7 +2080,7 @@ function roadKey(a,n){
   start(-1,n)
  }
  if(a==='profile')profile(n);
- if(a==='raise'){if(Road.train(hero,n)){persist();profile(Math.floor(n/7))}}
+ if(a==='raise'){if(Road.train(hero,n)){persist();profile(skillTab(n))}}
  if(a==='master')master(n);
  if(a==='learn'&&Road.learn(hero,n)){persist();sound('forge');pending>=0?previewGame(pending):enterYard()}
  if(a==='friends')friends(n);
