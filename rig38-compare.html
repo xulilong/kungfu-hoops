@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>功夫篮球 · 线上版与试玩版对比</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1614;color:#fff5df;font:16px/1.55 "PingFang SC","Microsoft Yahei",sans-serif}body{margin:0 auto;max-width:1220px;padding:0 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px 0 20px;border-bottom:1px solid #8b794e}h1{margin:0;font-size:clamp(23px,4vw,35px);letter-spacing:.06em}small,#state{color:#f7ca79}a{display:inline-block;text-decoration:none;color:#f7cf8c;border-bottom:1px solid #937c52;padding:8px;margin:0 7px 5px 0}a[hidden]{display:none}a:hover{color:white}#get{background:#ffd88b;color:#1c1b10;font-weight:bold;padding:9px 18px}p{color:#c9cdc4;margin:14px 0}img{width:100%;display:block}article{margin:22px 0 30px;scroll-margin-top:10px}article a{display:block;width:max-content;margin:4px auto}canvas{position:fixed;left:-3000px;top:0;width:1920px;height:1080px;pointer-events:none}
-</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R7</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=0738b05">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
-<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R7。新版恢复线上版的面部贴图与表情。两版使用各自的模型和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
+</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R8</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=3f32085">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
+<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R8。新版沿用原画，调整脸部立体感和头发层次。两版使用各自的模型和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
 <nav id="links"></nav><div id="state" role="status">准备球场与球员…</div><main id="sheets"></main>
 
 <!--
@@ -6965,12 +6965,13 @@ function createView(canvas,art=createCourtArt()){
    shader.vertexShader='varying vec3 groom;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n groom=position;');
    shader.fragmentShader='varying vec3 groom;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
+    // Varying pitch breaks up broad bands on the tied hair.
     float frequency=fwidth(groom.x+groom.z*.22+groom.y*.51)*1430.;
-    if(vColor.r<.019 && vColor.g<.012 && vColor.b<.013 && groom.y>.005){
+    if(vColor.r<.13 && vColor.g<.061 && vColor.b<.051 && groom.y>.005 && abs(groom.x)<.112 && abs(groom.z)<.161){
      float strand=(groom.x+groom.z*.22+groom.y*.51)*1430.+sin(groom.y*54.)*3.;
      float grain=sin(strand)*max(0.,1.-frequency*.19);
-     roughnessFactor=.84+grain*.052;
-     diffuseColor.rgb*=1.08+.3*grain;
+     roughnessFactor=.72+grain*.063;
+     diffuseColor.rgb*=1.025+.32*grain;
     }`)
   };
   skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false;skin.bindMode=T.AttachedBindMode;
@@ -7143,6 +7144,7 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.expression={value:mat.userData.expression};
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:tint};
+   shader.uniforms.captain={value:portrait?(i>=8?1:-1):0};
    shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
     #include <skinning_vertex>
     // In attached bind mode the skinned vertex is now in player metres.
@@ -7153,9 +7155,13 @@ function createView(canvas,art=createCourtArt()){
      transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
     }
    `);
-   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing,captain; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
-    float edgeFade=0.;
+    float edgeFade=0.,irisCoat=0.,glint=0.,lipCoat=0.,faceDetail=0.;
+    // Take derivatives on both sides of the face boundary. Size in pixels
+    // determines when to retire fine detail, independently of the device.
+    vec2 footprint=fwidth(vFacePoint.xy);
+    float closeUp=1.-smoothstep(.0034,.012,footprint.x+.24*footprint.y);
     if(vFacePoint.z>.001){
      vec2 fp=vFacePoint.xy;
      vec2 st=landmarks.xy+vec2(fp.x,fp.y*landmarks.z);
@@ -7166,7 +7172,14 @@ function createView(canvas,art=createCourtArt()){
      st.x-=expression.x*iris*(1.-lid);
      float lipCorner=smoothstep(.007,.076,abs(fp.x))*(1.-smoothstep(.076,.112,abs(fp.x)));
      st.y-=expression.y*lipCorner*(1.-smoothstep(.045,.24,abs(fp.y+1.)))*landmarks.z;
+     // Keep full texture filtering in motion. Recover fine relief from a
+     // coarser mip in close shots only, with no extra texture on startup.
      vec3 albedo=texture2D(faces,st,-.42).rgb*paintTint;
+     if(captain!=0. && closeUp>0.){
+      vec3 low=texture2D(faces,st,1.26).rgb*paintTint;
+      vec3 delta=clamp(albedo-low,vec3(-.083),vec3(.086));
+      albedo=max(vec3(.002),albedo+delta*(.49*closeUp));
+     }
      // Lift only the existing catchlight, keeping a single iris at all angles.
      albedo+=iris*vec3(.15,.17,.19)*smoothstep(.36,.72,albedo.g);
      // Lids sweep down over the fixed cornea. The brow, skin, iris and
@@ -7198,6 +7211,30 @@ function createView(canvas,art=createCourtArt()){
       float soften=1.-smoothstep(.08,1.,dot(baseNose,baseNose));
       albedo=mix(albedo,diffuseColor.rgb,.17*soften);
      }
+     if(captain!=0.){
+      // The iris, limbus and reflected window share one aperture. Track
+      // gaze in atlas space. Both lids occlude the reflection as they meet.
+      float girl=step(0.,captain);
+      vec2 cornea=(st-landmarks.xy-vec2(sign(fp.x)*pupil,0.))*vec2(43.,45.);
+      float radius=length(cornea);
+      float opening=1.-smoothstep(.54,.98,abs(cornea.y+.015));
+      irisCoat=(1.-smoothstep(.74,1.,radius))*opening*(1.-smoothstep(.0,.64,lid));
+      float amber=smoothstep(.17,.68,radius)*(1.-smoothstep(.64,.98,radius));
+      float transmitted=amber*smoothstep(-.21,.67,-cornea.y);
+      albedo+=irisCoat*transmitted*vec3(.105,.046,.014);
+      vec2 fleck=cornea-vec2(.128,.31);
+      glint=(1.-smoothstep(.052,.19,length(fleck)))*irisCoat*smoothstep(.09,.37,albedo.g);
+      // Keep a soft rim under the brow. Avoid dark painted eye outlines.
+      vec2 socket=vec2((side-pupil)/.099,(fp.y-.095)/.22);
+      float hollow=1.-smoothstep(.25,1.,dot(socket,socket));
+      vec2 pad=vec2((side-.116)/.07,(fp.y+.32)/.29);
+      float apple=1.-smoothstep(.01,1.,dot(pad,pad));
+      vec2 bow=vec2(side/.070,(fp.y+1.061)/.076);
+      lipCoat=1.-smoothstep(.05,1.,dot(bow,bow));
+      albedo*=1.-.074*hollow;
+      faceDetail=(.11*apple+.044*lipCoat)*(1.-.6*girl);
+      feature=max(feature,.46+.35*apple);
+     }
      float upper=1.-smoothstep(.02,.128,abs(fp.y+1.));
      float pigment=upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
      albedo*=mix(vec3(1.),vec3(1.01,.815,.94),pigment);
@@ -7210,10 +7247,19 @@ function createView(canvas,art=createCourtArt()){
      vec3 tint=mix(diffuseColor.rgb,base,(.17+.83*feature)*(1.-.68*highlight));
      vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
      tint*=mix(vec3(1.),vec3(1.012,.96,.951),1.-smoothstep(.0,1.,dot(cheek,cheek)));
+     if(captain!=0.){
+      // Blood flow under the cheek and cooler temples. Hue and falloff
+      // follow the actual head, including during turns in the prologue.
+      float blush=1.-smoothstep(.08,1.5,dot(cheek,cheek));
+      tint*=mix(vec3(1.),vec3(1.054,.915,.937),blush);
+      float rootShade=smoothstep(.12,.32,fp.y);
+      tint*=1.-.108*rootShade;
+     }
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
     }`).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
-     roughnessFactor=mix(roughnessFactor,.79,edgeFade);
+     float satin=captain==0.?.79:.59-faceDetail-.14*lipCoat;
+     roughnessFactor=mix(roughnessFactor,satin,edgeFade);
     `).replace('#include <opaque_fragment>',`
      // Soft diffuse bounce with a warm terminator on the jaw and forearms.
      float skinMask=smoothstep(.09,.21,diffuseColor.r)*smoothstep(.0,.08,diffuseColor.r-diffuseColor.b);
@@ -7229,7 +7275,22 @@ function createView(canvas,art=createCourtArt()){
       float marks=max(gazeMask,.44*mouthMask);
       float wrap=.89+.105*nv+.07*normal.y;
       vec3 portraitColor=diffuseColor.rgb*mix(wrap,.995,gazeMask);
-      outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
+      if(captain==0.){
+       outgoingLight=mix(outgoingLight,portraitColor,(.22+.68*marks)*edgeFade);
+      }else{
+       // Preserve the direction of the court lights across the face. A
+       // broad, warm reflected component softens the terminator as it turns.
+       float keyLight=clamp(dot(normal,vec3(-.67,.49,.55)),0.,1.);
+       float shadowSide=1.-keyLight;
+       vec3 bounced=outgoingLight*vec3(1.014,.991,1.017);
+       bounced+=diffuseColor.rgb*(vec3(.115,.079,.078)*shadowSide+.052);
+       vec3 skinLit=mix(bounced,portraitColor,.115+.69*marks);
+       skinLit*=mix(vec3(.91,.826,.807),vec3(1.21,1.19,1.16),keyLight);
+       skinLit+=vec3(.063,.051,.037)*pow(keyLight,12.)*(1.-marks);
+       skinLit+=vec3(.068,.038,.023)*lipCoat*nv;
+       skinLit+=vec3(.95,.91,.84)*glint*closeUp;
+       outgoingLight=mix(outgoingLight,skinLit,edgeFade);
+      }
      }
      float edge=1.-nv;
      outgoingLight+=vec3(.034,.022,.016)*edge*edge*max(0.,normal.y+.32);
@@ -7361,6 +7422,11 @@ function createView(canvas,art=createCourtArt()){
     // Avoid darkening the eye sockets twice.
     if(z>.081&&y>.578)col.setXYZ(j,1,.994,.985);
     shade=1-(inkFaces[i]?.16:.24)*smooth01((y-.719)/.037)-.16*jawline*(1-front);
+    if(inkFaces[i]){
+     const lower=Math.exp(-(((y-.612)/.031)**2));
+     const taper=smooth01((ax-.025)/.048);
+     shade*=1-.15*lower*taper-.13*smooth01((.602-y)/.036)*front;
+    }
     const flush=Math.exp(-(((y-.667)/.022)**2)-(((ax-.044)/.024)**2))*front;
     const ear=smooth01((ax-.072)/.018)*smooth01((.066-z)/.036);
     col.setXYZ(j,col.getX(j),col.getY(j)*(1-.092*flush-.18*ear),col.getZ(j)*(1-.049*flush-.142*ear))
@@ -7505,7 +7571,21 @@ function createView(canvas,art=createCourtArt()){
    if(inkFaces[i]){
     // Preserve the release orbital rim, chin and lip seam. Retain just a
     // little of the raised tip for a readable profile in side-on play.
-    p.setZ(j,z+mask*(.0016*tip+.0011*crest+.0006*ala));
+    // The brow ridge and cheekbone project ahead of the socket.
+    // Shape the jaw behind the mouth, not by scaling the entire head.
+    const brow=g(x-.034,.027)*g(y-.722,.010);
+    const malar=g(x-.047,.022)*g(y-.667,.019);
+    const plane=g(x-.05,.022)*g(y-.637,.018);
+    const outer=smooth01((x-.028)/.022)*smooth01((.078-x)/.012);
+    const jaw=outer*g(y-.619,.022)*smooth01((z-.053)/.034);
+    const underLip=g(x,.018)*g(y-(female?.621:.613),.005);
+    const chinPad=g(x,.028)*g(y-(female?.604:.598),.013);
+    const philtrum=g(x,.0034)*g(y-(female?.646:.640),.006);
+    const ridge=(female?.0020:.0032)*brow+.0036*malar-.0028*plane;
+    const mouth=.0013*lip-.0016*underLip+.0022*chinPad-.0006*philtrum;
+    p.setZ(j,z+mask*(.0016*tip+.0011*crest+.0006*ala+ridge+mouth));
+    p.setX(j,p.getX(j)*(1+(female?-.036:.069)*jaw));
+    p.setY(j,y+(female?.0016:-.0036)*jaw);
     continue
    }
    const lower=mask*smooth01((.643-y)/.039)*smooth01((y-.559)/.033);
@@ -7534,7 +7614,7 @@ function createView(canvas,art=createCourtArt()){
     q.fromBufferAttribute(ns,j).lerp(d.set(15*x,6*(y-.664),1).normalize(),(inkFaces[i]?.22:.55)*nose).normalize();
     ns.setXYZ(j,q.x,q.y,q.z)
    }
-   const f=.77*Math.max(eye,lip)*smooth01((z-.102)/.016);
+   const f=(inkFaces[i]?.62:.77)*Math.max(eye,lip)*smooth01((z-.102)/.016);
    if(!f)continue;
    q.fromBufferAttribute(ns,j).lerp(d.set(x*8,0,1).normalize(),f).normalize();
    ns.setXYZ(j,q.x,q.y,q.z)
@@ -7679,7 +7759,7 @@ function createView(canvas,art=createCourtArt()){
    for(let j=0;j<460;j++){
     const u=next(),x=8+240*u,x1=x+(next()-.5)*28;
     const y=h*(.015+.18*next()+.22*(2*u-1)**2);
-    const v=Math.round(17+next()**2*42);
+    const v=Math.round(15+next()**2*49);
     c.lineWidth=.7+next()*2.1;c.lineCap='round';
     c.strokeStyle='rgb('+v+','+Math.round(.855*v)+','+Math.round(.798*v)+')';
     c.beginPath();c.moveTo(x,h);c.bezierCurveTo(x-11,h*.62,x1+12,h*.33,x1,y);c.stroke()
@@ -7692,6 +7772,14 @@ function createView(canvas,art=createCourtArt()){
   fibreMat.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
     '#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+    .replace('#include <opaque_fragment>', `
+     // An interrupted highlight across the grain of each combed lock.
+     float axis=vMapUv.y+.07*(vMapUv.x-.5)+.034*sin(vMapUv.x*6.28);
+     float shimmer=.28+.72*smoothstep(.003,.033,diffuseColor.r);
+     float lobe=exp(-pow(abs(axis-.58)*7.2,2.));
+     float glancing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+     outgoingLight+=vec3(.056,.045,.034)*shimmer*(lobe+.77*glancing);
+     #include <opaque_fragment>`)
   };
   return fibreMat
  }
@@ -7958,6 +8046,11 @@ function createView(canvas,art=createCourtArt()){
       let x=((spikes?.093:.098)+r)*dir.x;
       let y=.032+((spikes?.112:.12)+r+height)*dir.y;
       let z=-.005+(.132+r+height)*dir.z;
+      if(cut===5){
+       y-=.009*smooth01((y-.065)/.092);
+       x-=.01*smooth01((y-.077)/.064);
+       if(to>1 && t>.72)y=Math.max(.025+.008*Math.cos(w*6+phase),y);
+      }
       const n=V(Math.cos(w),-Math.sin(w)*Math.cos(theta),-Math.sin(w)*Math.sin(theta));
       n.multiplyScalar(.3*s+.041*groove).add(dir);
       if(lifted){
@@ -7982,9 +8075,10 @@ function createView(canvas,art=createCourtArt()){
    };
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
-    const fall=cut===0?1.25+.064*(jitter()-.5):
+    const fall=cut===5?1.418+.16*Math.sin(4.2*w)+.08*Math.sin(11*w)-.176*part+.11*(jitter()-.5):
+     cut===0?1.25+.064*(jitter()-.5):
      (spikes?1.188:waves?1.54:1.455)-(spikes?0:.231)*part+.164*(jitter()-.5)+.18*u*u;
-    const drift=spikes?-.06*w:w<-.23?-.21:.29;
+    const drift=spikes?-.06*w:cut===5?.25+.136*Math.sin(w*4.):w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Sparse, staggered tips break up the hairline without hiding either eye.
     if(cut!==0&&Math.abs(u)<.91&&j%3!==0)lock(w+.033,.044+.038*jitter(),.43,fall+.041+.116*jitter(),
@@ -8051,9 +8145,9 @@ function createView(canvas,art=createCourtArt()){
     // Each side of the part is a continuous combed surface. Fine ridges
     // follow the sweep and share normals, without stacked open tube ends.
     const xyz=[],idx=[],color=[],cols=30,rows=44;
-    const baseTint=new T.Color(cut===6?0x4c2d26:0x392520);
+    const baseTint=new T.Color(cut===6?0x36201d:0x392520);
     for(let j=0;j<=rows;j++){
-     const u=j/rows,fringe=cut===5?.021:0;
+     const u=j/rows,fringe=cut===5?.021:cut===6?.008:0;
      const curl=Math.sin(1.57*u),rise=.055+.10*curl-fringe*(1-u);
      const split=part+.006*Math.sin(5*u)-.003;
      const curve=new T.CatmullRomCurve3([
@@ -8068,7 +8162,7 @@ function createView(canvas,art=createCourtArt()){
      for(let k=0;k<=cols;k++){
       const t=k/cols,q=curve.getPoint(t);
       const phase=u*59+Math.sin(8*t+6*u)*.6,g=Math.sin(phase)+.33*Math.cos(1.9*phase);
-      const r=.00074*g*Math.sin(Math.PI*t);
+      const r=(cut===6?.00029:.00074)*g*Math.sin(Math.PI*t);
       if(t<.79){
        const edge=(1.-smooth01(u/.17))*Math.sin(t*4.);
        q.y+=edge*(.0025*Math.sin(t*22.+sign)+.00083*Math.cos(t*58.+u*21.))
@@ -8157,7 +8251,7 @@ function createView(canvas,art=createCourtArt()){
   // tapered end. They are attached to the head, never projected on skin.
   function tuft(path,r,shade,tilt=0){
    const curve=new T.CatmullRomCurve3(path.map(p=>V(...p)));
-   const xyz=[],idx=[],rgb=[],rows=11,n=8;
+   const fine=r<.004,xyz=[],idx=[],rgb=[],rows=fine?6:9,n=fine?4:6;
    const tint=new T.Color(shade);
    for(let k=0;k<=rows;k++){
     const t=k/rows,c=curve.getPointAt(t),tangent=curve.getTangentAt(t);
@@ -8176,6 +8270,26 @@ function createView(canvas,art=createCourtArt()){
    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
    geo.setIndex(idx);geo.computeVertexNormals();mesh(head,geo,shade)
   }
+  // Tapered locks with an asymmetric part. Coordinates are local to
+  // the head joint. Keep the tips clear of the rotating orbital rim.
+  if(!female&&cut===5){
+   const tips=[
+    [-73,24,-56,46],[-64,32,-55,72],[-57,21,-42,84],[-49,30,-30,93],
+    [-42,39,-35,105],[-33,46,-29,111],[-11,28,-33,115],[-1,34,-28,116],
+    [16,21,-22,118],[23,32,-11,114],[39,38,6,108],[55,24,24,93],[64,33,37,76],[73,17,59,61]
+   ];
+   for(const [j,[end,drop,x,depth]] of tips.entries()){
+    const w=(j===8||j===6||j===2)?.010:.007;
+    for(let l=0;l<3;l++){
+     const f=l===0?0:l===1?1:-1;
+     const z=depth*.001,dx=x*.001,ex=end*.001,ey=drop*.001;
+     const path=[[dx-.017,.128,.053],[dx-.003,.108,z*.8+.022],
+        [dx+.017,.084,z+.01],[dx*.36+ex*.64+.01,.057,z+.008],
+        [ex+.003*f,ey+.007*Math.abs(f),z-.003+.003*f]];
+     tuft(path,l===0?w:.0022,[0x251e1b,0x372820,0x191516][l],ex*6)
+    }
+   }
+  }
   if(female&&cut===6){
    // Sweep away from the eyebrows and frame the cheek outside the orbit.
    for(const sign of [-1,1]){
@@ -8187,10 +8301,25 @@ function createView(canvas,art=createCourtArt()){
        [sign*(.078+.004*u),.035+.008*u,.071-.018*u],
        [sign*(.087+.003*u),.014+.012*u,.036-.014*u],
        [sign*(.086+.002*u),-.009+.021*u+(sign<0?.005:0),.019-.029*u]],
-       .010-.003*u,[0x301b19,0x40241f,0x4b2c23,0x37201b][k],sign*.64)
+       .007-.003*u,[0x281617,0x38201b,0x452821,0x33201b][k],sign*.64)
     }
     strand(head,0x4b3026,[[sign*.049,.085,.093],[sign*.072,.054,.09],
      [sign*.093,.026,.048],[sign*.092,.011,.032],[sign*.087,-.011,.016]],.00135)
+   }
+   // Draw the fringe back into the ponytail with two uneven arcs.
+   // The long wisp is in front of the ear, outside the cheek in profile.
+   for(const sign of [-1,1]){
+    const long=sign<0;
+    for(let k=0;k<5;k++){
+     const f=k*.0018,wide=k===0?.006:k===1?.0034:.00145;
+     const root=long?-.025:-.017;
+     tuft([[root,.099,.087],[root+.016*sign,.080+f,.119],
+       [sign*(long?.055:.037),.057+1.25*f,.115-f],
+       [sign*(.077+f*.52),.027+f,.084-f],
+       [sign*(.082+f*.44),.003+.55*f,.063-f],
+       [sign*(.077+f),long?-.035+1.9*f:-.017+2.1*f,.054-.63*f]],
+       wide,[0x37201b,0x44281e,0x553029,0x261719,0x3c241d][k],sign*.62)
+    }
    }
    // A matched pair of gold slides on the right temple.
    for(const h of [0,.009]){
@@ -9577,7 +9706,7 @@ async function compare(){
   return {canvas,view:v.createView(canvas,art)}
  });
  const pieces=[],pause=()=>new Promise(r=>setTimeout(r,12));
- const name=['线上版   3.7.7','试玩版   3.8 R7'];
+ const name=['线上版   3.7.7','试玩版   3.8 R8'];
  let number=0;
  const cloth=(female)=>Road.make(null,1,0,Looks.preset(female?8:0,female?6:5,186,1));
  function paint(list,live=true){
@@ -9626,7 +9755,7 @@ async function compare(){
   }
   function row(i,tag,...crop){pair.forEach((item,col)=>cell(item,col,i,tag,...crop))}
   async function save(){
-   const file='KF377-vs-R7-'+String(number).padStart(2,'0')+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
+   const file='KF377-vs-R8-'+String(number).padStart(2,'0')+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
    if(!blob)throw Error(file);
    const url=URL.createObjectURL(blob),box=el('article'),a=el('a'),im=el('img'),link=el('a');
    box.id='shot'+number;im.src=url;im.alt=title;im.width=c.width;im.style.height='auto';
@@ -9640,7 +9769,7 @@ async function compare(){
   }
   return {cell,row,save}
  }
- const direct=sheet('阿龙与阿琳 · 近景','两版使用相同的面部贴图。对照眉眼、嘴角和鼻底的明暗。',720,680,2,2);
+ const direct=sheet('阿龙与阿琳 · 近景','同一机位、光源和贴图。观察发际线、眼神、面部明暗和下颌转角。',720,680,2,2);
  studio(false,.17);direct.row(0,'阿龙',.735,.26,.37);
  studio(true,-.34);direct.row(1,'阿琳',.735,.254,.37);
  await direct.save();
@@ -9696,10 +9825,14 @@ async function compare(){
  studio(false,-.61);profile.row(0,'阿龙',.735,.254,.37);
  studio(true,.69);profile.row(1,'阿琳',.735,.268,.37);
  await profile.save();
+ const detail=sheet('阿龙与阿琳 · 正面细节','两人均以正面朝向镜头，使用同一裁切范围。',710,760,2,2);
+ studio(false,.075);detail.row(0,'阿龙',.50,.259,.328);
+ studio(true,.075);detail.row(1,'阿琳',.50,.259,.328);
+ await detail.save();
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF377-vs-R7-full.tar';save.hidden=false;
- get('state').textContent='10 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
+ save.download='KF377-vs-R8-full.tar';save.hidden=false;
+ get('state').textContent='11 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
  for(const {canvas} of pair){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
 compare().catch(e=>{console.error(e);document.getElementById('state').textContent='渲染中断，请使用支持 WebGL 2 的浏览器刷新重试。'+e.message})
