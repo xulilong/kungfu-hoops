@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.2.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.3.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -184,6 +184,48 @@ assert.equal(active.user.punch.tech,'lion');
 els.pause.onclick();btn('home');els.start.onclick();clearLane();
 els.fight.onpointerup(gesture(46,0));assert.equal(active.user.punch.tech,'lion');
 els.pause.onclick();btn('home');
+// Turned phone: sectors use the player's screen, not world or browser axes.
+els.start.onclick();clearLane();
+const centre=finger(73,200,640),right=finger(73,200,685),block=finger(73,155,640);
+gesture(45,0);
+assert.match(els.fightHint.textContent,/狮子吼/);assert(!active.user.punch);
+els.fight.onpointermove(finger(73,175,664));assert.equal(els.fight['data-dir'],'right');
+els.fight.onpointermove(centre);assert.match(els.fightHint.textContent,/取消/);
+els.fight.onpointerup(centre);assert(els.fightHint.hidden);assert(!active.user.punch);
+active.energy=10;els.fight.onpointerup(gesture(0,-35));assert(!active.action&&!active.user.punch);
+assert.equal(active.user.windup,null);
+gesture(-43,0);els.fight.onlostpointercapture(centre);els.fight.onpointerup(centre);
+assert.equal(active.user,active.owner);assert(!active.fly&&!active.user.punch);
+gesture(0,41);step(17);assert(active.user.guard>.22);
+els.fight.onpointermove(centre);assert(!active.user.guard);
+els.fight.onpointermove(block);assert(active.user.guard>.22);
+els.fight.onpointercancel(block);assert(!active.user.guard&&els.fightHint.hidden);
+gesture(42,0);els.pause.onclick();assert(els.fightHint.hidden);btn('resume');
+els.fight.onpointerup(right);assert(!active.user.punch);
+els.fight.onpointerdown(centre);els.fight.onpointerup(right);assert.equal(active.user.punch.tech,'lion');
+els.pause.onclick();btn('home');
+els.start.onclick();clearLane();
+els.fight.onpointerup(gesture(5,5));assert(active.user.punch&&!active.user.punch.heavy);
+step(5);gesture(41,0);els.fight.onpointerup(centre);
+assert(!active.user.queued,'cancelled drag queued a combo');
+els.pause.onclick();btn('home');
+els.pick.onclick();btn('size',1);btn('start');clearLane();step(4);
+assert.equal(els.fightLeft.textContent,'突破');assert(els.pass.hidden);
+els.fight.onpointerup(gesture(-45,0));assert(active.user.dash>0);
+els.pause.onclick();btn('home');
+els.pick.onclick();btn('size',5);btn('start');clearLane();
+innerWidth=844;innerHeight=390;handlers.resize();
+els.fight.onpointerdown(centre);els.fight.onpointermove(finger(73,246,640));
+assert.equal(els.fight['data-dir'],'right');
+els.fight.onpointermove(finger(73,200,680));assert(active.user.guard);
+innerWidth=400;innerHeight=800;handlers.resize();
+assert(!active.user.guard&&els.fightHint.hidden);
+els.pause.onclick();btn('home');
+els.pick.onclick();btn('size',2);btn('start');clearLane();
+els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('独立按键'));btn('pause');btn('resume');
+gesture(42,0);assert.equal(active.user.punch.tech,'lion');els.fight.onpointerup(right);
+els.pause.onclick();btn('options');btn('keys');assert(els.panel.innerHTML.includes('出招摇杆'));btn('pause');btn('home');
+console.log('Combat stick: preview, hysteresis, cancel, stale pointer, block, solo drive, full court rotation, classic fallback OK');
 saved=JSON.stringify(storage);els.demo.onclick();
 for(const [idx,key] of ['bounce','combo','jumper','fingerRoll','slam'].entries()){
  els[key].onclick();let seen=new Set();
