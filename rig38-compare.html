@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>功夫篮球 · 球员实机对照</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1614;color:#fff5df;font:16px/1.55 "PingFang SC","Microsoft Yahei",sans-serif}body{margin:0 auto;max-width:1220px;padding:0 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px 0 20px;border-bottom:1px solid #8b794e}h1{margin:0;font-size:clamp(23px,4vw,35px);letter-spacing:.06em}small,#state{color:#f7ca79}a{display:inline-block;text-decoration:none;color:#f7cf8c;border-bottom:1px solid #937c52;padding:8px;margin:0 7px 5px 0}a[hidden]{display:none}a:hover{color:white}#get{background:#ffd88b;color:#1c1b10;font-weight:bold;padding:9px 18px}p{color:#c9cdc4;margin:14px 0}img{width:100%;display:block}article{margin:22px 0 30px;scroll-margin-top:10px}article a{display:block;width:max-content;margin:4px auto}canvas{position:fixed;left:-3000px;top:0;width:1920px;height:1080px;pointer-events:none}
-</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>同一镜头，两版球员</h1></div><div><a href="rig38.html?preview=1">进场试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
-<p>左右使用相同的镜头、灯光和动作时刻。第一张另列上一版试玩，后面每组都从 3.7.7 对比到 3.8 试玩 R2。点击图片可查看原图。</p>
+</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>同一镜头，两版球员</h1></div><div><a href="rig38.html?preview=1&amp;v=rig38-r3">进场试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
+<p>各版本使用相同的镜头、灯光和动作时刻。第一张另列上一版试玩，后面每组都从 3.7.7 对比到 3.8 试玩 R3。点击图片可查看原图。</p>
 <nav id="links"></nav><div id="state" role="status">准备球场与球员…</div><main id="sheets"></main>
 
 <!--
@@ -10067,7 +10067,14 @@ function createView(canvas,art=createCourtArt()){
     }
     c.fillStyle='#23232c';c.fillRect(89,409,44,26);c.fillStyle='#ffe6b7';c.fillRect(94,414,34,3);c.fillRect(94,421,23,7);c.restore()
    }
+   // Two woven lines at the collar and parallel topstitching, baked once.
    c.fillStyle=stripe;c.fillRect(0,0,w,18);
+   c.fillStyle='#10141c';c.fillRect(0,3,w,3);
+   c.fillStyle='#fff0c3';c.fillRect(0,9,w,2);
+   for(let x=0;x<w;x+=6){
+    c.fillStyle='#766036';c.fillRect(x,18,3,1);
+    c.fillStyle='#ebd69f';c.fillRect(x,473,3,1)
+   }
    c.fillStyle='#e8bd72';c.fillRect(0,12,w,3);
    if(c.createPattern){
     const tile=document.createElement('canvas');tile.width=5;tile.height=10;
@@ -10196,6 +10203,8 @@ function createView(canvas,art=createCourtArt()){
      float lip=1.-smoothstep(.42,1.,dot(lipPos,lipPos));
      float bridge=1.-smoothstep(.17,1.,dot(nosePos,nosePos));
      float eyes=1.-smoothstep(.43,1.15,dot(orbital,orbital));
+     float brow=1.-smoothstep(.09,1.,dot((orbital-vec2(0.,.90))*vec2(1.,2.63),(orbital-vec2(0.,.90))*vec2(1.,2.63)));
+     albedo=mix(albedo,diffuseColor.rgb,.095*brow);
      float feature=max(eyes,max(lip,.80*bridge));
      float upper=1.-smoothstep(.02,.128,abs(fp.y+1.));
      float pigment=upper*lip*smoothstep(.19,.31,albedo.r-albedo.g);
@@ -10208,7 +10217,10 @@ function createView(canvas,art=createCourtArt()){
      vec3 base=mix(albedo,min(albedo,diffuseColor.rgb*vec3(1.08,1.035,1.05)),highlight*.82);
      vec3 tint=mix(diffuseColor.rgb,base,(.17+.83*feature)*(1.-.68*highlight));
      vec2 cheek=vec2((side-.122)/.068,(fp.y+.454)/.35);
-     tint*=mix(vec3(1.),vec3(1.015,.95,.943),1.-smoothstep(.0,1.,dot(cheek,cheek)));
+     tint*=mix(vec3(1.),vec3(1.033,.89,.886),1.-smoothstep(.0,1.,dot(cheek,cheek)));
+     // Diffuse colour around the vermilion and a very soft ear-side falloff.
+     tint*=mix(vec3(1.),vec3(1.058,.82,.87),lip*smoothstep(.07,.244,albedo.r-albedo.g));
+     tint*=1.-.048*smoothstep(.096,.155,side)*(1.-eyes);
      diffuseColor.rgb=mix(diffuseColor.rgb,tint,edgeFade);
      glossZone=edgeFade*max(.38*bridge,max(.53*lip,iris*(1.-lid)));
     }`).replace('#include <roughnessmap_fragment>',`
@@ -10236,6 +10248,8 @@ function createView(canvas,art=createCourtArt()){
      vec2 lowerLip=(uv-vec2(.0,-1.168))/vec2(.086,.079);
      float fold=1.-smoothstep(.06,1.,min(dot(lidFold,lidFold),dot(lowerLip,lowerLip)));
      outgoingLight*=1.-.082*fold*edgeFade;
+     vec2 chinShadow=(uv-vec2(0.,-1.25))/vec2(.086,.08);
+     outgoingLight*=1.-.098*edgeFade*(1.-smoothstep(.0,1.,dot(chinShadow,chinShadow)));
      }
      float edge=1.-nv;
      outgoingLight+=vec3(.052,.024,.011)*edge*edge*max(0.,normal.y+.32);
@@ -10454,14 +10468,14 @@ function createView(canvas,art=createCourtArt()){
    const x=Math.abs(p.getX(j)),y=p.getY(j),z=p.getZ(j);
    if(y<.56||y>.764||x>.078||z<.053)continue;
    const g=(d,r)=>Math.exp(-((d/r)**2)),mask=smooth01((z-.073)/.042);
-   const tip=g(x,.0125)*g(y-.662,.0115),crest=g(x,.0105)*g(y-.677,.023);
+   const tip=g(x,.0135)*g(y-.662,.013),crest=g(x,.012)*g(y-.677,.023);
    const ala=g(x-.014,.009)*g(y-.655,.0085);
    const lip=g(x,.026)*g(y-.632,.008),chin=g(x,.029)*g(y-.602,.016);
    const female=i>=8;
    const lower=mask*smooth01((.643-y)/.039)*smooth01((y-.559)/.033);
    const cheek=g(x-.051,.019)*g(y-.666,.023);
-   p.setZ(j,z+mask*((female?.0108:.0085)*tip+.006*crest+.003*ala+.002*lip
-    -.0022*chin+.002*cheek-.0026*g(y-.695,.01)*g(x,.012)));
+   p.setZ(j,z+mask*((female?.0063:.0061)*tip+.0044*crest+.0024*ala+.0025*lip
+    -.0015*chin+.0025*cheek-.0018*g(y-.695,.01)*g(x,.012)));
    p.setX(j,p.getX(j)*(1-(female?.044:.015)*lower));
    p.setY(j,y+mask*.0016*tip+lower*.0012)
   }
@@ -10682,7 +10696,7 @@ function createView(canvas,art=createCourtArt()){
   const skin=[0xe8a881,0xd08c64,0xd79b73,0xa96d4a,0xb77d5a,0xd69a76,0xac6947,0xc98b64,0xf8bd97,0xf0b490,0xe2a681,0xf3bda0][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
   const root=group(scene),body=group(root),head=group(body,0,.704,.031),shade=shadow(1.32);
   // Reserve the map slot so batchDetails keeps the jersey independent until first pose.
-  const jersey=new T.MeshStandardMaterial({color:cloth,map:new T.Texture(),roughness:.81,normalMap:knitMap(),normalScale:new T.Vector2(.42,.42)});
+  const jersey=new T.MeshStandardMaterial({color:cloth,map:new T.Texture(),roughness:.74,normalMap:knitMap(),normalScale:new T.Vector2(.48,.48)});
   // White fabric takes team dye, while ink, panel piping and number edging retain their own color.
   jersey.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
@@ -10704,8 +10718,8 @@ function createView(canvas,art=createCourtArt()){
     // Raise the shoulder yoke over the trapezius and give the back
     // panel clearance without opening the front of the neckline.
     const rise=smooth01((j-10)/3)*(1-front*front);
-    p.y+=rise*(female?.022:.023);
-    if(j>=12)p.z-=.011*rise*Math.max(0,-Math.cos(a));
+    p.y+=rise*(female?.016:.018);
+    if(j>=12)p.z-=.007*rise*Math.max(0,-Math.cos(a));
     if(j>12)p.z+=.015*front*front
    }
    const chest=smooth01((p.y-.17)/.18);
@@ -10774,11 +10788,11 @@ function createView(canvas,art=createCourtArt()){
     p.y+=temple*[.056,.033,.011,.002][j];
     if(tied){
      const nape=smooth01((.1-Math.cos(a))/.69);
-     // Sweep the nape upward behind the ear with a feathered taper.
+     // Match the occipital contour. A shallow inset closes the lower edge behind the collar.
      const rim=smooth01((-.03-Math.cos(a))/.55);
-     p.y+=nape*[.023,.009,0,0][j]+rim*(.0023*Math.sin(a*21)+.0017*Math.sin(a*37))*(1-j/3);
-     p.z+=nape*[.046,.021,.004,0][j];
-     p.x*=1-nape*[.24,.085,.017,0][j]
+     p.y+=nape*[.016,.007,0,0][j]+rim*(.0011*Math.sin(a*7)+.00046*Math.sin(a*13))*(1-j/3);
+     p.z+=nape*[.021,.005,0,0][j];
+     p.x*=1-nape*[.103,.035,.006,0][j]
     }
     p.x*=1-temple*[.17,.13,.082,.008][j]
    }
@@ -10801,7 +10815,7 @@ function createView(canvas,art=createCourtArt()){
    if(fringe&&j<5)p.x*=.965;
    if(j>1&&j<9){
     const angle=a+t*(cut===2?-.66:.54);
-    const ridge=(Math.cos(29*angle)+.52*Math.sin(11*angle))*(cropped?.00044:.0017);
+    const ridge=(Math.cos(29*angle)+.52*Math.sin(11*angle))*(cropped?.00044:female&&tied?.00067:.0017);
     p.x+=ridge*Math.sin(a);p.z+=ridge*Math.cos(a);
     p.y+=t*(.0024*Math.sin(8*angle)+ridge)
    }
@@ -10820,7 +10834,7 @@ function createView(canvas,art=createCourtArt()){
    // fringe. Build one indexed surface for all layers, including the flyaways.
    const xyz=[],norm=[],rgb=[],uv=[],idx=[];
    const lock=(centre,width,from,to,lift,lean,tip,steps,cols)=>{
-    const phase=6.28*jitter(),tint=.78+.62*jitter(),flip=jitter()<.5;
+    const phase=6.28*jitter(),tint=.84+.83*jitter(),flip=jitter()<.5;
     for(let k=0;k<=steps;k++){
      const t=k/steps,arc=Math.sin(t*PI),end=smooth01((t-.47)/.53);
      const a=from+(to-from)*t;
@@ -10865,7 +10879,7 @@ function createView(canvas,art=createCourtArt()){
    for(let j=-12;j<=12;j++){
     const u=j/12,w=1.32*u+.052*(jitter()-.5),part=Math.exp(-(((w+.23)/.22)**2));
     const fall=cut===0?1.25+.064*(jitter()-.5):
-     (spikes?1.188:waves?1.54:1.455)-(spikes?0:.231)*part+.164*(jitter()-.5)+.18*u*u;
+     (spikes?1.188:waves?1.54:1.495)-(spikes?0:.245)*part+.184*(jitter()-.5)+.156*u*u;
     const drift=spikes?-.06*w:w<-.23?-.21:.29;
     lock(w,.188+jitter()*.075,-.92,fall,(waves?.013:.006)+.007*jitter(),drift,drift*.5+.11*(jitter()-.5),16,6);
     // Short tapered locks interrupt the continuous edge at the temples.
@@ -10938,7 +10952,7 @@ function createView(canvas,art=createCourtArt()){
     // Each side of the part is a continuous combed surface. Fine ridges
     // follow the sweep and share normals, without stacked open tube ends.
     const xyz=[],idx=[],color=[],cols=30,rows=44;
-    const baseTint=new T.Color(0x30201c);
+    const baseTint=new T.Color(0x392520);
     for(let j=0;j<=rows;j++){
      const u=j/rows,fringe=cut===5?.021:0;
      const curl=Math.sin(1.57*u),rise=.055+.10*curl-fringe*(1-u);
@@ -10955,7 +10969,7 @@ function createView(canvas,art=createCourtArt()){
      for(let k=0;k<=cols;k++){
       const t=k/cols,q=curve.getPoint(t);
       const phase=u*59+Math.sin(8*t+6*u)*.6,g=Math.sin(phase)+.33*Math.cos(1.9*phase);
-      const r=.00043*g*Math.sin(Math.PI*t);
+      const r=.00074*g*Math.sin(Math.PI*t);
       if(t<.79){
        const edge=(1.-smooth01(u/.17))*Math.sin(t*4.);
        q.y+=edge*(.0025*Math.sin(t*22.+sign)+.00083*Math.cos(t*58.+u*21.))
@@ -10989,6 +11003,15 @@ function createView(canvas,art=createCourtArt()){
     sweep.setIndex(idx);sweep.computeVertexNormals();mesh(head,sweep,hair);
     // Follow the roots all the way into the tie. Short fine tips stop
     // above the tragus, never crossing the cheek or the eye.
+    if(cut===6){
+     // Temple wisps bend toward the tie. Taper them above the cheekbone.
+     for(let k=0;k<6;k++){
+      const d=.0019*k;
+      strand(head,line[(k+3)%4],[[sign*.063,.068,.079],
+       [sign*(.084+d*.45),.046,.068-d],[sign*(.089+d*.36),.022,.044-d],
+       [sign*(.085+d*.33),.003,.038-d],[sign*.084,-.018+d,.026-d]],.00125+.00017*k,.03)
+     }
+    }
     if(cut===6)for(let j=0;j<12;j++){
      const f=j/11,tint=[0x201516,0x382622,0x281917,0x452e25][j%4];
      const sweep=new T.CatmullRomCurve3([[part+sign*.006,.057+.024*f,.103-.014*f],
@@ -11329,12 +11352,14 @@ function createView(canvas,art=createCourtArt()){
    }
    if(shot?.jelly){
     const scoop=Math.sin(PI*smooth01((progress-.46)/.53));
-    body.rotation.z+=.31*reach*scoop;body.rotation.y-=.55*reach*scoop
+    body.rotation.z+=.39*reach*scoop;body.rotation.y-=.68*reach*scoop;
+    body.rotation.x-=.10*scoop
    }
    if(slam&&p.finish.style){
     const stretch=shot?Math.sin(PI*smooth01((progress-.19)/.81)):0;
     if(p.finish.style==='reverse'){
-     body.rotation.x-=.255*high;body.rotation.y-=reach*stretch*.55
+     body.rotation.x-=.255*high;body.rotation.y-=reach*stretch*.55;
+     body.rotation.z+=reach*.155*stretch
     }else if(p.finish.style==='line')body.rotation.z-=.18*reach*stretch;
     else body.rotation.x+=.195*stretch
    }
@@ -11481,7 +11506,14 @@ function createView(canvas,art=createCourtArt()){
       b.z=(leading?-.15:.205)*plant+(leading?.082:-.082)*(1-plant)
          +(leading?(lay?.235:.143):-.405)*lift*trail;
       b.y+=lift*(leading?(lay?.512:.384):slam?.352:.241)*trail+plant*(leading?.087:0);
-      b.x+=s*lift*(slam?.104:.053)
+      b.x+=s*lift*(slam?.104:.053);
+      if(p.finish.jelly){
+       // Free leg trails the takeoff while the other knee folds toward the ball.
+       const tuck=lift*trail;
+       b.y+=tuck*(leading?.098:.027);
+       b.z+=tuck*(leading?.063:-.087);
+       b.x+=s*.036*tuck
+      }
      }
      if(slam&&p.finish.style){
       const sail=lift*trail;
@@ -11489,7 +11521,12 @@ function createView(canvas,art=createCourtArt()){
        b.z+=sail*(leading?.31:-.215);b.y+=sail*(leading?.091:-.16)
       }else if(p.finish.style==='poster'){
        b.x+=s*sail*.266;b.y+=sail*.171;b.z+=sail*(leading?.126:.292)
-      }else b.z-=sail*(leading?.24:-.32)
+      }else{
+       // Counterbalance the rotating shoulders with a staggered scissor.
+       b.z-=sail*(leading?.365:-.45);
+       b.y+=sail*(leading?.183:-.105);
+       b.x+=s*.048*sail
+      }
      }
      b.z+=brace*(leading?.094:-.085);
      if(p.landing)b.x+=s*.03*(1-landing)
@@ -11766,7 +11803,14 @@ function createView(canvas,art=createCourtArt()){
        const separate=shot?smooth01(closeShot?(progress-.29)/.34:(progress-.56)/.32):0;
        reachAim.set(x+s*(radius+.015),y-.028,z-.048);
        b.lerp(reachAim,collect);
-       b.lerp(reachAim.set(s*(closeShot?.619:.351),hip+(closeShot?.18:.773),closeShot?-.165:.32),separate);
+       const counter=closeShot?Math.sin(PI*smooth01((progress-.39)/.61)):0;
+       reachAim.set(s*(closeShot?.619:.351),hip+(closeShot?.18:.773),closeShot?-.165:.32);
+       if(shot?.jelly){
+        reachAim.y+=.22*counter;reachAim.z-=.18*counter;reachAim.x+=s*.066*counter
+       }else if(shot?.style==='reverse'){
+        reachAim.y-=.203*counter;reachAim.z+=.19*counter;reachAim.x+=s*.06*counter
+       }
+       b.lerp(reachAim,separate);
        normal.set(-s,.18,.29);tangent.set(-s*.13,.44+.34*high,.83);
        l.control=Math.max(carry*(1-collect),collect)*(1-separate)
       }
@@ -12334,7 +12378,7 @@ async function compare(){
   return {canvas,view:v.createView(canvas,art)}
  });
  const pair=[players[0],players[2]],pieces=[],pause=()=>new Promise(r=>setTimeout(r,12));
- const name=['原版   3.7.7','上次试玩   R1','本次试玩   R2'];
+ const name=['原版   3.7.7','上次试玩   R1','本次试玩   R3'];
  let number=0;
  const cloth=(female)=>Road.make(null,1,0,Looks.preset(female?8:0,female?6:5,186,1));
  function paint(list,live=true){
@@ -12393,7 +12437,7 @@ async function compare(){
  }
  const a=sheet('阿琳的侧脸','鹅蛋脸   /   马尾   /   186 cm   /   匀称　　上排看轮廓，下排看肩带、后颈和鼻尖。',562,584,3,2);
  studio(true,-1.47,'fitting',players);
- players.forEach((item,i)=>{a.cell(item,i,0,'侧面',.94,.273,.47);a.cell(item,i,1,'局部',.477,.228,.406)});
+ players.forEach((item,i)=>{a.cell(item,i,0,'侧面',.94,.273,.47);a.cell(item,i,1,'局部',.486,.228,.416)});
  await a.save();
  const b=sheet('五官与发型','同一球场光源和造型镜头，保留原来的脸型、发型选项。',708,614,2,2);
  studio(true,-.52);b.row(0,'阿琳 · 马尾',.695,.255,.361);
@@ -12419,10 +12463,10 @@ async function compare(){
  await play(0,1,[42,54,70],(col,k)=>pair.forEach((item,row)=>d.cell(item,col,row,'+'+Math.round((k-38)/.12)+' ms',.793)));
  await d.save();
  const e=sheet('急停跳投','演示场 · 同一次起跳的三个时刻。镜头跟随球员裁切，计时从演示开始算起。',510,600,3,2);
- await play(2,0,[46,154,212],(col,k)=>pair.forEach((item,row)=>e.cell(item,col,row,['急停','腾空','落地'][col]+'  '+(k/120).toFixed(2)+' s',.424)));
+ await play(2,0,[46,154,212],(col,k)=>pair.forEach((item,row)=>e.cell(item,col,row,['急停','腾空','落地'][col]+'  '+(k/120).toFixed(2)+' s',.473)));
  await e.save();
  const f=sheet('防守横移','固定速度测试 · 横移 3.5 米/秒，60 Hz。三帧各隔 50 毫秒，按同一机位取景。',515,594,3,2);
- hero=cloth(true);demoIndex=0;variation=0;initDemo();match.team=1;match.owner=null;
+ hero=cloth(true);demoIndex=0;variation=0;initDemo();match.team=1;match.owner=null;match.ball={x:5.4,y:.16,z:5.4};
  Object.assign(match.user,{x:.64,z:5.4,phase:0,vx:-3.5,vz:0,angle:Math.PI});
  for(let n=0;n<8;n++){
   const p=match.user;
@@ -12437,7 +12481,7 @@ async function compare(){
  await z.save();
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF38-review.tar';save.hidden=false;
+ save.download='KF38-R3.tar';save.hidden=false;
  get('state').textContent='7 组实机对照已就绪。未读取或写入玩家存档。';
  for(const {canvas} of players){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
