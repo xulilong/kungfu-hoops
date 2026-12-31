@@ -235,8 +235,55 @@
 #actions #shot{color:#fff6db;background:radial-gradient(ellipse at 50% 15%,#f76c38,#b12812 79%);box-shadow:inset 0 0 0 .19em #8c2719,inset 0 0 0 .26em #ffcc7f,0 .15em .53em #250a03aa}
 #actions #shot span{font-size:1.48em;letter-spacing:.04em}
 #actions.compact:not(.solo) #pass{background:linear-gradient(150deg,#267365f0,#0e332bec)}
-#actions.compact #fight:before{background:linear-gradient(140deg,#664032,#271914);box-shadow:inset 0 0 0 .24em #281909c9,inset 0 0 0 .31em #fec881a8}
-#actions.compact.guarding #fight:before{background:#135a4b}
+/* The outer ring is fixed. Only the central grip follows the thumb. */
+#actions.compact #fight{
+ --fx:0px;--fy:0px;--shift:translate(var(--fx),var(--fy));
+ background:conic-gradient(#ffdc78 var(--charge,0%),#b4a47e99 0);
+ box-shadow:0 0 0 1px #21190a80,0 .24em .52em #0006
+}
+#actions.compact #fight.pressed{filter:none}
+#actions.compact #fight .dial{
+ position:absolute;display:block;inset:.2em;border-radius:50%;pointer-events:none;z-index:-2;
+ font-style:normal;color:#fff2cf;background:radial-gradient(#101512 32%,#18342fee 62%,#0a1c19f7);
+ box-shadow:inset 0 0 0 .12em #10120b,inset 0 0 0 .2em #e7c37950
+}
+.dial b{position:absolute;white-space:nowrap;font:800 .99em/1 var(--print);text-shadow:0 .12em .18em #000}
+#fightTop,#fightBottom{left:50%;transform:translateX(-50%)}
+#fightTop{top:10%}#fightBottom{bottom:10%}
+#fightLeft,#fightRight{top:50%;transform:translateY(-50%);writing-mode:vertical-rl}
+#fightLeft{left:9.5%}#fightRight{right:9.5%}
+.dial b:before{content:'';position:absolute;width:.52em;height:.52em;background:#edc980;clip-path:polygon(50% 3%,100% 95%,0 95%)}
+#fightTop:before{top:-.66em;left:calc(50% - .26em)}
+#fightBottom:before{bottom:-.66em;left:calc(50% - .26em);transform:rotate(180deg)}
+#fightLeft:before{left:-.66em;top:calc(50% - .26em);transform:rotate(-90deg)}
+#fightRight:before{right:-.66em;top:calc(50% - .26em);transform:rotate(90deg)}
+#actions.compact #fight:before{
+ content:'';position:absolute;inset:24.5%;border-radius:50%;z-index:-1;
+ transform:var(--shift);background:radial-gradient(ellipse at 44% 12%,#925634,#4c291c 60%,#2c1d16);
+ border:.12em solid #f5d190;box-shadow:inset 0 0 0 .2em #3b200faa,inset 0 0 0 .26em #ffc67977,0 .15em .57em #000a
+}
+#actions.compact #fight span{font-size:1.24em;white-space:nowrap;transform:var(--shift)}
+#actions.compact #fight small{bottom:29%;transform:var(--shift);font-size:.79em}
+#actions.compact #fight.signature span{transform:var(--shift) translateY(-.34em)}
+#actions.compact #fight.signature small{bottom:32%;font-size:.78em}
+#actions.compact #fight.longName span{font-size:.84em;transform:var(--shift)}
+#actions.compact #fight.longName small,#actions.compact #fight.longName span:after{display:none}
+#actions.compact #fight:not(.pressed) :is(span,small),#actions.compact #fight:not(.pressed):before{transition:transform .1s ease-out}
+#actions.compact #fight.charging:before{background:linear-gradient(#cf622d,#872711)}
+#actions.compact #fight.steering:before{background:linear-gradient(#ffe39b,#cf8332)}
+#actions.compact #fight.steering span{color:#301c09;text-shadow:none;font-size:1.11em;transform:var(--shift)}
+#actions.compact #fight.steering small,#actions.compact #fight.steering span:after{display:none}
+#actions.compact.guarding #fight:before{background:linear-gradient(#a2f0df,#459d8e)}
+#actions.compact.followPalm #fight:before{background:var(--gild)}
+#actions.compact.followPalm #fight span{color:#351901;text-shadow:none}
+#actions.compact.charged #fightTop{color:#ffe275;text-shadow:0 0 .55em #e98e24}
+#fight[data-dir=up] #fightTop,#fight[data-dir=left] #fightLeft,
+#fight[data-dir=down] #fightBottom,#fight[data-dir=right] #fightRight{visibility:hidden}
+#fightHint{
+ position:absolute;right:49%;bottom:106%;font:800 1.07em/1.1 var(--print);white-space:nowrap;
+ clip-path:var(--cut);background:#0a211ef5;color:#ffe098;border-bottom:.15em solid #e9ab50;
+ padding:.55em .84em;text-shadow:0 1px 2px #000
+}
 #actions :is(#move,#pass,#shot,#fight) small{font-family:var(--num)}
 #actions #fight.signature small{font-family:var(--print)}
 #neighborhood #account{background:linear-gradient(102deg,#07110dfa,#0e251de3 75%,#06181333);padding:0 1.47em 0 .52em;border-left:.18em solid #e7b251;clip-path:var(--cut)}
@@ -457,7 +504,8 @@
 #panel .locker .options button{height:3.02em}
 @media(pointer:fine){
  #actions #fight.signature span:after{content:var(--attackKey);font:800 .7em var(--num);color:#ffe0a1}
- #actions.compact.charged #fight:after{content:var(--ultimateHint);white-space:nowrap}
+ #actions.compact.charged #fightTop{font-size:.81em;width:5.7em;color:transparent}
+ #actions.compact.charged #fightTop:after{content:var(--ultimateHint);position:absolute;inset:0;color:#ffe296}
 }
 
 /* Keep the normal footer fixed and the optional action next to the score. */
@@ -509,7 +557,7 @@
 #showcase nav button{width:clamp(3.65em,11.7vw,4.85em);padding-inline:.22em}
 @media(orientation:portrait){#showcase nav button{width:clamp(3.65em,11.7vh,4.85em)}}
 
-#actions.followPalm #fight:before,#actions.followPalm #fight:not(.pressed){background:linear-gradient(#ffe397,#cb762a);color:#351901;text-shadow:none}
+#actions.followPalm #fight:before,#actions.followPalm:not(.compact) #fight:not(.pressed){background:linear-gradient(#ffe397,#cb762a);color:#351901;text-shadow:none}
 #actions.followPalm #fight span{font-size:.98em;letter-spacing:0}
 #actions #shot.boardNow{box-shadow:0 0 0 .17em #ffd275,0 0 1em #ffa124a6}
 #showcase nav button{width:clamp(3.15em,10vw,4.72em)}

@@ -100,21 +100,19 @@ button:active{filter:brightness(1.35);scale:.95}button:focus-visible{outline:2px
 #stick{pointer-events:none;width:11.45em;height:11.45em;background:#0d182658;opacity:.86;bottom:6%;border-color:#fff9}
 #stick div{width:45%;height:45%}
 #actions.compact #guard,#actions.compact #pass,#actions.compact #super{display:none}
-#actions.compact #shot{right:0;bottom:0;width:6.45em;height:6.45em}
-#actions.compact #fight{bottom:.07em;right:7.43em;width:5.85em;height:5.85em;isolation:isolate;border:none;background:conic-gradient(#ffe583 var(--charge),#ffd2ac88 0)}
-#actions.compact #fight:before{content:'';position:absolute;inset:.23em;z-index:-1;border-radius:50%;background:linear-gradient(140deg,#40392d,#121a16);box-shadow:inset 0 0 0 .2em #14150c70}
-#actions.compact.guarding #fight:before{background:#256457}
-#actions.compact #move{bottom:6.96em;right:3.45em;width:5.51em;height:5.51em;background:#0e231fc9}
-#actions.compact #move span,#actions.compact #fight span{font-size:1.26em}
-#actions.compact.charged #fight:after{content:'↑ 绝技';pointer-events:none;position:absolute;bottom:103%;color:#2a1607;background:#ffd849;border-radius:.4em;padding:.25em .55em;font-size:.92em;text-shadow:none}
+#fight .dial{display:none}
+#actions.compact{font-size:clamp(9.5px,calc(3 * var(--u)),16px);bottom:max(5.5%,env(safe-area-inset-bottom));width:17em;height:15.8em}
+#actions.compact button{font-size:1em}
+#actions.compact #shot{right:0;bottom:0;width:6.8em;height:6.8em}
+#actions.compact #move{right:.22em;bottom:7.62em;width:5.5em;height:5.5em}
+#actions.compact #move span{font-size:1.26em}
+#actions.compact #fight{right:7.6em;bottom:.16em;width:9.35em;height:9.35em;border:none;isolation:isolate;overflow:visible;scale:1}
 #actions.compact.charged #fight{box-shadow:0 0 1.3em #ffb526}
 #overlay.inspect{justify-items:start;background:linear-gradient(90deg,#071913d9,transparent 65%)}
 .inspect #panel{background:transparent;border:0;box-shadow:none;width:22em;margin-left:var(--pad)}
 .inspection{display:grid;gap:1.4em}
 #panel .inspection button{min-height:3.5em}
-#actions.compact:not(.solo) #pass{display:grid;bottom:6.72em;right:7.42em;width:5.16em;height:5.16em;background:#18463eda;border-color:#e6eed3}
-#actions.compact:not(.solo) #move{right:.58em;bottom:7.12em}
-#actions.compact:not(.solo).charged #fight:after{bottom:41%;right:105%;white-space:nowrap}
+#actions.compact:not(.solo) #pass{display:grid;right:6.55em;bottom:10.42em;width:4.85em;height:4.85em}
 #actions button.pressed{filter:brightness(1.32);scale:.92}
 #actions button{transition:scale .055s}
 #stick{border:1.5px solid #fffd;box-shadow:inset 0 0 1.2em #0003;background:#07152745}
