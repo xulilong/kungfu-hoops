@@ -18,7 +18,7 @@ nav{display:flex;flex-wrap:wrap;gap:4px}nav a{font-size:14px;padding:5px 4px}
 @media(max-width:1000px),(pointer:coarse){body>canvas{width:960px;height:540px}}
 @media(max-width:640px){body{padding:0 9px 20px}#replay{padding:8px}#replay button{font-size:.86rem;min-height:38px;padding:5px 8px}#frame{font-size:.83rem}#replay h2{font-size:16px}.moves,.transport{gap:5px}p,#state,small{font-size:13px}#motion{margin:6px 0}nav a{font-size:13px}#seek{min-width:80px}#replay label{font-size:14px;min-height:38px}#links{max-height:5.6rem;overflow:auto}article{margin:12px 0}}
 </style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1><span id="baseline">线上版 3.7.7</span>　与　试玩版 3.8 R13</h1></div>
-<nav><a href="rig38-drive.html?v=r13">单挑试玩 ↗</a><a href="rig38.html?v=r13">球员造型 ↗</a><a id="switch" href="?base=r12&amp;v=r13">对比上版 R12</a><a href="#shot1">看脸部 ↓</a><a href="rig38-look.html?v=r13">快速看图</a></nav></header>
+<nav><a href="rig38-look.html?v=r14">免 WebGL 对比图 ↗</a><a href="rig38-drive.html?v=r14">单挑试玩 ↗</a><a href="rig38.html?v=r14">球员造型 ↗</a><a id="switch" href="?base=r12&amp;v=r14">对比上版 R12</a><a href="#shot1">看脸部 ↓</a><a href="rig38-look.html?v=r14">快速看图</a></nav></header>
 <p>左旧右新。狮子吼用同一组 Shift + A 输入，点播放或拖动滑杆，勾选阿琳可换人。</p>
 <div id="state" role="status">正在准备球场与球员…</div><section id="replay" hidden>
 <h2>动作对照</h2>
@@ -13521,7 +13521,7 @@ function createCourtArt(){
 function createView(canvas,art=createCourtArt()){
  const T=THREE,PI=Math.PI,V=(...a)=>new T.Vector3(...a),up=V(0,1,0);
  const mobile=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches;
- const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance',alpha:false});
+ const renderer=typeof makeCourtRenderer==="function"?makeCourtRenderer(T,canvas,mobile):new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance',alpha:false});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.08,160);
  const mats=new Map(),basic=(color,opt={})=>new T.MeshBasicMaterial({color,...opt});
  function mat(c){
@@ -13546,7 +13546,13 @@ function createView(canvas,art=createCourtArt()){
   const o=mesh(g,new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),14),m);o.scale.z=s;return o
  }
  function tex(w,h,draw){
-  let el=document.createElement('canvas');el.width=w;el.height=h;draw(el.getContext('2d'),w,h);let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());return t
+  const el=document.createElement('canvas');
+  const scale=renderer.software&&w>1024 ? .5 : 1;
+  el.width=w*scale;el.height=h*scale;
+  const ctx=el.getContext('2d');if(!ctx)throw Error('canvas-unavailable');
+  if(scale!==1)ctx.scale(scale,scale);
+  draw(ctx,w,h);
+  let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());return t
  }
  function plane(g,m,x,y,z,w,h){return mesh(g,new T.PlaneGeometry(w,h,w>16&&w<22?12:1,w>16&&w<22?12:1),m,x,y,z)}
  function ring(g,m,r,t){let a=mesh(g,new T.TorusGeometry(r,t,8,48),m);a.rotation.x=PI/2;return a}
@@ -14389,7 +14395,7 @@ function createView(canvas,art=createCourtArt()){
    for(let k=0;k<=n;k++){
     const u=k/n,a=2*PI*u-PI/2,p=V(Math.sin(a)*x,h,Math.cos(a)*z+shift);
     if(deform)deform(p,a,j);
-    positions.push(...p.toArray());uv.push(u,(h-rows[0][0])/(rows.at(-1)[0]-rows[0][0]));
+    positions.push(...p.toArray());uv.push(u,(h-rows[0][0])/(rows[rows.length-1][0]-rows[0][0]));
     const q=j*(n+1)+k;if(k<n&&j)idx.push(q-n-1,q-n,q,q-n,q+1,q)
    }
   }
@@ -14423,7 +14429,7 @@ function createView(canvas,art=createCourtArt()){
      for(const sign of [-1,1]){c.moveTo(sign*12,-13);c.quadraticCurveTo(sign*4,0,sign*12,13)}
      c.stroke();c.restore()
     }else c.fillText(x<500?uniform.club:uniform?uniform.name:['阿龙','H U','Y U N','L E I'][i],0,153,301);
-    c.font='1000 191px Arial';c.lineWidth=13;c.strokeStyle=i%2?'#4f0d09':'#ffe7ba';c.strokeText(uniform?.no||['1','11','23','33'][i],0,329);
+    c.font='900 191px Arial, sans-serif';c.lineWidth=13;c.strokeStyle=i%2?'#4f0d09':'#ffe7ba';c.strokeText(uniform?.no||['1','11','23','33'][i],0,329);
     c.fillText(uniform?.no||['1','11','23','33'][i],0,329);
     c.restore()
    }
@@ -14456,7 +14462,7 @@ function createView(canvas,art=createCourtArt()){
     c.fillStyle='#ebd69f';c.fillRect(x,473,3,1)
    }
    c.fillStyle='#e8bd72';c.fillRect(0,12,w,3);
-   if(c.createPattern){
+   if(c.createPattern&&!renderer.software){
     const tile=document.createElement('canvas');tile.width=5;tile.height=10;
     const dot=tile.getContext('2d');dot.fillStyle='#0404052d';dot.fillRect(0,0,2,2);dot.fillRect(2,5,2,2);
     c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,w,h)
@@ -14530,6 +14536,7 @@ function createView(canvas,art=createCourtArt()){
   const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
   const tint=i===0?V(1.42,1.48,1.38):i===8?V(1.024,1.102,1.159):portrait?(i<8?V(.99,1.095,1.21):V(1.073,1.18,1.22)):V(1,1,1);
   mat.userData.face={cx,eye,mouth,pupil:portrait?portrait[3]:0,tint};
+  if(renderer.software)mat.userData.face.paint=paint;
   mat.onBeforeCompile=shader=>{
    shader.uniforms.grip={value:mat.userData.grip};
    shader.uniforms.salute=mat.userData.salute;
@@ -17096,7 +17103,7 @@ function createView(canvas,art=createCourtArt()){
   }
   return {root,shade,pose,gear,dispose}
  }
- let camX=0,camZ=0,close=0,zoom=0,prev=null,quality=0,driveView=0,sideView=0;
+ let camX=0,camZ=0,close=0,zoom=0,prev=null,quality=renderer.software?1:0,driveView=0,sideView=0;
  let gallery=false,actorFocus=false,pixels=0;
  function studio(active){
   if(gallery===active)return;
@@ -17377,7 +17384,7 @@ function createView(canvas,art=createCourtArt()){
   (capture&&renderer.render(scene,camera)); if(capture){canvas.center=new T.Vector3(m.user.x,.93+(m.user.lift||0),m.user.z).project(camera);canvas.lens=[...camera.matrixWorld.elements,...camera.projectionMatrix.elements]}
  }
  resize();
- return {render,resize,portrait,get wide(){return zoom},toggle(){zoom=1-zoom},recover(){if(quality>0){quality--;resize()}},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
+ return {render,resize,portrait,software:!!renderer.software,get wide(){return zoom},toggle(){zoom=1-zoom},recover(){if(quality>0&&!renderer.software){quality--;resize()}},reduce(){if(quality<2){quality++;if(quality===2)renderer.shadowMap.enabled=false;resize()}}}
 }
 
 return {createCourtArt,createView}})()]})() ;
@@ -17526,10 +17533,10 @@ async function compare(){
  if(last){
   get('baseline').textContent='上版 3.8 R12';
   get('switch').textContent='对比线上 3.7.7';
-  get('switch').href='?v=r13'
+  get('switch').href='?v=r14'
  }
  if(compact){
-  get('more').href='?v=r13&all=1'+(last?'&base=r12':'');
+  get('more').href='?v=r14&all=1'+(last?'&base=r12':'');
   get('more').hidden=false
  }
  const art=original.createCourtArt();
@@ -17793,6 +17800,6 @@ async function compare(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback()});
  panel.hidden=false;choose();
 }
-compare().catch(e=>{console.error(e);document.getElementById('state').textContent='渲染中断，请使用支持 WebGL 2 的浏览器刷新重试。'+e.message})
+compare().catch(e=>{console.error(e);document.getElementById('state').textContent='回放加载失败，正在切换到对比图';window.location.replace('rig38-look.html?v=r14&from=compare')})
 
 </script></body></html>
