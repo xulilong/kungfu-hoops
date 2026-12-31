@@ -1346,7 +1346,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  #actions.compact.easy.fixed #fight .fixedHelp{bottom:25%;font-size:.81em}
 }
 </style>
-<main id="game" data-build="3.8.0-preview-r8" inert>
+<main id="game" data-build="3.8.0-preview-r9" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -5623,6 +5623,7 @@ function createView(canvas,art=createCourtArt()){
   mat.userData.width={value:1};
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
+  mat.userData.welcome={value:0};
   // One calibration for the runtime and the GLB bake. Each tile has
   // different eye spacing and a different distance to the mouth seam.
   const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
@@ -5640,7 +5641,8 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:tint};
    shader.uniforms.captain={value:portrait?(i>=8?1:-1):0};
-   shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
+   shader.uniforms.welcome=mat.userData.welcome;
+   shader.vertexShader='uniform float welcome,captain; uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
     #include <skinning_vertex>
     // In attached bind mode the skinned vertex is now in player metres.
     // Only the palm and fingers receive a one-way contact constraint.
@@ -5648,6 +5650,29 @@ function createView(canvas,art=createCourtArt()){
      vec3 delta=(transformed-leather.xyz)*vec3(bodyWidth,1.0,1.0);
      float d=max(length(delta),.0001);
      transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
+    }
+   `);
+   // Face coordinates are fixed to the bind mesh. Deform the lip, cheek
+   // and lower lid in millimetres before the head bone turns. The atlas
+   // follows the surface. Neither hand data nor shared geometry is edited.
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    if(welcome>0. && facePoint.z>.0){
+     float u=facePoint.x, v=facePoint.y, side=abs(u);
+     float sideSign=sign(u), lin=step(0.,captain);
+     float lift=welcome*facePoint.z;
+     float width=smoothstep(.0,.091,side)*(1.-smoothstep(.095,.158,side));
+     float corner=width*(1.-smoothstep(.04,.335,abs(v+1.)));
+     float cheek=smoothstep(.031,.116,side)*(1.-smoothstep(.124,.206,side))
+                *(1.-smoothstep(.04,.54,abs(v+.54)));
+     float brow=(1.-smoothstep(.031,.13,abs(v-.232)))*(1.-smoothstep(.10,.16,side));
+     float lid=(1.-smoothstep(.036,.092,abs(side-.109)))*(1.-smoothstep(.007,.153,abs(v+.098)));
+     float inner=1.-smoothstep(.045,.14,side);
+     float smile=corner*mix(1.+.155*sideSign,1.-.055*sideSign,lin);
+     transformed.x+=sideSign*lift*(.0026*corner+.0012*cheek);
+     transformed.y+=lift*(.0048*smile+.0032*cheek+.0015*lid+
+                         (.00235*inner+.00065*sideSign*(1.-lin))*brow);
+     transformed.z+=lift*(.0024*cheek-.00175*corner);
     }
    `);
    shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing,captain; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
@@ -6140,6 +6165,16 @@ function createView(canvas,art=createCourtArt()){
    idleShapes.delete(first);shapes.delete(first.key);first.geo.dispose()
   }
  }
+ // Two short social gestures during warm-up. In-game and scripted
+ // facial cues stay independent of the menu, even on a reused actor.
+ function greeting(m,p,i){
+  if(!inkFaces[i]||p.cue||(m.walkOn!=='lobby'&&m.walkOn!=='fitting'))return 0;
+  const lin=i>=8,t=(m.elapsed||0)%(lin?9.6:10.4);
+  const ease=(a,b,c,d)=>smooth01((t-a)/b)*(1-smooth01((t-c)/d));
+  const welcome=lin?ease(.02,.41,1.77,.83):ease(.035,.36,1.28,.96);
+  const again=lin?ease(4.0,.86,5.39,1.02):ease(4.55,.69,5.18,1.06);
+  return lin?.27+.73*welcome+.52*again:.14+.86*welcome+.56*again
+ }
  function bindHuman(root,body,head,arms,legs,skin,index,frame){
   // Build only the LOD that actually goes to the screen. In particular
   // the lobby never needs to sculpt both a game and portrait mesh.
@@ -6179,6 +6214,7 @@ function createView(canvas,art=createCourtArt()){
    const idleEyes=sharp&&inkFaces[index]&&(m.walkOn==='lobby'||m.walkOn==='fitting');
    const glance=idleEyes?.0046*(smooth01((phase-2.81)/.14)-smooth01((phase-3.74)/.15))
     -.0033*(smooth01((phase-7.65)/.1)-smooth01((phase-8.22)/.16)):0;
+   human.material.userData.welcome.value=greeting(m,p,index);
    human.material.userData.expression.set(p.cue?.glance??glance,
     m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
@@ -7235,6 +7271,11 @@ function createView(canvas,art=createCourtArt()){
     // Rotate around the base of the skull. A slight lift leaves clearance
     // between the chin and the jersey while dribbling and at portrait zoom.
     if(m.walkOn==='lobby')head.rotation.x-=.048;
+    const meet=greeting(m,p,i);
+    if(meet){
+     head.rotation.z+=(female?.062:-.032)*meet;
+     head.rotation.x+=(female?.018:-.012)*meet+.036*Math.sin(Math.min(1,t/1.3)*PI*2)*meet;
+    }
     head.position.set(0,.068,.018).applyQuaternion(head.quaternion);
     head.position.y+=.636+(female?.001:.007);head.position.z+=.013
    }

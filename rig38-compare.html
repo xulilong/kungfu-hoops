@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>功夫篮球 · 线上版与试玩版对比</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#0a1614;color:#fff5df;font:16px/1.55 "PingFang SC","Microsoft Yahei",sans-serif}body{margin:0 auto;max-width:1220px;padding:0 18px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:30px 0 20px;border-bottom:1px solid #8b794e}h1{margin:0;font-size:clamp(23px,4vw,35px);letter-spacing:.06em}small,#state{color:#f7ca79}a{display:inline-block;text-decoration:none;color:#f7cf8c;border-bottom:1px solid #937c52;padding:8px;margin:0 7px 5px 0}a[hidden]{display:none}a:hover{color:white}#get{background:#ffd88b;color:#1c1b10;font-weight:bold;padding:9px 18px}p{color:#c9cdc4;margin:14px 0}img{width:100%;display:block}article{margin:22px 0 30px;scroll-margin-top:10px}article a{display:block;width:max-content;margin:4px auto}canvas{position:fixed;left:-3000px;top:0;width:1920px;height:1080px;pointer-events:none}
-</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R8</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=dfce717">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
-<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R8。新版沿用原画，调整脸部立体感和头发层次。两版使用各自的模型和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
+</style></head><body><header><div><small>功夫篮球　／　球员实机对照</small><h1>线上版 3.7.7　与　试玩版 3.8 R9</h1></div><div><a href="rig38.html?preview=1&amp;female=1&amp;fullbody=1&amp;v=194ecf8">进入 3.8 试玩 ↗</a><a hidden id="get">下载全部对比图</a></div></header>
+<p>左列来自 12 月 31 日核对的 TapTap 线上包 3.7.7，右列是 3.8 R9。新版沿用五官原画，调整脸部轮廓和发束，增加了打招呼时的表情。两版使用各自的模型和渲染代码，在同一镜头和动作时刻并排显示。点击图片可看原图。</p>
 <nav id="links"></nav><div id="state" role="status">准备球场与球员…</div><main id="sheets"></main>
 
 <!--
@@ -7130,6 +7130,7 @@ function createView(canvas,art=createCourtArt()){
   mat.userData.width={value:1};
   mat.userData.blink={value:0};
   mat.userData.expression=new T.Vector2();
+  mat.userData.welcome={value:0};
   // One calibration for the runtime and the GLB bake. Each tile has
   // different eye spacing and a different distance to the mouth seam.
   const portrait=inkFaces[i], [cx,eye,mouth]=portrait||profiles[i];
@@ -7147,7 +7148,8 @@ function createView(canvas,art=createCourtArt()){
    shader.uniforms.spacing={value:portrait?portrait[3]/1254:0};
    shader.uniforms.paintTint={value:tint};
    shader.uniforms.captain={value:portrait?(i>=8?1:-1):0};
-   shader.vertexShader='uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
+   shader.uniforms.welcome=mat.userData.welcome;
+   shader.vertexShader='uniform float welcome,captain; uniform vec4 leather; uniform float bodyWidth; attribute vec4 knuckles; uniform vec2 grip; uniform float salute; attribute vec3 facePoint; varying vec3 vFacePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFacePoint=facePoint; transformed+=knuckles.xyz*mix(grip.x,grip.y,knuckles.w);\n if(salute>0. && skinIndex.y==10.) transformed+=salute*(vec3(.211,-.73,.65)*facePoint.y+facePoint.x*normalize(cross(vec3(-.484,-.655,-.58),vec3(.211,-.73,.65))));').replace('#include <skinning_vertex>',`
     #include <skinning_vertex>
     // In attached bind mode the skinned vertex is now in player metres.
     // Only the palm and fingers receive a one-way contact constraint.
@@ -7155,6 +7157,29 @@ function createView(canvas,art=createCourtArt()){
      vec3 delta=(transformed-leather.xyz)*vec3(bodyWidth,1.0,1.0);
      float d=max(length(delta),.0001);
      transformed+=delta/vec3(bodyWidth,1.0,1.0)*(max(0.,leather.w-d)/d);
+    }
+   `);
+   // Face coordinates are fixed to the bind mesh. Deform the lip, cheek
+   // and lower lid in millimetres before the head bone turns. The atlas
+   // follows the surface. Neither hand data nor shared geometry is edited.
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    if(welcome>0. && facePoint.z>.0){
+     float u=facePoint.x, v=facePoint.y, side=abs(u);
+     float sideSign=sign(u), lin=step(0.,captain);
+     float lift=welcome*facePoint.z;
+     float width=smoothstep(.0,.091,side)*(1.-smoothstep(.095,.158,side));
+     float corner=width*(1.-smoothstep(.04,.335,abs(v+1.)));
+     float cheek=smoothstep(.031,.116,side)*(1.-smoothstep(.124,.206,side))
+                *(1.-smoothstep(.04,.54,abs(v+.54)));
+     float brow=(1.-smoothstep(.031,.13,abs(v-.232)))*(1.-smoothstep(.10,.16,side));
+     float lid=(1.-smoothstep(.036,.092,abs(side-.109)))*(1.-smoothstep(.007,.153,abs(v+.098)));
+     float inner=1.-smoothstep(.045,.14,side);
+     float smile=corner*mix(1.+.155*sideSign,1.-.055*sideSign,lin);
+     transformed.x+=sideSign*lift*(.0026*corner+.0012*cheek);
+     transformed.y+=lift*(.0048*smile+.0032*cheek+.0015*lid+
+                         (.00235*inner+.00065*sideSign*(1.-lin))*brow);
+     transformed.z+=lift*(.0024*cheek-.00175*corner);
     }
    `);
    shader.fragmentShader='uniform sampler2D faces; uniform vec2 expression; uniform float lid,spacing,captain; uniform vec3 landmarks,paintTint; varying vec3 vFacePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
@@ -7647,6 +7672,16 @@ function createView(canvas,art=createCourtArt()){
    idleShapes.delete(first);shapes.delete(first.key);first.geo.dispose()
   }
  }
+ // Two short social gestures during warm-up. In-game and scripted
+ // facial cues stay independent of the menu, even on a reused actor.
+ function greeting(m,p,i){
+  if(!inkFaces[i]||p.cue||(m.walkOn!=='lobby'&&m.walkOn!=='fitting'))return 0;
+  const lin=i>=8,t=(m.elapsed||0)%(lin?9.6:10.4);
+  const ease=(a,b,c,d)=>smooth01((t-a)/b)*(1-smooth01((t-c)/d));
+  const welcome=lin?ease(.02,.41,1.77,.83):ease(.035,.36,1.28,.96);
+  const again=lin?ease(4.0,.86,5.39,1.02):ease(4.55,.69,5.18,1.06);
+  return lin?.27+.73*welcome+.52*again:.14+.86*welcome+.56*again
+ }
  function bindHuman(root,body,head,arms,legs,skin,index,frame){
   // Build only the LOD that actually goes to the screen. In particular
   // the lobby never needs to sculpt both a game and portrait mesh.
@@ -7686,6 +7721,7 @@ function createView(canvas,art=createCourtArt()){
    const idleEyes=sharp&&inkFaces[index]&&(m.walkOn==='lobby'||m.walkOn==='fitting');
    const glance=idleEyes?.0046*(smooth01((phase-2.81)/.14)-smooth01((phase-3.74)/.15))
     -.0033*(smooth01((phase-7.65)/.1)-smooth01((phase-8.22)/.16)):0;
+   human.material.userData.welcome.value=greeting(m,p,index);
    human.material.userData.expression.set(p.cue?.glance??glance,
     m.walkOn&&inkFaces[index]?(p.cue?.smile??(index>=8?.035:.026)):0);
    for(let j=0;j<2;j++){
@@ -8742,6 +8778,11 @@ function createView(canvas,art=createCourtArt()){
     // Rotate around the base of the skull. A slight lift leaves clearance
     // between the chin and the jersey while dribbling and at portrait zoom.
     if(m.walkOn==='lobby')head.rotation.x-=.048;
+    const meet=greeting(m,p,i);
+    if(meet){
+     head.rotation.z+=(female?.062:-.032)*meet;
+     head.rotation.x+=(female?.018:-.012)*meet+.036*Math.sin(Math.min(1,t/1.3)*PI*2)*meet;
+    }
     head.position.set(0,.068,.018).applyQuaternion(head.quaternion);
     head.position.y+=.636+(female?.001:.007);head.position.z+=.013
    }
@@ -9692,7 +9733,7 @@ async function compare(){
   return {canvas,view:v.createView(canvas,art)}
  });
  const pieces=[],pause=()=>new Promise(r=>setTimeout(r,12));
- const name=['线上版   3.7.7','试玩版   3.8 R8'];
+ const name=['线上版   3.7.7','试玩版   3.8 R9'];
  let number=0;
  const cloth=(female)=>Road.make(null,1,0,Looks.preset(female?8:0,female?6:5,186,1));
  function paint(list,live=true){
@@ -9741,7 +9782,7 @@ async function compare(){
   }
   function row(i,tag,...crop){pair.forEach((item,col)=>cell(item,col,i,tag,...crop))}
   async function save(){
-   const file='KF377-vs-R8-'+String(number).padStart(2,'0')+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
+   const file='KF377-vs-R9-'+String(number).padStart(2,'0')+'.jpg',blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.963));
    if(!blob)throw Error(file);
    const url=URL.createObjectURL(blob),box=el('article'),a=el('a'),im=el('img'),link=el('a');
    box.id='shot'+number;im.src=url;im.alt=title;im.width=c.width;im.style.height='auto';
@@ -9815,10 +9856,18 @@ async function compare(){
  studio(false,.075);detail.row(0,'阿龙',.50,.259,.328);
  studio(true,.075);detail.row(1,'阿琳',.50,.259,.328);
  await detail.save();
+ for(const female of [false,true]){
+  const greet=sheet((female?'阿琳':'阿龙')+' · 表情变化','造型页内同一段待机动作，按游戏时间截取。',620,490,2,4);
+  for(const [j,time] of [.62,2.42,2.855,3.35].entries()){
+   studio(female,.075,'fitting',false,time);
+   greet.row(j,['招呼','放松','眨眼','转眸'][j]+' · '+time+' 秒',.405,.259,.355)
+  }
+  await greet.save()
+ }
  const save=get('get');
  save.href=URL.createObjectURL(new Blob([...pieces,new Uint8Array(1024)],{type:'application/x-tar'}));
- save.download='KF377-vs-R8-court.tar';save.hidden=false;
- get('state').textContent='11 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
+ save.download='KF377-vs-R9-court.tar';save.hidden=false;
+ get('state').textContent='13 组实机对照已就绪。所有画面的镜头和分辨率均已核对。';
  for(const {canvas} of pair){canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove()}
 }
 compare().catch(e=>{console.error(e);document.getElementById('state').textContent='渲染中断，请使用支持 WebGL 2 的浏览器刷新重试。'+e.message})
