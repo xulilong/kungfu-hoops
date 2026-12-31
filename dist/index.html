@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>功夫篮球</title>
+<style>
+/* The small opening art paints before the game CSS, scripts and 3D scene. */
+html,body{margin:0;background:#081814}
+#entrance{--size:min(1vw,1.75vh);position:fixed;inset:0;overflow:hidden;z-index:1000;
+ display:grid;place-items:center;background:#0b211e;color:#ffedc1;
+ font:700 var(--size)/1.2 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ user-select:none;isolation:isolate;touch-action:none;transition:opacity .21s ease-out}
+#entrance::before,#entrance::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#entrance::before{background:url(entry.webp) center bottom/cover no-repeat;filter:blur(.13em);transform:scale(1.015)}
+#entrance::after{background:radial-gradient(ellipse at 50% 40%,#10160e47,#06171363 45%,#05120ff0 100%),
+ linear-gradient(0deg,#041815 0%,#061916f2 13%,#091e1aa8 40%,#130b0661 73%,#021714bf),
+ radial-gradient(ellipse at 34% 0%,#ffd98980,transparent 47%)}
+@media (orientation:portrait){
+ #entrance{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--size:min(1dvh,1.75vw)}
+}
+#entrance .entryLogo{position:absolute;top:41%;left:50%;width:45em;transform:translate(-50%,-50%) rotate(-5deg);text-align:center}
+#entrance .entryMark{display:block;width:100%;filter:drop-shadow(0 .42em .32em #110a00ad);overflow:visible}
+#entrance .entryName{position:absolute;top:36%;left:-2%;width:104%;white-space:nowrap;transform:skewX(-10deg);
+ font:1000 8em/1 "STKaiti","Kaiti SC","KaiTi","Songti SC","Noto Serif CJK SC",serif;letter-spacing:.05em;color:#ffedc0;
+ text-shadow:0 .04em #a66c27,.034em .08em #1b1309,0 .09em .16em #0009}
+#entrance .entryName b{font-size:1.1em;display:inline-block;transform:rotate(-6deg);color:#ffdd83}
+#entrance .entryName b:last-child{transform:rotate(7deg)}
+#entrance .entryBottom{position:absolute;bottom:max(8%,env(safe-area-inset-bottom));width:min(72%,61em)}
+#entrance .entryCaption{display:flex;align-items:baseline;justify-content:space-between;letter-spacing:.18em;font-size:1.46em;text-shadow:0 .1em .26em #000}
+#entrance #entryPercent{font:italic 900 1.3em/1 Arial,sans-serif;letter-spacing:.01em;color:#ffdb85;font-variant-numeric:tabular-nums}
+#entryMeter{position:relative; margin-top:.9em; height:.46em;background:#fae6b52e;transform:skewX(-25deg)}
+#entryFill{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#bb5424,#ffc254 51%,#fff3ad);
+ transform:scaleX(.025);transition:transform .16s ease-out;box-shadow:0 0 .82em #ffb9387a}
+#entryFill::after{content:'';position:absolute;right:0;top:-.13em;bottom:-.13em;width:.6em;background:#fff7cd;box-shadow:0 0 1.1em #ffd04c}
+#entryMeter::after{content:'';display:block;height:100%;background:linear-gradient(90deg,transparent,#fff5c586,transparent) 0 0/25% 100% no-repeat;animation:entrySweep 1.2s ease-in-out infinite}
+@keyframes entrySweep{from{background-position:-33% 0}to{background-position:134% 0}}
+#entrance #entryAction{display:block;margin:1.1em auto 0;background:linear-gradient(105deg,#dfa348,#fff3b7,#efb253);color:#26190c;padding:.68em 2.5em;font-size:1.48em;font-weight:900;
+ clip-path:polygon(.55em 0,100% 0,100% calc(100% - .55em),calc(100% - .55em) 100%,0 100%,0 .55em)}
+#entrance .entryCourt{position:absolute;width:100%;bottom:-2%;height:32%;opacity:.18;z-index:-1}
+#entrance.entered{opacity:0;pointer-events:none}
+#entrance [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#entrance,#entryFill{transition:none}#entryMeter:after{animation:none}}
+</style>
+<link rel="preload" href="lane.webp" as="image" fetchpriority="high"></head>
+<body>
+<div id="entrance" role="status" aria-label="功夫篮球加载中">
+ <svg class="entryCourt" viewBox="0 0 1000 150" preserveAspectRatio="none" fill="none" stroke="#ebbd71" stroke-width="1.6" aria-hidden="true"><path d="M0 20H1000M371 20 249 150M629 20 751 150M290 106H710M290 106A210 55 0 0 0 710 106M0 72Q500 222 1000 72"/><path d="M290 106A210 39 0 0 1 710 106" stroke-dasharray="12,8"/></svg>
+ <div class="entryLogo">
+  <svg class="entryMark" viewBox="0 0 460 234" fill="none" aria-hidden="true">
+   <defs>
+    <radialGradient id="ballSun" cx=".28" cy=".18" r=".85"><stop stop-color="#ffe298"/><stop offset=".5" stop-color="#f7a23d"/><stop offset="1" stop-color="#ad3a16"/></radialGradient>
+    <linearGradient id="inkRush" x2="1" y2=".08"><stop stop-color="#0b1f1b" stop-opacity=".5"/><stop offset=".24" stop-color="#122620"/><stop offset=".77" stop-color="#081a18"/><stop offset="1" stop-color="#18241e" stop-opacity=".3"/></linearGradient>
+   </defs>
+   <path fill="#f9c069" d="M34 91Q84 72 170 72L59 83 145 79 83 88ZM272 73Q371 64 432 70L390 74 422 74 303 84Z"/>
+   <path fill="#c1361b" d="M77 82 306 50 261 61 361 54 155 95Z"/>
+   <g transform="translate(229 62) rotate(-27)" stroke="#271b10" stroke-width="4">
+    <circle r="53" fill="url(#ballSun)" stroke="#ffdb89" stroke-width="2"/>
+    <path d="M-52-4Q-8-16 52 1M-15-50Q8-21 8 52M-42-32Q-1-24-27 45M15-50Q1-16 49 17"/>
+    <path d="M-47-11Q-38-39-19-43" stroke="#fff5b4" opacity=".8" stroke-width="2.4"/>
+   </g>
+   <path fill="url(#inkRush)" d="M7 112 60 96 38 91 175 80 122 85 446 73 419 88 459 85 421 113 444 110 389 146 430 150 325 169 8 177 52 158 0 162 37 140 17 141 49 112Z"/>
+   <path fill="#c83d1c" d="M21 199Q136 168 380 168L346 172 448 162 408 174 426 173 367 181 390 182 210 187 268 184 112 195 134 190Z"/>
+   <path fill="#ffcc65" d="M28 203Q148 174 440 162L360 173 398 172 262 181 301 177 186 185 202 184Z"/>
+   <path stroke="#ffcb6d" stroke-width="2" d="M106 200 177 191M315 184 415 178M19 107 55 97"/>
+  </svg>
+  <div class="entryName"><b>功</b>夫篮<b>球</b></div>
+ </div>
+ <div class="entryBottom">
+  <div class="entryCaption"><span id="entryState">正在准备球场</span><span id="entryPercent">2%</span></div>
+  <div id="entryMeter" role="progressbar" aria-label="进场进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="entryFill"></i></div>
+  <button id="entryAction" type="button" hidden>重新加载</button>
+ </div>
+</div>
+<script>
+'use strict';
+(()=>{
+ if(!window.document)return;
+ const get=id=>document.getElementById(id);
+ const layer=get('entrance'),action=get('entryAction');
+ if(!layer)return;
+ let done=2,failed=false,leaving=false;
+ const mark=name=>window.performance?.mark?.('court:'+name);
+ const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+ const timeout=setTimeout(()=>fail('加载时间较长，可以重试'),35000);
+ mark('cover');
+ function stage(percent,label){
+  if(failed||leaving||percent<done)return;
+  done=percent;get('entryState').textContent=label;
+  get('entryPercent').textContent=percent+'%';
+  get('entryMeter').setAttribute('aria-valuenow',String(percent));
+  get('entryFill').style.transform='scaleX('+(percent/100)+')'
+ }
+ function fail(label){
+  if(leaving||failed)return;
+  failed=true;clearTimeout(timeout);
+  get('entryState').textContent=label;
+  action.hidden=false;action.onclick=()=>window.location.reload()
+ }
+ const scriptError=e=>{
+  if(e.message&&e.filename)fail('启动中断，请重新加载');
+  if(e.target?.tagName==='SCRIPT'||e.target?.rel==='stylesheet')fail('资源加载失败，请检查网络')
+ };
+ window.addEventListener('error',scriptError,true);
+ function reveal(){
+  if(failed||leaving)return;
+  leaving=true;mark('interactive');get('game').inert=false;
+  layer.classList.add('entered');
+  setTimeout(()=>layer.remove(),240)
+ }
+ async function open(prepare,start,preview){
+  try{
+   stage(43,'正在布置球场');mark('code');
+   await frame();
+   if(failed)return;
+   const present=await prepare();
+   if(failed)return;
+   stage(88,'球员准备入场');mark('textures');
+   await frame();
+   if(failed)return;
+   present();
+   mark('first-render');
+   stage(97,'正在进入大厅');
+   await frame();
+   if(failed)return;
+   clearTimeout(timeout);window.removeEventListener('error',scriptError,true);
+   stage(100,'准备就绪');mark('ready');
+   start();
+   if(preview&&window.location.search.includes('timing=1')){
+    const ms=Math.round(window.performance.now());
+    get('entryState').textContent='首帧完成　'+ms+' ms'
+   }
+   if(preview){
+    action.textContent='进入大厅';action.hidden=false;action.onclick=reveal
+   }else reveal()
+  }catch(e){
+   console.error('Court start failed',e);
+   fail(e?.message==='texture'?'球场或球员贴图加载失败':'球场启动失败，请检查 WebGL 2 支持')
+  }
+ }
+ window.courtBoot={stage,open,fail,get locked(){return !leaving}};
+ stage(6,'正在准备球场')
+})();
+</script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="court.css">
+<main id="game" data-build="3.7.0-r6" inert>
+<div id="arena"><canvas id="court"></canvas></div>
+<section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
+ <strong id="restoreMessage">正在恢复球场</strong>
+ <button id="reloadCourt" hidden>重新加载</button>
+</section>
+<section id="hud" hidden>
+ <div id="score"><strong id="us">0</strong><span id="clock">03:00</span><strong id="them">0</strong><i id="possession"></i></div>
+ <div id="me">我</div><i id="passCue" aria-hidden="true" hidden></i>
+ <button id="pause" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+ <div id="status"><em><i id="stamina"></i></em><em><i id="poise"></i></em></div>
+ <button id="loadout" aria-label="查看本局道具"></button><div id="buffs" hidden></div><div id="dropTip" hidden></div><div id="notice" hidden></div>
+ <div id="meter" hidden><i></i><b></b></div>
+ <div id="roadTag" hidden></div>
+ <div id="firstPlay" hidden></div>
+ <div id="neighborhood" hidden>
+  <header><button id="account"></button>
+   <button id="mapKey" aria-label="大院地图"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg></button>
+   <button id="moreKey" aria-label="生涯菜单"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+  </header>
+  <nav id="routeList" hidden>
+   <button id="stop0">街口<small>赛程</small></button><button id="stop1">球场<small>约战</small></button>
+   <button id="stop2">济生堂<small>拜师</small></button><button id="stop3">茶摊<small>搭档</small></button><button id="stop4">裁缝铺<small>换装</small></button>
+  </nav>
+  <nav id="shortcuts" hidden><button id="atlas">江湖路</button><button id="restyle">改造型</button><button id="exitRoad">返回封面</button></nav>
+  <button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
+  <button id="trip"></button><small id="roadSave"></small>
+ </div>
+ <div id="pad"></div><div id="stick"><div></div></div>
+ <div id="actions"><button id="fight"><span>出招</span><small>A</small></button><button id="guard"><span>格挡</span><small>Shift</small></button><button id="shot"><span>投篮</span><small>S</small></button><button id="move"><span>突破</span><small>D</small></button><button id="pass"><span>传球</span><small>W</small></button><button id="super"><span>绝技</span><small>空格</small></button></div>
+</section>
+<section id="home" aria-label="功夫篮球">
+ <div id="courtSun" aria-hidden="true"></div>
+ <div id="spinLobby" aria-label="左右拖动旋转球员">
+  <svg viewBox="0 0 300 45" aria-hidden="true" fill="none" stroke="currentColor"><path d="M8 9Q32 33 120 36m60 0q88-3 112-27" stroke-width="1.6"/><path d="m3 4 17 6-8 3-3 7zm294 0-17 6 8 3 3 7z" fill="currentColor" stroke="none"/></svg>
+ </div>
+ <button id="lobbyPlayer" aria-label="球员资料">
+  <span id="playerKit"></span>
+  <span class="record"><span><strong id="lobbyName">阿龙</strong><b id="lobbyLv">Lv.1</b></span><i><i id="xpBar"></i></i><span><small id="lobbyTitle">无名小卒</small><small id="lobbyXP"></small></span></span>
+ </button>
+ <div id="homeTools">
+  <button id="wardrobe" aria-label="球员造型"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m8 3-6 3 2 6 3-1.5V21h10V10.5l3 1.5 2-6-6-3q-4 5.1-8 0ZM7 17.8h10M10.5 10.5l2-1.5v5.5"/></svg>造型</button>
+  <button id="book" aria-label="道具图鉴">道具图鉴</button>
+  <button id="guide" aria-label="招式谱">招式</button>
+  <button id="demo" aria-label="看动作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9.6"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>演示</button>
+ </div>
+ <div id="topHonors">
+  <button id="league" aria-label="排行榜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 3h10v6q0 6-5 6T7 9ZM7 5H2q0 6 6 7m9-7h5q0 6-6 7m-4 3v4m-5 2h10m-8-1h6"/></svg>排行榜</button>
+  <button id="medals" aria-label="成就"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="9" r="6.8"/><path d="m7.9 14.7-1.6 7 5.7-2.8 5.7 2.8"/><path d="m12 4.9 1.3 2.6 3 .5-2.2 2 .5 3-2.6-1.4L9.4 13l.5-3-2.2-2 3-.5Z" fill="currentColor" stroke="none"/></svg>成就</button>
+ </div>
+ <div id="entry">
+  <button id="journey" aria-label="江湖生涯">
+   <svg class="goldInk" preserveAspectRatio="none" viewBox="0 0 470 113" aria-hidden="true">
+    <defs><linearGradient id="ochre" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#e8a340"/><stop offset=".44" stop-color="#ffdc80"/><stop offset=".75" stop-color="#ffe598"/><stop offset="1" stop-color="#ffc655"/></linearGradient></defs>
+    <path fill="#b53b1a" d="m32 33 409-21-29 71 19 10-147 6 92 2L0 111z"/>
+    <path fill="url(#ochre)" d="M24 15 86 9l-16 4L272 6 221 10 462 3l-12 6 18-2-15 8-28 59 10-1-16 12 19-1-109 8 38 1-225 6 43-4L7 101l9-11-15-1 15-11-9 2 17-21-14 6 12-14h-7l13-11-15 2 20-17-16 1Z"/>
+    <path fill="#ffdf80" d="M34 10 319 2 87 11ZM7 106l259-5-119 7zm419-34 42-53-23 43zM5 61l15-18-4 10zm418 21 34-7-20 4z"/>
+    <path fill="#6a360c" opacity=".4" d="M26 22 152 15 52 19zM369 18l85-9-31 6zm-9 63 73-11-21 6zM-1 83l84-12-56 11zM18 91l162-5-84 4Z"/>
+   </svg>
+   <svg class="ballMark" viewBox="0 0 38 38" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.65"><circle cx="19" cy="19" r="15.9"/><path d="M7 8q19 4 24 22M7 30Q15 13 31 8M3 17q12 2 13 18M21 3q1 13 14 17"/></g></svg>
+   <span><strong id="beginText">江湖生涯</strong><small id="beginStage"></small></span>
+   <svg class="advance" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M1 1h10l10 12L11 25H1l10-12zm13 0h10l10 12-10 12H14l10-12z"/></svg>
+  </button>
+  <button id="start" aria-label="快速赛"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 15 14 2l-2 7h8L9.5 22l2-7H4Z"/></svg><span><strong>快速赛</strong><small id="quickInfo"></small></span></button>
+  <button id="pick" aria-label="选门派与赛制"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 5h18M3 12h18M3 19h18M8 2v6m8 1v6m-8 1v6"/></svg><span><strong>赛制与门派</strong><small>人数 · 难度 · 绝技</small></span></button>
+ </div>
+ <div class="courtLogo">功夫篮球</div>
+ <button id="music" aria-label="背景音乐" title="选择本地音乐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 17V5l12-2v12M9 9l12-2"/><g fill="currentColor"><ellipse cx="6" cy="17.5" rx="3" ry="2.4"/><ellipse cx="18" cy="15.5" rx="3" ry="2.4"/></g><path id="musicSlash" d="M3 3l18 18" stroke-width="2.5"/></svg></button>
+ <button id="fullscreen" aria-label="全屏切换" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+</section>
+<input type="file" id="courtSong" accept="audio/*" hidden>
+<button id="sound" aria-label="音效开关" title="比赛音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><g stroke="currentColor" fill="none" stroke-width="2"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="M16 9l6 6m0-6-6 6"/></g></svg></button>
+<section id="showcase" hidden>
+ <button id="exitDemo">‹　大厅</button><button id="rate">0.65×</button>
+ <div id="gallery" hidden><button id="prevPlayer" aria-label="上一位球员">‹</button><button id="nextPlayer" aria-label="下一位球员">›</button><button id="focusPlayer">全身</button></div>
+ <nav><button id="face">球员</button><button id="bounce">运球</button><button id="combo">连招</button><button id="jumper">跳投</button><button id="fingerRoll">上篮</button><button id="slam">扣篮</button></nav>
+</section>
+<div id="glory" role="status" aria-live="polite" hidden></div>
+<section id="overlay" hidden><article id="panel"></article></section>
+</main><script src="three.js"></script><script>window.courtBoot?.stage(19,"正在加载球场")</script>
+<script src="match.js"></script><script src="arena.js"></script><script src="career.js"></script><script>window.courtBoot?.stage(27,"正在读取生涯")</script>
+<script src="openings.js"></script><script src="player.js"></script><script>window.courtBoot?.stage(35,"正在准备球员")</script>
+<script src="view.js"></script><script src="tap.js"></script><script src="rewarded.js"></script><script src="ball-sounds.js"></script><script src="music.js"></script><script src="saves.js"></script><script src="game.js"></script></body></html>
