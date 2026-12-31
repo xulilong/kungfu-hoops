@@ -9574,9 +9574,10 @@ function hub(tab='rank',active=0){
  const tiles=League.badges.map(([id,label],i)=>btn('t-badges',crest(i)+'<span>'+label+'</span>',(i===active?'current ':'')+(has(id)?'earned':'dim'),i)).join('');
  const medals='<div class="trophyRoom"><div class="tiles">'+tiles+'</div><div class="badgeInfo">'+crest(active)+'<strong>'+badge[1]+'</strong><span>'+badge[2]+'</span><b>'+(has(badge[0])?'已解锁':'待挑战')+'　·　'+data.won.length+' / 9</b>'+
  (bridge.hasBadges()?btn('t-show',online?'TapTap 成就':'开启同步','gold'):'')+'</div></div>';
- const tip=!supported?(inClient?'当前客户端暂不支持此功能，已显示本机记录':'进入 TapTap 小游戏后，可查看平台排行榜和成就'):
+ const tip=!supported?(inClient?'当前客户端暂不支持此功能，已显示本机记录':''):
   online?'TapTap　·　上榜和解锁状态以平台为准':isRank?'开启同步后可提交本机最佳成绩':'开启同步后可提交本机成就';
- show('<div class="hall">'+tabBar+'<div class="case">'+(isRank?ranks:medals)+'</div><div class="hallHint">'+tip+'</div></div>');
+ const hint=tip?'<div class="hallHint">'+tip+'</div>':'';
+ show('<div class="hall">'+tabBar+'<div class="case">'+(isRank?ranks:medals)+'</div>'+hint+'</div>');
  if(online)bridge.sync(data)
 }
 function leagueAction(k,i){
