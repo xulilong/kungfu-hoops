@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1916">
+<title>功夫篮球 · 阿龙与阿琳 | 球员对照</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,"PingFang SC",sans-serif;color:#fff5dc;background:#0b1916;color-scheme:dark;--gold:#ffda87}
+body{width:min(100%,1040px);margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-bottom))}
+header,nav,footer,section,aside{display:flex;align-items:center;gap:.6rem}
+header{justify-content:space-between;border-bottom:1px solid #365146;padding:16px 0 12px;margin-bottom:10px}
+h1{margin:0;border-left:5px solid #ec6036;padding-left:10px;font-size:clamp(20px,4.8vw,28px);letter-spacing:.05em}
+header b{font:italic bold 19px "Kaiti SC",serif;letter-spacing:.12em;color:var(--gold)}
+button,a{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{padding:8px 12px;background:none;border:none;min-height:42px;font-weight:600}
+nav{justify-content:space-between;gap:3px;margin:6px 0 10px}
+nav button{color:#b5c7bc;white-space:nowrap;border-bottom:3px solid transparent;padding:7px 3px;font-size:clamp(14px,3.9vw,17px);flex:1}
+nav button[aria-pressed=true]{border-color:#ed6338;color:var(--gold)}
+aside{justify-content:space-between}
+aside>div{background:#162f2a;padding:3px;border-radius:4px;display:flex;flex:1;gap:2px}
+aside button{padding:6px 3px;border-radius:2px;flex:1;font-size:15px;white-space:nowrap}
+aside button[aria-pressed=true]{background:#ffd47b;color:#341e11}
+section{gap:6px;align-items:stretch}
+figure{margin:0;flex:1;min-width:0}
+figcaption{padding:8px 0;text-align:center;font-weight:600;color:#c4d0c7;font-size:clamp(14px,3.6vw,17px)}
+figure:last-child figcaption,a{color:var(--gold)}
+.frame{position:relative;overflow:hidden;isolation:isolate;background:#1b312b}
+.frame img{height:auto;display:block;position:absolute;max-width:none;user-select:none;pointer-events:none}
+.single figure{max-width:650px;margin:auto}
+a{text-decoration:none;padding:10px 0;display:inline-block}
+p{font-size:.87rem;color:#afc0b4;text-align:center;margin:4px 0 8px}
+footer{justify-content:space-around;flex-wrap:wrap;border-top:1px solid #345045;margin-top:10px;font-weight:600}
+footer a{font-size:.94rem}
+#art{display:block;margin:8px 0 0;width:100%;height:auto}
+summary{color:#c3cdbf;cursor:pointer;padding:10px 0}
+[hidden]{display:none!important}
+@media(min-width:720px){aside>div{flex:0 0 45%}aside button{font-size:17px}aside>div:first-child{max-width:280px}section{gap:12px}}
+@media(max-width:370px){aside{gap:5px}aside button{font-size:13px}nav button{font-size:13px}header b{font-size:16px}}
+</style>
+</head>
+<body>
+<header><h1>阿龙与阿琳</h1><b>功夫篮球</b></header>
+<main>
+<aside>
+<div id="who" role="group" aria-label="球员"><button>阿龙</button><button>阿琳</button></div>
+<div id="mode" role="group" aria-label="查看方式"><button>同屏</button><button>线上</button><button>新版</button></div>
+</aside>
+<nav id="angle" aria-label="场景"><button>正脸</button><button>近景</button><button>侧脸</button><button>发型</button><button>运球</button><button>终结</button></nav>
+<section aria-live="polite" id="views">
+<figure><figcaption>线上 3.7.8</figcaption><div class="frame"><img alt="线上版"></div></figure>
+<figure><figcaption>新版 A1</figcaption><div class="frame"><img alt="新造型"></div></figure>
+</section>
+<p id="help">点画面放大 · 再点恢复同屏</p>
+<details id="concept"><summary>对照角色原画</summary><img id="art" alt="角色原画" width="1536" height="1024"></details>
+<footer><a id="fit" href="a1l1.html?v=2&amp;male=1">旋转看阿龙 ↗</a><a href="a1l1-drive.html?v=2">试玩单挑 ↗</a><a href="a1l1-compare.html?v=2">同步回放 ↗</a></footer>
+<p><a id="sheet" href="KF378-vs-A1L1-13.jpg">查看同机位原图</a>　·　<a href="a1l1-compare.html?v=2&amp;all=1">全部 16 组对照</a></p>
+</main>
+<script>
+// These are the unmodified WebGL exports, shown through a CSS viewport.
+// Shot number, cell dimensions and row order match rig-review.js.
+const shots=[[13,710,760],[1,720,680],[2,710,660],[3,720,646,1],[5,725,690],[9,728,679,1]];
+const by=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+let person=Number(params.get('lin')==='1'),angle=0,mode=0;
+function choose(id,index,onSelect){
+ for(const [k,btn] of [...by(id).children].entries()){
+  btn.setAttribute('aria-pressed',String(k===index));
+  btn.onclick=()=>{onSelect(k);update()}
+ }
+}
+function update(){
+ const name=person?'阿琳':'阿龙',code=person?'L1':'A1';
+ choose('who',person,v=>person=v);choose('mode',mode,v=>mode=v);choose('angle',angle,v=>angle=v);
+ const [n,w,h,reverse]=shots[angle],row=reverse?1-person:person;
+ const src='KF378-vs-A1L1-'+String(n).padStart(2,'0')+'.jpg';
+ by('views').className=mode?'single':'';
+ for(const [i,figure] of [...by('views').children].entries()){
+  const frame=figure.querySelector('.frame'),img=frame.firstElementChild;
+  figure.hidden=mode!==0&&mode!==i+1;
+  figure.firstElementChild.textContent=i?'新版 '+code:'线上 3.7.8';
+  frame.style.aspectRatio=w+'/'+h;
+  img.style.width=(2*w+76)*100/w+'%';
+  img.style.left=-(32+i*(w+12))*100/w+'%';img.style.top=-(202+row*(h+64))*100/h+'%';
+  img.alt=name+' · '+figure.firstElementChild.textContent+' · '+by('angle').children[angle].textContent;
+  if(img.getAttribute('src')!==src)img.src=src;
+  frame.style.cursor=mode?'zoom-out':'zoom-in';
+  frame.onclick=()=>{mode=mode?0:i+1;update()}
+ }
+ by('help').textContent=mode?'点画面恢复同屏 · 顶部切换线上与新版':'点画面放大 · 同一场景和镜头的游戏截图';
+ by('sheet').href=src;
+ by('fit').href='a1l1.html?v=2'+(person?'':'&male=1');
+ by('fit').textContent='旋转看'+name+' ↗';
+ if(by('concept').open)by('art').src='a1l1-'+code+'.webp'
+}
+by('concept').ontoggle=update;update()
+</script>
+</body></html>
