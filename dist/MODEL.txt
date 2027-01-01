@@ -8,3 +8,11 @@ https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targe
 https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/universal-male-young-maxmuscle-averageweight.target
 These are data assets only. The game uses a custom rig, vertex weights, hidden surface removal, clothing and animation.
 To rebuild player.js, place the three source files together in a directory and run python3 tools/bake-player.py DIRECTORY with NumPy installed. Rebuilding is optional.
+
+Basketball motion layers derived from CMU Graphics Lab Motion Capture Database.
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+Basketball subject 06, trials 12, 13 and 14. BVH conversion by Bruce Hahne (cgspeed).
+https://github.com/una-dinosauria/cmu-mocap/tree/master/data/006
+https://mocap.cs.cmu.edu/
+The fitted trajectories are part of the game. Do not resell the motion data separately.
