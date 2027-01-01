@@ -1375,7 +1375,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #trialBar #gazette{flex:1;font-size:1em}
 #skipLast{position:absolute;top:5%;right:calc(var(--pad) + 12%);padding:.4em 1.2em;z-index:9}
 #hud.clutch #firstPlay{background:linear-gradient(90deg,transparent,#061e18 10%,#08261ffc 90%,transparent);color:var(--gold);padding:.5em 1.35em;border-bottom:1px solid #dda952;font-size:1.23em}
-#hud.clutch :is(#buffs,#loadout,#dropTip,#status){display:none!important}
+#hud.clutch :is(#buffs,#loadout,#dropTip,#status,#burstCue){display:none!important}
 #hud.clutch #roadTag{display:block;max-width:38%;font-size:.97em}
 #game #audience{position:absolute;right:var(--pad);top:21%;display:flex;align-items:flex-end;gap:.4em;pointer-events:none;max-width:33%;z-index:2;font-size:.98em;animation:arrive .22s ease-out both}
 #audience svg{width:4.7em;order:2;filter:drop-shadow(0 .15em .18em #000a);overflow:visible}
@@ -3278,7 +3278,7 @@ class LastBall extends Arena {
   Object.assign(this.players[1],{x:0,z:3.94,angle:0});
   this.hand()
  }
- updateLoot(){}
+ updateLoot(dt){this.age+=dt}
  ai(q){
   const p=this.user,d=dist(p,q);
   if(this.beat==='guard'&&d>1.05)return [(p.x-q.x)*.62/d,(p.z-q.z)*.62/d];
@@ -3290,7 +3290,7 @@ class LastBall extends Arena {
   if(this.beat==='cross'&&k==='move'){
    this.beat='drive';p.dx=x>.08?.64:-.64;p.dz=-Math.sqrt(1-p.dx*p.dx);
    this.startDrive(p,'cross');this.emit('','dash');this.gain(10);
-  }else if(this.beat==='guard'&&k==='guard'){
+  }else if((this.beat==='guard'||this.beat==='drive')&&k==='guard'){
    this.readyToBlock=true
   }else if(this.beat==='slam'&&['fight','burst','super','shot'].includes(k)){
    this.beat='flight';this.energy=0;
@@ -3324,7 +3324,7 @@ function courtAudience(m,light=false){
   frog:['张掌柜','这一步，省了两趟车钱！','地砖，我昨天刚补的。'],
   dragon:['阿炳','说好只打一掌的！','好家伙，球呢？'],
   lastPalm:['张掌柜','这招我可没教！','留点劲，晚上还要送药！'],
-  parry:['楼上阿叔','这手，接得住我家房租吗？','好手！再挡一个！'],
+  parry:['楼上阿叔','哎哟，手比防盗门还硬！','好手！再挡一个！'],
   shield:['包租婆','金钟罩？那我敲敲。','借你顶一下漏雨的棚！'],
   redirect:['隔壁婶婶','打出去的又寄回来了！','这球还能退货啊？'],
   block:['阿炳','我的火锅还没下菜呢！','这么大一锅，够全院吃了！'],
@@ -9562,7 +9562,7 @@ function setupTrial(m){
   // Touch hints and this three-step tutorial always refer to the default controls.
   m.oldLayout=prefs.touchLayout;prefs.touchLayout='fixed';report.trial++
  }
- report.starts++;activeLine=null;$('audience').hidden=true;
+ m.startScore=m.score[0];report.starts++;activeLine=null;$('audience').hidden=true;
  hud.classList.toggle('clutch',last);$('skipLast').hidden=!last;
  if(last){$('roadTag').hidden=false;$('roadTag').textContent='决胜球　·　先到 21 分'}
  if(!noFX)courtAudience(m,reduceFX)
@@ -9647,7 +9647,7 @@ function stats(){
 }
 let rolesTeam=-1,lastHud=-1,sampleN=0,sampleSum=0,steady=0;
 function update(){
- if(isTrialPage){fanLine(match);if(match.score[0]&&!report.first)report.first=match.elapsed}
+ if(isTrialPage){fanLine(match);if(match.score[0]>match.startScore&&!report.first)report.first=match.elapsed}
  const m=match,p=m.user,sec=Math.ceil(m.time),off=m.team===0;
  if(grip&&(grip.p!==p||p.stun||p.down||m.dead||m.finished))cancelTouch({pointerId:grip.id});
  // The label belongs to the shirt under the cursor, even on the first frame after a catch.
