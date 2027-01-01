@@ -56,6 +56,7 @@ class Match {
   if(this.owner)this.owner.footwork=null;
   this.pullup=false;p.footwork=null;
   this.owner=p;this.team=p.team;
+  p.travel=p.pressure=p.bankTurn=0;
   p.handle='pound';p.oldSide=p.side;p.cutDir=p.cutWindow=p.stepTime=p.stepDir=p.cutBeat=0;
   this.fly=null;this.action=null;this.charge=null;this.clock=14;this.grace=.38;this.aiTime=0;this.aiAim=1.9+Math.random()*1.8;this.passed=false;
  }
@@ -278,8 +279,11 @@ class Match {
   if(!kind)return;
   const len={cross:.39,split:.42,turn:.49,stepback:.34}[kind];
   const side=Math.sign(((p.rimZ||0)-p.z)*p.dx+p.x*p.dz)||p.side;
-  const from=kind==='stepback'?p.side:-side;
-  p.footwork={kind,len,side,from,u:0,angle:p.angle,start:this.localBall(p)};
+  const start=this.localBall(p);
+  // A same-side drive is an in-and-out. Never teleport an airborne
+  // ball to the opposite hand just to start the crossover animation.
+  const from=kind==='cross'?(Math.sign(start.x)||p.side):kind==='stepback'?p.side:-side;
+  p.footwork={kind,len,side,from,u:0,angle:p.angle,start};
   p.oldSide=from;p.side=kind==='stepback'||kind==='turn'?from:side;
   p.stepTime=p.cutWindow=p.hesitate=p.catchTime=0;
   p.handle=kind==='split'?'split':kind==='cross'?'snap':'pound';
@@ -317,11 +321,40 @@ class Match {
   let speed=10.4*peak,bend=0;
   if(kind==='cross'){
    // Sell the opposite direction with the shoulders and outside foot.
-   speed=10.35*Math.sin(Math.PI*cap((u-.09)/.91,0,1))-2.8*Math.sin(Math.PI*cap(u/.16,0,1))
+   speed=10.85*Math.sin(Math.PI*cap((u-.135)/.865,0,1))-2.21*Math.sin(Math.PI*cap(u/.21,0,1))
   }else if(kind==='turn'){
    speed=8.9*peak;bend=-side*4.2*Math.sin(2*Math.PI*u)
   }else if(kind==='stepback')speed=6.15*peak;
   return [p.dx*speed-p.dz*bend,p.dz*speed+p.dx*bend]
+ }
+ // Local +X is the left hand. Read the stick in basket space even after
+ // the pelvis has turned into the run. A change of hand is latched at contact.
+ carryLine(p,dt,speed,rim){
+  const direction=Math.atan2(p.vx,p.vz)-rim;
+  const yaw=Math.atan2(Math.sin(direction),Math.cos(direction));
+  const stride=smooth01((speed-.55)/3.3)*(1-smooth01((Math.abs(yaw)-2.24)/.68));
+  let nearest=9;
+  for(const q of this.players){
+   if(q.team===p.team||q.down||q.stun)continue;
+   const dx=q.x-p.x,dz=q.z-p.z;
+   if(dx*p.vx+dz*p.vz<-.42*speed)continue;
+   nearest=Math.min(nearest,dx*dx+dz*dz)
+  }
+  const tight=1-smooth01((Math.sqrt(nearest)-.95)/1.27);
+  const mix=1-Math.exp(-dt*14);
+  p.pressure=interpolate(p.pressure||0,tight,mix);
+  p.travel=interpolate(p.travel||0,stride,mix);
+  // A running cut has a short braking step. Stay open to the basket for
+  // a retreat or a defender within arm's reach.
+  const follow=this.full?1:.84;
+  const turn=cap(yaw,-2.02,2.02)*stride*(follow-.36*p.pressure);
+  // On a reversal stay open as the ball crosses the shoe line.
+  // The stick still moves the player while the ball is airborne.
+  const exchanging=p.side!==p.oldSide&&Math.sign(yaw)===p.side;
+  const phase=(p.beat+.5)%1;
+  const waiting=Math.abs(Math.sin(yaw)*speed)>1.14&&Math.sign(yaw)!==p.side&&p.pressure<.38;
+  const open=p.cutWindow>0||waiting ? .18 : exchanging ? .18+.82*smooth01((phase-.32)/.44) : 1;
+  return rim+turn*open*(1-.64*smooth01((p.cutBeat-.035)/.11))
  }
  dribble(p,dt){
   if(p.footwork)return;
@@ -338,7 +371,11 @@ class Match {
   p.cutWindow=Math.max(0,p.cutWindow-dt);
   p.stepTime=Math.max(0,p.stepTime-dt);
   const rhythm=p.handle==='split'?.87:p.handle==='step'?.94:p.handle==='snap'?1.14:1;
-  const tempo=([2.08,1.93,1.86,1.78][style]+.55*speed+(p.dash?.56:0)+(p.cutBeat>0?.69:0))*rhythm;
+  const run=p.travel||0;
+  // One forward push over a running stride. A shorter, faster bounce
+  // returns when crowded. Avoid a repeated hesitation during a sprint.
+  const pace=[2.08,1.93,1.86,1.78][style]+.55*speed;
+  const tempo=(interpolate(pace,1.62+.32*speed+.46*(p.pressure||0),run)+(p.dash?.56:0)+(p.cutBeat>0?.69:0))*rhythm;
   p.beat=(last+dt*tempo*(1-.56*hang))%1;
   if(p.beat<last){
    p.beats++;
@@ -348,14 +385,20 @@ class Match {
   }
   if(last<.5&&p.beat>=.5){
    const c=Math.cos(p.angle),s=Math.sin(p.angle);
-   const lateral=p.vx*c-p.vz*s;
+   const across=(p.vx*((p.rimZ||0)-p.z)+p.vz*p.x)/Math.max(.1,rimDistance(p));
+   const lateral=run>.18?across:p.vx*c-p.vz*s;
    p.oldSide=p.side;
    const threat=!this.walkOn&&!this.yard&&speed>.16?this.enemy(p):null;
    const side=threat?(threat.x-p.x)*c-(threat.z-p.z)*s:0;
    const cut=p.cutWindow>0&&p.cutDir,still=speed<.24;
-   if(p.punch||p.windup!==null)p.side=-1;
+   // Keep the live hand through a block or roar. A forced switch at
+   // the top of the bounce would swap the issuing palm mid-strike.
+   if(p.guard||p.punch?.tech==='lion')p.side=p.oldSide;
+   else if(p.punch||p.windup!==null)p.side=-1;
    else if(cut)p.side=cut;
+   else if(run>.2&&p.pressure>.23&&threat&&dist(p,threat)<1.48&&Math.abs(side)>.38)p.side=-Math.sign(side);
    else if(Math.abs(lateral)>1.14)p.side=Math.sign(lateral);
+   else if(run>.55)p.side=p.oldSide;
    else if(threat&&dist(p,threat)<1.5&&Math.abs(side)>.31)p.side=-Math.sign(side);
    else if(!p.dash&&(speed<.56||p.beats%2===0))p.side=-p.side;
    const change=p.side!==p.oldSide;
@@ -363,6 +406,7 @@ class Match {
    // protect the bounce in traffic, or plant and run past the outside hip.
    if(p.punch||p.dash||p.windup!==null)p.handle=change?'snap':'pound';
    else if(cut)p.handle=change?'step':'inside';
+   else if(run>.35)p.handle=change?'snap':p.pressure>.53&&p.beats%3===1?'inside':'pound';
    else if(!change)p.handle=p.beats%3===1?'inside':'pound';
    else if(still||this.demo===1)p.handle=['snap','split','step','cross','split','step','snap','cross'][p.beats%8];
    else if(speed<.72&&(threat&&dist(p,threat)<1.92||p.beats%3===0))p.handle='split';
@@ -401,16 +445,28 @@ class Match {
    h-=gate*4*beat*(1-beat)*(quick?.152:.082);
    z+=gate*(.126+(1-gate)*(p.handle==='step'?.291:.147))
   }
+  if(p.travel&&!p.footwork&&!p.punch&&!p.catchTime){
+   const room=1-p.pressure,run=p.travel;
+   // Send the dribble ahead of the stride and receive it near the hip.
+   // Ease in from either hand at the apex so changing clip never pops.
+   const open=room*run;
+   const stride=run*(1-(cross?.78:p.handle==='inside'?.56:0)*gate);
+   x=interpolate(x,side*(.405+.051*gate+.035*p.pressure),stride);
+   z=interpolate(z,.28+.11*room+(.079+.178*room)*gate+.047*Math.sin(phase*2*Math.PI),stride);
+   h+=4*beat*(1-beat)*(.084*open-.089*p.pressure*run)
+  }
   if(this.teams){let k=this.scale(p);x*=k;z*=k;h=.146+(h-.146)*k}
   if(p.footwork&&!p.footwork.bounce){
    const {u,kind,start,from}=p.footwork,k=this.teams?this.scale(p):1;
-   const take=smooth01(u/.23),sweep=smooth01((u-.24)/.52),gate=Math.sin(Math.PI*u);
-   const hand=interpolate(from,p.side,sweep);
+   const take=smooth01(u/.23),sweep=kind==='cross'?smooth01((u-.185)/.63):smooth01((u-.24)/.52),gate=Math.sin(Math.PI*u);
+   const fake=kind==='cross'&&from===p.side;
+   const dip=fake?smooth01((u-.09)/.335)*smooth01((.83-u)/.405):0;
+   const hand=interpolate(from,p.side,sweep)*(1-.70*dip);
    p.sideMix=hand;
    // Keep the ball outside the pivot leg. For the split, cross under the hips.
    const behind=kind==='split'?smooth01((u-.31)/.32)*(1-smooth01((u-.68)/.29)):0;
-   const reach=kind==='cross'?.357:kind==='turn'?.193:.137;
-   const depth=kind==='split'?.174:kind==='turn'?-.27:kind==='cross'?.374:.11;
+   const reach=kind==='cross'?.191:kind==='turn'?.193:.137;
+   const depth=kind==='split'?.174:kind==='turn'?-.27:kind==='cross'?.272+.07*dip:.11;
    x=interpolate(start.x,k*hand*(.494+reach*gate),take);
    z=interpolate(start.z,k*(.292+depth*gate-.73*behind),take);
    const rebound=4*beat*(1-beat);
@@ -831,11 +887,18 @@ class Match {
    if(p.shoot||p.stun){vx=vz=0}
    let smooth=Math.min(1,dt*(p.dash?58:p===this.user?(vx*p.vx+vz*p.vz<=0?44:32):15));
    if(p===this.owner&&p===this.user&&!p.dash&&!p.footwork&&!p.shoot&&!p.stun){
-    const c=Math.cos(p.angle),s=Math.sin(p.angle),across=vx*c-vz*s;
+    const rim=Math.atan2(-p.x,(p.rimZ||0)-p.z);
+    const c=Math.cos(rim),s=Math.sin(rim),across=vx*c-vz*s;
     if(Math.abs(across)>1.45&&across*(p.vx*c-p.vz*s)<-1.75){
-     p.cutDir=Math.sign(across);p.cutWindow=.62;p.cutBeat=.18
+     if(!p.cutBeat||Math.sign(across)!==p.cutDir){
+      p.cutDir=Math.sign(across);p.cutWindow=.62;p.cutBeat=.18
+     }
     }
-    p.cutBeat=Math.max(0,p.cutBeat-dt)
+   }
+   if(p.cutBeat)p.cutBeat=Math.max(0,p.cutBeat-dt);
+   if(p===this.owner&&p===this.user&&p.cutBeat>.095&&!p.footwork&&!p.dash&&this.charge===null){
+    const plant=.4+.6*smooth01((.18-p.cutBeat)/.085);
+    vx*=plant;vz*=plant
    }
    const marking=p===this.user&&this.owner?.team===1&&!this.action&&!p.jump&&!p.dash&&!p.stun&&
     !p.shoot&&!p.guard&&!p.punch&&dist(p,this.owner)<2.6;
@@ -861,22 +924,37 @@ class Match {
    if(marking)look=this.owner;
    if(p.box&&this.loose)look=this.boardSpot||this.ball;
    let ang=Math.atan2(look.x-p.x,look.z-p.z);
-   if(this.full&&!p.box&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
+   if(this.full&&p!==this.owner&&!p.box&&!p.pass&&!p.jump&&!p.shoot&&!p.guard&&!p.swipe&&!p.catchTime&&speed>1.7){
     // Run upcourt with the hips turned, then square up to the handler or the rim in traffic.
     const target=this.owner||this.ball;
-    const space=p===this.owner?rimDistance(p):dist(p,target);
+    const space=dist(p,target);
     const run=smooth01((speed-1.7)/2.3)*smooth01((space-2.2)/3.8);
     const turn=Math.atan2(p.vx,p.vz)-ang;
     ang+=Math.atan2(Math.sin(turn),Math.cos(turn))*run
    }
+   const carry=p===this.owner&&!this.walkOn&&!p.footwork&&!p.guard&&!p.punch&&
+    !p.jump&&!p.shoot&&!p.stun&&!p.down&&!p.pass&&!p.dash&&!p.catchTime&&this.charge===null;
+   if(carry)ang=this.carryLine(p,dt,speed,ang);
+   else p.travel=p.pressure=0;
    if(this.fly?.behind&&this.fly.from===p&&p.pass){
     const f=this.fly;p.angle=f.origin+f.twist*smooth01(f.t/f.load)
-   }else if(!p.shoot&&!p.punch&&!p.down)p.angle+=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle))*Math.min(1,dt*15);
+   }else if(!p.shoot&&!p.punch&&!p.down){
+    const turn=Math.atan2(Math.sin(ang-p.angle),Math.cos(ang-p.angle));
+    p.angle+=carry?cap(turn*(1-Math.exp(-dt*14)),-dt*10,dt*10):turn*Math.min(1,dt*15)
+   }
+   p.bankTurn=0;
+   if(carry){
+    const lookBack=Math.atan2(-p.x,(p.rimZ||0)-p.z)-p.angle;
+    p.bankTurn=Math.atan2(Math.sin(lookBack),Math.cos(lookBack))
+   }
    if(p.footwork){
     const {u,kind,angle,side}=p.footwork;
     const rim=Math.atan2(-p.x,(p.rimZ||0)-p.z);
     const face=Math.atan2(Math.sin(rim-angle),Math.cos(rim-angle));
-    p.angle=angle+face*smooth01(u);
+    if(kind==='cross'){
+     const show=Math.sin(Math.PI*cap(u/.4,0,1));
+     p.angle=angle+face*smooth01(u/.42)+side*(.741*smooth01((u-.414)/.573)-.19*show)
+    }else p.angle=angle+face*smooth01(u);
     if(kind==='turn')p.angle+=side*2*Math.PI*smooth01((u-.07)/.89);
     if(kind==='stepback')p.lift=.126*Math.sin(Math.PI*cap((u-.17)/.68,0,1))
    }else if(!p.shoot)p.lift=p.jump?.76*(this.has(p,"spring")?1.5:p.airJump?1.4:1)*Math.sin(Math.PI*p.jump/.68):0;

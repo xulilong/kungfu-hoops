@@ -621,3 +621,12 @@
  #actions.compact.easy.fixed #fight small{bottom:9%;font-size:.68em}
  #actions.compact.easy.fixed #fight .fixedHelp{bottom:25%;font-size:.81em}
 }
+
+/* Remain opaque while a suspended WebView checks the account. */
+#identityCover[hidden],#identityCover [hidden]{display:none!important}
+#identityCover{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:#071e1b;color:#ffedc1;text-align:center;font:500 clamp(14px,2.3vw,18px)/1.6 -apple-system,"PingFang SC",sans-serif}
+#identityCover>div{width:min(90%,28em);padding:1em}
+#identityCover strong{font-size:1.4em}
+#identityCover p{color:#dae4d5;margin:.65em 0 1.2em}
+#identityCover button{display:inline-block;line-height:1.4;font-family:inherit;font-size:1em;font-weight:700;padding:.65em 1.25em;margin:.3em;background:#ffda83;color:#211a10;border-radius:.35em}
+#identityCover #identityGuest{background:#24463e;color:#ffedc1}

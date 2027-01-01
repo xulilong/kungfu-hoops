@@ -15,7 +15,7 @@ async function visit(model,expected,error,search=''){
  const document={createElement:el,getElementById:id=>elements[id],addEventListener(){}};
  const performance={now:()=>50,mark:k=>marks.push(k)};
  const window={document,performance,
-  tap:{getLeaderboardManager(){assert.fail('Native sync before consent')},getUserInfo(){assert.fail('Nickname before consent')}},
+  // The standalone browser path is synchronous. account-check covers native startup.
   location:{search,pathname:'/dist/index.html',hash:''},
   addEventListener(){},removeEventListener(){},requestIdleCallback:f=>idle.push(f)};
  let uid=1,save=null;

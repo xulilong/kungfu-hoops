@@ -3,17 +3,33 @@
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn;
 const home=$('home'),hud=$('hud'),overlay=$('overlay'),panel=$('panel'),stick=$('stick');
 let state='home',match,view,context,film=0,last=0,slow=0,notice=0,stickId=null,ax=0,az=0,keys={},held={},round=0;
-const inClient=!!(window.tap?.login||window.tap?.getFileSystemManager||window.tap?.getStorageSync||window.tap?.getStorage);
-const rehearsal=!inClient&&window.location?.search?.split(/[?&]/).includes('preview=1');
-// The public trial runs on the same origin as the original homepage.
-// Import existing progress, but keep every subsequent write in its own slots.
+const inClient=!!window.tap||$('game')?.dataset?.tapPackage==='true';
+let rehearsal=!inClient&&window.location?.search?.split(/[?&]/).includes('preview=1');
+// Never let a late host attach a real account to a browser or guest profile.
 const trialPrefix=!inClient&&window.location?.pathname?.endsWith('/court360.html')?'court360.':'';
-const saves=createCourtSaves(window.tap,()=>localStorage,trialPrefix,rehearsal);
-const restore=saves.open();
-if(restore){
- window.courtBoot?.stage(38,'正在读取生涯');
- restore.then(startCourt).catch(()=>window.courtBoot?.fail('存档读取中断，请重试'));
-}else startCourt();
+let session=null,saves;
+function platform(){return session?.active()?window.tap:null}
+async function prepareAccount(){
+ const owner=await CourtAccount.identify(window.tap);
+ const scoped=createCourtSaves(window.tap,()=>localStorage,'',false,owner);
+ await scoped.open();
+ // Account selection can change while the native asynchronous stores load.
+ if(await CourtAccount.identify(window.tap)!==owner)throw Error('account changed');
+ session=CourtAccount.watch(owner);saves=scoped
+}
+function practiceOnly(){
+ rehearsal=true;session=null;
+ saves=createCourtSaves(null,()=>null,'',true);saves.open();
+ startCourt()
+}
+if(inClient){
+ window.courtBoot?.stage(38,'正在确认 TapTap 账号');
+ prepareAccount().then(startCourt,()=>CourtAccount.failed(practiceOnly))
+  .catch(()=>window.courtBoot?.fail('启动中断，请重新加载'))
+}else{
+ saves=createCourtSaves(null,()=>localStorage,trialPrefix,rehearsal);
+ saves.open();startCourt()
+}
 function startCourt(){
 const dial=$('fight');
 let grip=null;
@@ -107,7 +123,8 @@ function drawPrefs(){
 // to the speakers, so muting either channel leaves the other one alone.
 let track=null,musicUnavailable=!courtMusicFile,away=false,interacted=false,videoOpen=false;
 const sessionStart=performance.now();
-const video=VictoryVideo.create(()=>rehearsal||trialPrefix?null:window.tap,open=>{
+let pendingCredit=null;
+const video=VictoryVideo.create(platform,open=>{
  videoOpen=open;
  if(open)track?.stop();
  else audio()
@@ -210,6 +227,8 @@ function show(html){
  if(act==='bonus')return watchBonus(el);
  video.cancel();
  if(act!=='drill'&&act!=='audio')sound('tick');
+ if(act==='legacy')return askImport();
+ if(act==='import')return restoreLegacy();
  if(act.startsWith('t-'))return leagueAction(act.slice(2),+el.value);
  if(act.startsWith('c-'))return roadKey(act.slice(2),+el.value);
  if(act==='home')goHome();if(act==='start')start();if(act==='resume')resume();
@@ -1015,7 +1034,7 @@ for(let key of ['move','pass','shot','super','fight','guard']){
  el.onpointercancel=el.onlostpointercapture=cancelTouch
 }
 document.onkeydown=e=>{
- if(courtLost||window.courtBoot?.locked||(videoOpen&&e.code!=='Escape'))return;
+ if(session&&!session.active()||courtLost||window.courtBoot?.locked||(videoOpen&&e.code!=='Escape'))return;
  if(e.code==='Escape')video.cancel();
  if(e.target?.tagName==='INPUT'||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
  const code=e.code,cmd=keyActions[code],direction=movementKey(code);
@@ -1059,9 +1078,11 @@ document.onkeyup=e=>{
 document.oncontextmenu=e=>e.preventDefault();
 function hide(){if(!writeOK&&hero&&!rehearsal)writeOK=Road.save(hero,saves);saves.retry();away=true;if(video.loading())video.cancel();track?.stop();drill?.release(true);if(state==='play')pause();else if(state==='yard')clear()}
 function foreground(){if(!courtLost&&!document.hidden){away=false;audio()}}
-document.addEventListener('visibilitychange',()=>document.hidden?hide():foreground());
-window.addEventListener('focus',foreground);window.addEventListener('pageshow',foreground);
-window.addEventListener('blur',hide);window.addEventListener('pagehide',hide);
+if(!session){
+ document.addEventListener('visibilitychange',()=>document.hidden?hide():foreground());
+ window.addEventListener('focus',foreground);window.addEventListener('pageshow',foreground);
+ window.addEventListener('blur',hide);window.addEventListener('pagehide',hide)
+}
 let portraitLayout=innerHeight>innerWidth;
 window.addEventListener('resize',()=>{
  if(portraitLayout!==(innerHeight>innerWidth)){
@@ -1109,7 +1130,7 @@ $('court').addEventListener('webglcontextrestored',()=>{
   }catch{offerReload()}
  })
 });
-try{window.tap?.onHide?.(hide)}catch{}
+
 // Each demonstration uses the live match physics, rig and action inputs, without saving a result.
 const demoIds=['bounce','combo','jumper','fingerRoll','slam','face','passDemo','boards'];
 // Motion names share one input recipe across keyboard layouts and touch.
@@ -1329,7 +1350,7 @@ function flash(message,id=-1){
  banner.innerHTML=(id<0?'':crest(id))+'<span>'+message+'</span>';
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>banner.hidden=true,2800)
 }
-const bridge=League.connect(()=>window.tap,flash,rehearsal||!!trialPrefix);
+const bridge=League.connect(platform,flash,rehearsal||!!trialPrefix,session);
 const totals=()=>League.tally(prefs,hero);
 function honor(m){
  if(rehearsal||m&&(!m.finished||m.practice!==-1))return;
@@ -1403,8 +1424,8 @@ function terms(back){
  resumeAt=back;platformPage='terms';
  const connected=bridge.allowed();
  show('<div class="consent"><h2>TapTap 球员服务</h2>'+
- '<p>开启后，本机已有及今后取得的最佳成绩和已解锁成就会提交到当前 TapTap 账号。平台排行榜会展示你的名次和账号资料。</p>'+
- '<p>球员名可单独授权使用 TapTap 昵称，取前六个汉字、字母或数字。本机保存球员名和游戏进度，不读取好友列表。</p>'+
+ '<p>开启后，仅将当前账号在本机的最佳成绩和成就提交到 TapTap。平台排行榜会展示你的名次和账号资料。</p>'+
+ '<p>球员名可单独授权使用 TapTap 昵称，取前六个汉字、字母或数字。本机按 TapTap 账号分别保存球员名和进度，不读取好友列表。</p>'+
  '<p>可在排行榜内关闭同步。关闭后停止上报，已提交的成绩仍由平台保留。</p>'+
  '<footer>'+btn('t-skip',connected?'返回':'仅本机游玩')+btn(connected?'t-off':'t-on',connected?'关闭同步':'同意并开启','gold')+'</footer></div>')
 }
@@ -1495,7 +1516,7 @@ function shirt(u){
  return '<svg class="shirt" viewBox="0 0 50 54" aria-hidden="true"><path fill="'+paint+'" stroke="#fff5d355" d="M9 5 18 2Q25 16 32 2L41 5Q38 18 46 21L45 51H5L4 21Q12 18 9 5Z"/><path stroke="'+ink+'" opacity=".66" stroke-width="1.6" fill="none" d="M15 4Q25 22 35 4M6 46H44"/><text x="25" y="37" text-anchor="middle" fill="'+ink+'" font-size="24" font-family="Arial" font-weight="900">'+u.no+'</text></svg>'
 }
 const stamp=n=>String(n).padStart(2,'0');
-const caption=()=>rehearsal?'预览 · 不存档':!writeOK||saves.status()==='error'?'存档异常 · 请勿关闭':
+const caption=()=>rehearsal?(inClient?'临时试玩 · 不存档':'预览 · 不存档'):!writeOK||saves.status()==='error'?'存档异常 · 请勿关闭':
  saves.status()==='pending'?'正在存档…':saves.status()==='web'?'仅网页存档 · 重进可能丢失':'本机自动存档';
 const savedDetail=()=>writeOK&&!rehearsal&&saves.status()==='ok'?'':'　·　'+caption();
 function refreshSaving(){
@@ -1525,6 +1546,27 @@ function persist(completed){
  $('beginText').textContent=titleTag();refreshSaving()
 }
 $('beginText').textContent=titleTag();
+function askImport(){
+ if(!session?.active()||hero||saves.unread())return;
+ show('<div class="consent"><h2>导入本机旧生涯</h2>'+
+  '<p>旧版本未记录所属账号。仅当这台设备上的旧生涯属于你，且已登录原账号时，才确认导入。</p>'+
+  '<p>旧生涯仅可关联一个账号。保留原始备份，不导入快速赛成绩和同步授权。导入后需自行开启上榜。</p>'+
+  '<footer>'+btn('home','取消')+btn('import','这是我的旧档，确认导入','gold')+'</footer></div>')
+}
+async function restoreLegacy(){
+ if(!session?.active()||hero||saves.unread())return;
+ cancelAnimationFrame(film);
+ show('<h2>正在核对旧生涯…</h2>');
+ try{
+  const imported=await importCourtCareer(session,saves,()=>localStorage);
+  if(imported){
+   bridge.use(false);prefs.tapConsent=0;hero=imported;
+   $('beginText').textContent=titleTag();goHome();
+   return flash('已导入旧生涯，平台同步已关闭')
+  }
+ }catch{}
+ show('<div class="consent"><h2>未能导入</h2><p>没有可用的旧档、旧档已关联，或暂时无法验证。请确认原账号、网络和存储状态后重试。</p><footer>'+btn('home','回大厅','gold')+'</footer></div>')
+}
 function openCareer(){
  if(!hero&&saves.unread()){
   show('<h2>暂时读不到生涯</h2><p>为保护原有进度，暂不创建新档。你可以先玩快速赛，或重新读取存档。</p><footer>'+btn('home','回大厅')+btn('retryCareer','重新读取','gold')+'</footer>');return
@@ -1690,7 +1732,8 @@ function editLook(close){
   return '<div class="adjust"><span>'+name+'</span>'+adjust(-1,'less')+'<strong>'+value+'</strong>'+adjust(1,'more')+'</div>'
  };
  const zoom=cb('zoomLook',close?'全身':'近景',0,'fitLens');
- const head='<div class="chapterHead">'+cb(fitBack,backIcon+'返回',hero?.wear??0)+zoom+'</div>';
+ const legacy=session&&!hero?btn('legacy','导入旧生涯'):'';
+ const head='<div class="chapterHead">'+cb(fitBack,backIcon+'返回',hero?.wear??0)+legacy+zoom+'</div>';
  const select='<div class="sex">'+cb('sex','男球员',0,woman?'':'picked')+cb('sex','女球员',1,woman?'picked':'')+'</div>';
  const rows=step('脸型','face',Looks.faces[f.model])+step('发型','hair',Looks.hair[f.cut])+
   step('身高','height','<output id="cm">'+f.height+' cm</output>')+
@@ -1990,6 +2033,12 @@ function champion(confirm=false){
 function canOfferBonus(m,waiting=false){
  return writeOK&&(saves.status()==='ok'||waiting&&saves.status()==='pending')&&video.available()&&VictoryVideo.eligible(hero,m,performance.now()-sessionStart,Date.now())
 }
+function checkCredit(){
+ const credit=pendingCredit;
+ if(credit)session.run(()=>{
+  if(pendingCredit===credit){pendingCredit=null;credit()}
+ })
+}
 function watchBonus(button){
  const game=match,player=hero;
  const current=()=>state==='story'&&card==='seasonEnd'&&game===match&&hero===player&&button.isConnected;
@@ -2001,7 +2050,15 @@ function watchBonus(button){
   button.disabled=false;button.innerHTML=label;
   if(result==='left')return;
   if(result==='complete'){
-   if(!VictoryVideo.credit(player,game,Date.now()))return;
+   if(!session)return credit();
+   // Native ads can close before the game receives onShow. Do not lose
+   // credit on a normal resume or apply it to a different player.
+   pendingCredit=credit;
+   if(session.active())return checkCredit();
+   return
+  }
+  function credit(){
+   if(!current()||!VictoryVideo.credit(player,game,Date.now()))return;
    persist();seasonResult();
    flash(writeOK?'额外修为 +'+VictoryVideo.amount:'修为已加，存档失败，请勿关闭');
    return
@@ -2123,10 +2180,7 @@ $('game').classList.toggle('inTap',!rehearsal&&bridge.available());if(!rehearsal
 refreshHome();honor();
 // Platform services are optional. Consent follows a deliberate action in the hub.
 if(saves.unread())$('beginStage').textContent='读取异常 · 点此重试';
-const retrySync=()=>{if(bridge.allowed())honor()};
-window.addEventListener('online',retrySync);
-window.addEventListener('pageshow',retrySync);
-try{window.tap?.onShow?.(()=>{foreground();saves.retry();retrySync()})}catch{}
+if(inClient&&rehearsal){$('beginStage').textContent='临时试玩 · 不存档';flash('临时试玩 · 不存档、不上榜')}
 if(rehearsal&&window.location.search.split(/[?&]/).includes('shooting=1')){
  guide()
 }else if(rehearsal&&window.location.search.split(/[?&]/).includes('rules=1')){
@@ -2168,6 +2222,11 @@ if(window.location?.hash==='#shot')demo(2);
 if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);
 }
+session?.bind({
+ pause(){bridge.suspend();hide()},
+ resume(){foreground();saves.retry();checkCredit();if(!window.courtBoot?.locked)honor()},
+ online(){checkCredit();if(!window.courtBoot?.locked&&bridge.allowed())honor()}
+});
 if(window.courtBoot)window.courtBoot.open(prepareEntry,launch,rehearsal&&window.location.search.split(/[?&]/).includes('loading=1'));
 else launch();
 }

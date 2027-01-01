@@ -36,7 +36,7 @@ host.getSetting=o=>o.success({authSetting:{}});api.nick(target,n=>reads.push(n))
 api.nick(target,n=>reads.push(n));buttonClick({userInfo:{nickName:'萤火'}});assert.equal(reads[1],'萤火');
 api.use(false);api.sync(data);assert.equal(cache.length,3);
 host.requirePrivacyAuthorize=({fail})=>fail();api.enable(ok=>assert(!ok));assert(!api.allowed());
-const source=fs.readFileSync('功夫篮球-v3.7.7.html','utf8');assert(source.includes("createRewardedVideoAd"));assert(!/createBannerAd|createInterstitialAd|showAd\(/.test(source));
+const source=fs.readFileSync('功夫篮球-v3.7.9.html','utf8');assert(source.includes("createRewardedVideoAd"));assert(!/createBannerAd|createInterstitialAd|showAd\(/.test(source));
 assert(!/openapi\.taptap|serverSecret|clientSecret/i.test(source));
 console.log('2 boards + 9 badges, old season, trial/preview/defeat, consent, native nicknames, duplicate callbacks, retry, higher score in flight, no forced ad formats: passed');
 let release;
@@ -44,8 +44,8 @@ host.requirePrivacyAuthorize=o=>{release=o.success};
 api.enable(()=>assert.fail('cancelled authorisation must not connect'));
 api.use(false);release();assert(!api.allowed());
 const store=new Map([['a','old']]);
-const part=source.slice(source.indexOf('const inClient='),source.indexOf('if(restore){'));
-const fork=vm.runInNewContext(fs.readFileSync('dist/saves.js','utf8')+'\n'+part+';saves',{window:{location:{search:'',pathname:'/kungfu-hoops/court360.html'}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
+const part=source.slice(source.indexOf('const inClient='),source.indexOf('let session=null,saves;'));
+const fork=vm.runInNewContext(fs.readFileSync('dist/saves.js','utf8')+'\n'+part+';const saves=createCourtSaves(null,()=>localStorage,trialPrefix,rehearsal);saves.open();saves',{$:()=>null,window:{location:{search:'',pathname:'/kungfu-hoops/court360.html'}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
 assert.equal(fork.getItem('a'),'old');fork.setItem('a','trial');assert.equal(fork.getItem('a'),'trial');assert.equal(store.get('a'),'old');
 console.log('Cancelled consent and separate trial save slots passed');
 

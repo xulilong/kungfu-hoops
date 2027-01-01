@@ -78,7 +78,7 @@ html,body{margin:0;background:#081814}
  let done=2,failed=false,leaving=false;
  const mark=name=>window.performance?.mark?.('court:'+name);
  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
- const timeout=setTimeout(()=>fail('加载时间较长，可以重试'),35000);
+ let timeout=setTimeout(()=>fail('加载时间较长，可以重试'),35000);
  mark('cover');
  function stage(percent,label){
   if(failed||leaving||percent<done)return;
@@ -134,12 +134,19 @@ html,body{margin:0;background:#081814}
    fail(e?.message==='texture'?'球场或球员贴图加载失败':'球场启动失败，请检查 WebGL 2 支持')
   }
  }
- window.courtBoot={stage,open,fail,get locked(){return !leaving}};
+ window.courtBoot={stage,open,fail,waitForPlayer(wait){
+  clearTimeout(timeout);
+  if(!wait)timeout=setTimeout(()=>fail('加载时间较长，可以重试'),35000)
+ },get locked(){return !leaving}};
  stage(6,'正在准备球场')
 })();
 </script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="court.css">
-<main id="game" data-build="3.7.7-r1" inert>
+<section id="identityCover" role="alertdialog" aria-modal="true" aria-labelledby="identityTitle" hidden>
+ <div><strong id="identityTitle"></strong><p id="identityDetail"></p>
+ <button id="identityRetry" hidden></button><button id="identityGuest" hidden></button></div>
+</section>
+<main id="game" data-build="3.7.9-r1" data-tap-package="true" inert>
 <div id="arena"><canvas id="court"></canvas></div>
 <section id="restoreCourt" hidden role="alertdialog" aria-modal="true" aria-labelledby="restoreMessage">
  <strong id="restoreMessage">正在恢复球场</strong>
@@ -228,4 +235,4 @@ html,body{margin:0;background:#081814}
 </main><script src="three.js"></script><script>window.courtBoot?.stage(19,"正在加载球场")</script>
 <script src="match.js"></script><script src="arena.js"></script><script src="career.js"></script><script>window.courtBoot?.stage(27,"正在读取生涯")</script>
 <script src="openings.js"></script><script src="player.js"></script><script>window.courtBoot?.stage(35,"正在准备球员")</script>
-<script src="view.js"></script><script src="tap.js"></script><script src="rewarded.js"></script><script src="ball-sounds.js"></script><script src="music.js"></script><script src="saves.js"></script><script src="game.js"></script></body></html>
+<script src="view.js"></script><script src="tap.js"></script><script src="rewarded.js"></script><script src="ball-sounds.js"></script><script src="music.js"></script><script src="saves.js"></script><script src="account.js"></script><script src="game.js"></script></body></html>

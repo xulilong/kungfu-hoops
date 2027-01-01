@@ -30,14 +30,14 @@ const League=(()=>{
   const won=badges.filter(([id],i)=>done[i]||Array.isArray(p.earned)&&p.earned.includes(id)).map(([id])=>id);
   return {values:[stars,margin],won,combo}
  }
- function connect(host,feedback,preview=false){
+ function connect(host,feedback,preview=false,session=null){
   let enabled=false,nonce=0,inProgress=0,request=0,latest=null,rank,medal,nativeButton,profileTicket=0;
   const sent=new Map(),unlocked=new Set(),pending=new Map();
   const api=()=>!preview&&host(), available=()=>!!api()&&(!!api().getLeaderboardManager||!!api().getUserInfo||!!api().createAchievementManager);
   const allowed=()=>enabled&&available();
   const hasBoards=()=>typeof api()?.getLeaderboardManager==='function';
   const hasBadges=()=>typeof api()?.createAchievementManager==='function';
-  const boardManager=()=>rank??=api().getLeaderboardManager();
+  const boardManager=()=>session?api().getLeaderboardManager():(rank??=api().getLeaderboardManager());
   function medalManager(){
    if(!medal){
     const a=api().createAchievementManager({toastEnable:false});
@@ -51,6 +51,16 @@ const League=(()=>{
   }
   function sync(data){
    latest=data;if(!allowed())return;
+   // Keep the check next to the actual writes, including callbacks that
+   // schedule retries. Nothing is sent while identity is unknown.
+   if(session){
+    if(!data.won.some(id=>!unlocked.has(id))&&!boards.some(([id],i)=>data.values[i]>(sent.get(id)||0)))return;
+    const token=nonce;
+    return session.run(()=>{if(token===nonce&&allowed())submit(latest)})
+   }
+   submit(data)
+  }
+  function submit(data){
    const now=Date.now();
    if(hasBadges())for(const id of data.won){
     if(unlocked.has(id)||now-pending.get(id)<30000)continue;
@@ -89,9 +99,13 @@ const League=(()=>{
    try{nativeButton?.hide?.();nativeButton?.destroy?.()}catch{}
    nativeButton=null
   }
+  function suspend(){
+   ++nonce;++request;inProgress=0;pending.clear();
+   unmount();rank=medal=null
+  }
   function use(value){
    nonce++;enabled=!!value&&!preview;
-   if(!enabled){unmount();sent.clear();pending.clear();unlocked.clear();request++;inProgress=0;rank=medal=null}
+   if(!enabled){suspend();sent.clear();unlocked.clear();latest=null}
   }
   // getUserInfo without credentials never requests the encrypted login payload.
   // Mount the native permission surface only in a user-facing nickname control.
@@ -133,11 +147,16 @@ const League=(()=>{
   function enable(done){
    const token=++nonce;const active=()=>nonce===token;
    const fail=()=>{if(active()){nonce++;feedback('未开启平台服务，仍可在本机游玩');done(false)}};
-   const start=()=>{if(!active())return;use(true);done(true)};
+   const finish=()=>{if(!active())return;use(true);done(true)};
+   const start=()=>{
+    if(!active())return;
+    if(!session)return finish();
+    session.run(()=>{finish();return true}).then(ok=>{if(!ok)fail()})
+   };
    if(!available())return fail();
    try{if(api().requirePrivacyAuthorize)api().requirePrivacyAuthorize({success:start,fail});else start()}catch{fail()}
   }
-  return {enable,use,allowed,available,hasBoards,hasBadges,open,show,nick,unmount,sync}
+  return {enable,use,suspend,allowed,available,hasBoards,hasBadges,open,show,nick,unmount,sync}
  }
  return {boards,badges,tally,connect}
 })();
