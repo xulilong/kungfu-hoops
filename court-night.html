@@ -1404,25 +1404,6 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #cinema #reelTools.recording button:not(#backReel){display:none}
 #trialBar #clutch{display:flex;align-items:center;justify-content:center}
 
-#game #panel:has(.laneDesk){width:min(87%,52em);height:86%;max-height:94%;padding:1.1em 1.45em;display:block;background:linear-gradient(115deg,#193a31fa,#071916fa 72%);border:1px solid #bba36675;border-top:.17em solid #dfbd7a}
-.laneDesk{display:grid;height:100%;grid-template-rows:auto 1fr 3.25em;gap:.85em;text-align:left;color:#fdf3da}
-.laneDesk header,.laneDesk nav,.laneDesk aside div,.laneDesk section,#panel .laneDesk footer{display:flex;align-items:center;justify-content:space-between;gap:.72em}
-.laneDesk header{border-bottom:1px solid #e3c17942;padding-bottom:.62em}
-.laneDesk header strong{font:900 1.75em var(--print);border-left:.24em solid #df4e23;padding-left:.43em;line-height:1}
-.laneDesk header span,.laneDesk small,.laneDesk nav span{color:#eed096;font:650 .83em system-ui}
-.laneDesk section{align-items:stretch;min-height:0}
-.laneDesk article,.laneDesk aside{display:flex;flex-direction:column;justify-content:center;gap:.7em;padding:.95em 1.35em;min-width:0;position:relative;overflow:hidden}
-.laneDesk article{width:61%;background:radial-gradient(ellipse at 120% 76%,transparent 30%,#f5d07916 30.4%,#f5d07916 30.9%,transparent 31.4%),linear-gradient(119deg,#452317,#782c19 66%,#963918);clip-path:var(--cut)}
-.laneDesk aside{flex:1;background:#00120e77}
-.laneDesk aside div{border-bottom:1px solid #e4ce9f2e;padding:.26em 0}
-.laneDesk em,.laneDesk aside strong{color:#ffc470}
-#panel .laneDesk h3{font:900 2.2em/1.13 var(--print);margin:0;color:#ffdfa2}
-#panel .laneDesk p{font:600 1em/1.52 system-ui;margin:0;text-align:left;color:#fff7e4}
-#panel .laneDesk nav{justify-content:start;gap:1em}
-#panel .laneDesk nav button{font:700 1.45em/1 system-ui;width:2.6em;min-width:0;height:1.45em;color:#ffe0aa;background:#190a0480;padding:0}
-#panel .laneDesk footer{position:static;height:auto;width:100%;margin:0}
-#panel .laneDesk footer button{white-space:nowrap;flex:1;min-width:0;margin:0;padding:0;font-size:1.04em;height:100%}
-#panel .laneDesk footer .gold{flex:1.44}
 #panel .settledScore .laneReplay{color:#ffe1a0;background:#18352fee;border:.08em solid #d7b474;clip-path:var(--cut);font:700 .98em system-ui;padding:.55em 1em;margin-left:1em}
 #game .litLane #courtSun{display:none}
 #laneFilm{position:absolute;inset:0;z-index:180;background:#020d0a;display:grid;grid-template-rows:1fr 12%;place-items:center}
@@ -1432,17 +1413,71 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #laneFilm nav span{color:#f6d99d;flex:1;font-size:.9em}
 #laneFilm button{font:700 1em system-ui;color:#ffe7b0;background:#234039;clip-path:var(--cut);padding:.5em 1em}
 #laneFilm button:last-child{color:#241508;background:linear-gradient(105deg,#e5a650,#ffedac)}
-#panel .laneDesk>section{position:relative;inset:auto;height:auto;width:100%}
-#panel .laneDesk nav button{min-height:1.7em}
-#panel .laneDesk article small{display:block}
-#panel .laneDesk footer button{min-height:2.4em}
 #panel.result:has(.laneReplay) footer{gap:.53em}
 #panel.result:has(.laneReplay) footer button{font-size:1.04em;white-space:nowrap}
 #panel.result footer .laneReplay{flex:1.3}
 #game[data-trial] #trialBar button{white-space:nowrap}
+/* The opposite half of the live court holds a single pre-game challenge. */
+#game[data-trial] #trialBar #gazette[hidden]{display:none}
+#game[data-trial] #clutch{gap:.64em;font-size:1.14em;letter-spacing:.06em;background:var(--red)}
+#game[data-trial] #clutch small{margin:0;color:#ffe097;font-size:.78em;letter-spacing:.02em}
+#game[data-trial] #gazette{font-size:1.02em}
+#panel .laneBill{
+ overflow:hidden;isolation:isolate;
+ background:linear-gradient(0deg,#031411f7,transparent 32%,transparent 80%,#07151070),
+ linear-gradient(98deg,#08151130,transparent 24%,#081d1999 43%,#071e1af2 51%,#061a17fc 76%,#04100ff7);
+}
+.laneBill:before,.laneBill:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.laneBill:before{
+ clip-path:polygon(48% 0,100% 0,100% 100%,37% 100%,43.5% 46%,41.2% 62%,46% 23%,44.6% 31%);
+ background:radial-gradient(ellipse at 45% 24%,#22463aca,transparent 60%),repeating-radial-gradient(circle at 106% 83%,transparent 0 1.7em,#f4d59309 1.75em 1.8em),linear-gradient(110deg,#152c24bb,#061815c9)
+}
+.laneBill:after{
+ background:radial-gradient(circle at 92% 30%,transparent 0 11em,#efca7921 11.08em 11.18em,transparent 11.26em 11.65em,#ffe3a10e 11.7em 11.76em,transparent 11.9em),
+ radial-gradient(ellipse 18em 11em at 103% 11%,transparent 0 97%,#efca791a 98% 98.5%,transparent 99%),
+ linear-gradient(118deg,transparent 84%,#ebbc5512 84.1% 84.3%,transparent 84.36%);
+ mask-image:linear-gradient(to left,black,transparent 27%)
+}
+#panel .laneBill .chapterHead{right:56%;justify-content:flex-start;gap:1.2em}
+#panel .laneBill .chapterHead .laneReplay{background:#0c1c19cc;color:#ffe2a6;font-size:1em;padding-inline:1em;clip-path:var(--cut)}
+.laneSignature{position:absolute;bottom:7%;left:calc(var(--pad) + 1.3%);display:flex;gap:.76em;align-items:center;transform:rotate(-4deg);text-shadow:0 2px 5px #000}
+.laneSignature:before{content:"";position:absolute;inset:-8% -47% -8% -13%;z-index:-1;background:linear-gradient(95deg,#091813ef,#0e1e16ef 54%,#0f201a44);clip-path:polygon(0 16%,93% 4%,76% 14%,100% 16%,91% 27%,96% 32%,85% 72%,98% 72%,79% 80%,92% 82%,4% 99%,8% 81%,0 85%,6% 54%,2% 54%)}
+.laneSignature:after{content:"";position:absolute;top:99%;left:-10%;width:132%;height:.34em;background:linear-gradient(100deg,#f63114,#f3a747);clip-path:polygon(6% 11%,100% 0,49% 55%,70% 64%,0 100%)}
+.laneSignature span{background:var(--red);color:#ffe9ae;clip-path:var(--seal);font:900 1.7em/1.45 var(--print);text-align:center;width:1.45em}
+.laneSignature small{display:block;font:750 .96em/1.45 system-ui;letter-spacing:.22em;color:#ffd582}
+.laneSignature strong{display:block;font:900 2.28em/1.2 var(--print);letter-spacing:.1em;max-width:8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.laneCopy{position:absolute;left:50%;right:calc(var(--pad) + 2.6%);inset-block:7%;text-shadow:0 2px 5px #03100da1;display:grid;grid-template-rows:12% 23% 12% 12% 25% 16%;align-items:center;justify-items:start}
+.laneKicker{color:#d2c8a9;display:flex;align-items:center;gap:1.2em;font:650 1em/1.25 system-ui;letter-spacing:.06em}
+.laneKicker strong{color:#fff1c6;font:900 1.26em/1.8 var(--print);letter-spacing:.13em;background:var(--red);clip-path:polygon(4% 9%,85% 1%,99% 5%,94% 13%,100% 12%,96% 84%,99% 89%,84% 92%,11% 100%,0 94%,4% 77%,0 78%);transform:rotate(-2deg);padding:0 .78em}
+.laneHeadline{position:relative;font:900 3.64em/1.15 var(--print);letter-spacing:.08em;transform:skew(-7deg);color:#ffe5a1;text-shadow:.04em .055em 0 #8a451b66,0 .05em .18em #051611}
+.laneHeadline:before{content:"";position:absolute;left:-3%;bottom:-5%;height:.18em;width:118%;background:linear-gradient(to right,#cb2f16,#f3692a 36%,#ffba5544);clip-path:polygon(3% 38%,98% 1%,76% 37%,100% 46%,0 100%,10% 62%,1% 71%)}
+.laneObjective{font:800 1.52em/1.2 system-ui;color:#fff5dd}
+.laneTip{color:#d4e1d9;font:550 1.13em/1.48 system-ui;align-self:start;padding-top:.18em}
+.laneScore{font:900 1.37em/1 var(--num);color:#fff4c5;letter-spacing:.04em}
+.laneScore i{font-style:normal;color:#e4b966}
+.laneGift{align-self:start;display:flex;align-items:center;gap:1em;width:100%;height:84%;border-block:1px solid #eabe6a40;background:linear-gradient(96deg,#d6982b15,#eabc5108 70%,transparent);color:#faeaca;font:600 1.04em/1.63 system-ui;white-space:nowrap}
+.laneGift strong{display:flex;align-items:center;font-size:1.19em;font-weight:850;letter-spacing:.03em;color:#ffd88d}
+.laneGift strong i{height:.92em;width:1px;background:#ffdb937a;margin:0 .72em}
+#panel .laneGift .prizeMark{width:4.18em;height:4.18em;margin-left:.26em;flex:none;filter:drop-shadow(0 0 .6em #f99e3457)}
+.dayMarks{display:inline-flex;vertical-align:middle;gap:.45em;margin-left:1em}
+.dayMarks i{display:block;width:.77em;height:.77em;transform:rotate(45deg);border:1px solid #dbb774;background:#0f251f}
+.dayMarks i.stamped{background:var(--gild);box-shadow:0 0 .56em #f8ae38a9}
+#panel .laneBill .gold.laneStart{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:.9em;width:100%;font:900 1.54em/1 system-ui;letter-spacing:.13em;padding:0;text-shadow:0 1px 0 #fff3}
+#panel .laneBill .laneStart svg{width:1.3em;height:1.3em}
+#panel .clothes button.changeBall{padding:0 1em;min-height:1.95em;background:#c4903622;border-inline-start:2px solid #ecb556;color:#ffd583}
 @media (max-aspect-ratio: 8/5) and (orientation: landscape),(min-aspect-ratio: 5/8) and (orientation: portrait){
- .laneDesk{font-size:.94em}
- .laneDesk article,.laneDesk aside{padding:.88em}
+ .laneCopy{left:47.5%;right:var(--pad);font-size:.92em}
+ .laneGift{gap:.68em}
+ .laneObjective{font-size:1.37em}
+ .laneTip{font-size:1.08em}
+ #game[data-trial] #clutch{gap:.29em;font-size:1.04em}
+ #game[data-trial] #gazette{font-size:.94em}
+}
+@media (prefers-reduced-motion:no-preference){
+ .laneHeadline{animation:inkSweep .28s ease-out both}
+ .laneSignature{animation:laneSign .34s ease-out both}
+ @keyframes inkSweep{from{opacity:0;transform:skew(-13deg) translateX(.7em)}}
+ @keyframes laneSign{from{opacity:0;transform:rotate(-8deg) translateX(-1.2em)}}
 }
 </style>
 <section id="identityCover" role="alertdialog" aria-modal="true" aria-labelledby="identityTitle" hidden>
@@ -4456,20 +4491,10 @@ class Yard extends Arena{
 }
 
 // Trial-only rules. Existing match, combat and career resolution remain authoritative.
-const laneCards=[
- ['独闯三关','一人打三人，先拿 5 分。绕开中路的夹击。',5,65,0],
- ['金钟罩','双方都不会被击倒。靠走位和格挡拿下 7 分。',7,65,1],
- ['最后八秒','18 比 20 落后，只有 8 秒。追平后金球决胜。',21,8,2],
- ['篮筐之上','只算扣篮。杀到篮下，按住投篮起扣。',6,65,3],
- ['真气大作战','真气积攒速度翻三倍。满气点格斗放绝技。',9,70,5],
- ['五秒进攻','每次球权只有 5 秒。抢下球就得准备出手。',7,55,4],
- ['巷口擂台','高手难度，先得 9 分。别总从同一侧突破。',9,75,6],
- ['扫地大爷','他记得你的脚步，还会借力打力。先拿 7 分。',7,80,1]
-];
 function laneMatch(id,player,emit){
- const card=laneCards[id],m=new QuickGame(id===0?2:1,0,id>=6,emit,-1,player.root);
- m.laneId=id;m.goal=card[2];m.time=card[3];m.energy=id===4?84:60;
- m.uniform=[outfit(player),Road.cast[card[4]]];Arts.set(m,m.players[1],card[4]);
+ const {goal,seconds,rival}=laneCards[id],m=new QuickGame(id===0?2:1,0,id>=6,emit,-1,player.root);
+ m.laneId=id;m.goal=goal;m.time=seconds;m.energy=id===4?84:60;
+ m.uniform=[outfit(player),laneRival(id)];Arts.set(m,m.players[1],rival);
  m.drops=[];m.nextDunk=Infinity;m.nextScroll=[Infinity,Infinity];m.supply=()=>{};
  if(id===0){
   // One playable side, no pass cursor. The extra two defenders cut off the wings.
@@ -4495,7 +4520,6 @@ function laneMatch(id,player,emit){
  if(id===5){
   const own=m.own;m.clock=5;m.own=function(p){own.call(this,p);this.clock=5}
  }
- if(id===7)m.uniform[1]={...Road.cast[1],name:'扫地大爷',no:'00',color:0x495c73,...Looks.wear(Looks.preset(4,4,182,1))};
  m.hand();return m
 }
 function lanePlay(m,opener,lit){
@@ -4644,6 +4668,20 @@ function lanePlay(m,opener,lit){
   if(f.dunk){this.scare=this.elapsed;this.laneImpact={t:this.elapsed,x:f.from.x,z:f.from.z,power:winner?3:f.style==='poster'||f.ult?2:1}}
  };
 }
+
+// One source of truth for the score target, clock, rival, pre-game copy and HUD.
+const laneCards=[
+ [5,65,0,'一挑三','一个人对付三人，先拿 5 分。','从边路突破，别往人堆里钻。','一挑三 · 先拿 5 分'],
+ [7,65,1,'金钟罩','双方都打不倒，先拿 7 分。','等他出拳，格挡后贴身抢断。','免击倒 · 先拿 7 分'],
+ [21,8,2,'最后八秒','18 比 20，投进三分就赢。','也能先拿两分，打平再争制胜球。','三分反超 · 两分追平'],
+ [6,65,3,'扣篮决胜','只有扣篮算分，先拿 6 分。','冲到篮下，按住「投篮」起扣。','只算扣篮 · 先拿 6 分'],
+ [9,70,5,'真气沸腾','三倍集气，先拿 9 分。','真气满了，点「格斗」放绝技。','三倍真气 · 先拿 9 分'],
+ [7,55,4,'五秒快攻','每次进攻只有 5 秒，先拿 7 分。','接球就走，超时会丢球。','5 秒出手 · 先拿 7 分'],
+ [9,75,6,'巷口擂台','单挑卫冕球王，先拿 9 分。','他会预判，试试换一边突破。','高手单挑 · 先拿 9 分'],
+ [7,80,1,'扫地大爷','单挑，谁先拿 7 分谁赢。','“球场我扫的，哪儿好走我最清楚。”','扫地大爷 · 先拿 7 分']
+].map(([goal,seconds,rival,title,objective,hint,hud])=>({goal,seconds,rival,title,objective,hint,hud}));
+const elderKit={...Road.cast[1],name:'扫地大爷',no:'00',color:0x495c73,...Looks.wear(Looks.preset(4,4,182,1))};
+const laneRival=i=>i===7?elderKit:Road.cast[laneCards[i].rival];
 
 </script><script>window.courtBoot?.stage(27,"正在读取生涯")</script>
 <script>'use strict';
@@ -8097,6 +8135,13 @@ function createView(canvas,art=createCourtArt()){
    camera.setViewOffset(W,H,W*.272,0,W,H);
    camera.updateProjectionMatrix();return
   }
+  if(m.poster){
+   const k=m.scale(m.owner),{x,z}=m.owner;
+   camera.fov=34+Math.max(0,1.65-aspect)*6;
+   camera.position.set(x+.07*lean,1.11*k,z+2.93*k);
+   camera.lookAt(x,1.105*k,z);camera.setViewOffset(W,H,W*.245,0,W,H);
+   camera.updateProjectionMatrix();return
+  }
   if(m.walkOn==='lobby'){
    const k=m.scale(m.user),{x,z}=m.user;
    camera.fov=36.4+Math.max(0,1.69-aspect)*8;
@@ -8131,8 +8176,32 @@ function createView(canvas,art=createCourtArt()){
   camera.updateProjectionMatrix()
  }
  let brush;
-  let wash,scatter,priorDusk=false;
+  // Keep the shared ball geometry, UVs and bump map. Build the skin once on unlock.
+ const baseSeams=ball.children[1].material;
+ let giltSeams,inkHide,inkOn=false;
+ function laneBall(active){
+  if(inkOn===active)return;
+  if(active&&!inkHide){
+   inkHide=tex(512,256,(c,w,h)=>{
+    const g=c.createLinearGradient(0,0,0,h);
+    for(const [stop,color] of [[0,'#091622'],[.42,'#205355'],[.65,'#143739'],[1,'#081826']])g.addColorStop(stop,color);
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
+     c.fillStyle='#020d14aa';c.beginPath();c.arc(x+(y%8?2:0),y,1.36,0,PI*2);c.fill()
+    }
+    for(const side of [-1,1]){
+     c.fillStyle='#ebad48';c.fillRect(0,h/2+side*7-2,w,4);
+     c.fillStyle='#ffdc7e';c.fillRect(0,h/2+side*12,w,1.5)
+    }
+   });
+   giltSeams=new T.MeshStandardMaterial({color:0xffcd65,emissive:0xcf8121,emissiveIntensity:.46,roughness:.38,metalness:.14})
+  }
+  ball.children[0].material.map=active?inkHide:leather;
+  ball.children[1].material=active?giltSeams:baseSeams;inkOn=active
+ }
+ let wash,scatter,priorDusk=false;
  function laneScenery(m){
+  laneBall(!!m.inkBall);
   const active=(m.night||m.walkOn==='lobby')&&!m.full&&!m.venue;
   const t=m.elapsed||0;
   if(active){
@@ -9458,9 +9527,7 @@ function show(html){
    if(hero)return openCareer();
    hero=Road.make(draft.name,draft.num,draft.root,draft.look);return originScene(0,'yard')
   }
-  if(act==='metrics')return reportView();
-  if(act==='showFilm')return openCourtTrailer();
-  if(act==='openPaper')return window.location.assign('court-p0-guide.html')
+
  }
  if(act==='bonus')return watchBonus(el);
  video.cancel();
@@ -9850,22 +9917,76 @@ function fanLine(m){
  if(!line||line.end<=m.elapsed){node.hidden=true;return}
  $('speaker').textContent=line.who;$('quip').textContent=line.text;node.hidden=false
 }
-// Only this build can see this namespace. Demos never persist fictional progress.
+// The isolated ledger is authoritative. A career carries its own applied count,
+// so a lost write, reload or an older career backup cannot duplicate an award.
 const laneStore={
  getItem(k){return window.localStorage.getItem('kh.lane.1.'+k)},
  setItem(k,v){window.localStorage.setItem('kh.lane.1.'+k,v)}
 };
-const laneLive=isTrialPage&&!/[?&](stage|opening|archive|female|rules|skills|lights|zhang|half|final|shooting|master|night|first|last)=/.test(window.location.search)&&!window.location.hash;
+const laneLive=isTrialPage&&!/[?&](stage|opening|archive|female|rules|skills|lights|zhang|half|final|shooting|master|elder|gold|exhibit|night|first|last|shots|film)=/.test(window.location.search)&&!window.location.hash;
 const laneDay=()=>Math.floor((Date.now()+28800000)/86400000);
 const laneToday=(day=laneDay())=>((day+1)%7+7)%7;
 const laneHour=()=>new Date(Date.now()+28800000).getUTCHours();
-let laneLog={day:0,best:[],wins:0,clean:0,threes:0,knocks:0,elder:false,crown:false},laneChoice=0,laneSaved=true;
-if(laneLive)try{
- const raw=JSON.parse(laneStore.getItem('ledger')||'null');
- if(raw&&Array.isArray(raw.best)&&raw.best.every(r=>Array.isArray(r)&&r.every(Number.isFinite)))Object.assign(laneLog,raw)
-}catch{laneSaved=false}
+const laneLog={best:[],day:0,wins:0,clean:0,threes:0,knocks:0,elder:false,crown:false,days:[],classic:false};
+let laneChoice=0,laneSaved=true;
+function readLane(){
+ if(!laneLive)return;
+ try{
+  const raw=JSON.parse(laneStore.getItem('ledger')||'null');
+  if(!raw)return;
+  for(const k of ['day','wins','clean','threes','knocks'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)laneLog[k]=raw[k];
+  for(const k of ['elder','crown','classic'])laneLog[k]=raw[k]===true;
+  if(Array.isArray(raw.best))laneLog.best=raw.best.filter(r=>Array.isArray(r)&&r.length===5&&r.every(Number.isFinite)).slice(0,3);
+  const days=Array.isArray(raw.days)?raw.days.filter(day=>Number.isSafeInteger(day)&&day>0):[];
+  // A first win already recorded on the old page still counts.
+  if(!raw.days&&laneLog.day>0&&laneLog.day<=laneDay()&&laneLog.best.some(r=>r[0]===1))days.push(raw.day);
+  laneLog.days=[...new Set([...laneLog.days,...days])];
+  if(laneLog.days.length)laneLog.elder=true;
+  if(!raw.days&&days.length)saveLane()
+ }catch{laneSaved=false}
+}
+function saveLane(){
+ if(!laneLive)return;
+ try{laneStore.setItem('ledger',JSON.stringify(laneLog));laneSaved=true}catch{laneSaved=false}
+}
+function laneXP(c){
+ if(!c||!laneLive)return false;
+ const amount=laneLog.days.length;
+ const applied=Number.isSafeInteger(c.lanePaid)&&c.lanePaid>=0?c.lanePaid:0;
+ if(applied>=amount)return false;
+ c.xp+=(amount-applied)*100;c.lanePaid=amount;return true
+}
+function syncLane(){
+ if(!laneLive)return;
+ readLane();
+ if(hero&&laneXP(hero))writeOK=Road.save(hero,laneStore)
+}
 function laneNight(){return trialParams.has('night')||!!(hero&&(hero.history.length||hero.rank===Road.stages.length))}
-function unlockedElder(){return laneLog.elder||laneLog.clean>=3||laneLog.threes>=5||laneLog.knocks>=5||laneHour()>=22||laneHour()<5}
+function unlockedElder(){return trialParams?.has('elder')||trialParams?.has('master')||laneLog.elder||laneLog.clean>=3||laneLog.threes>=5||laneLog.knocks>=5||laneHour()>=22||laneHour()<5}
+const hasGoldBall=()=>trialParams?.has('gold')||laneLog.days.length>=3;
+const wearGoldBall=()=>hasGoldBall()&&!laneLog.classic;
+const lanePaid=()=>laneLog.days.includes(laneDay());
+function laneRecord(m,won){
+ if(!laneLive||!m.finished||m.counted||m.practice>=0||m instanceof LastBall||m.laneId!==undefined&&!m.ranked&&m.laneId!==7)return;
+ m.counted=true;syncLane();
+ const s=laneLog,was=s.elder||m.laneId===7;
+ if(m.ranked){
+  if(s.day!==m.day){s.best=[];s.day=m.day}
+  s.best.push([won?1:0,m.score[0]-m.score[1],m.score[0],m.score[1],Math.round(m.elapsed*10)]);
+  s.best.sort((a,b)=>b[0]-a[0]||b[1]-a[1]||b[2]-a[2]||a[4]-b[4]);s.best.length=Math.min(s.best.length,3);
+  if(won&&!s.days.includes(m.day)){
+   s.days.push(m.day);m.prize=true;m.unwrapped=s.days.length===3;
+   if(m.unwrapped)s.classic=false
+  }
+ }
+ if(won){s.wins++;if(m.score[1]===0)s.clean++;if(m.laneId===7){m.newTitle=!s.crown;s.crown=true}}
+ s.threes+=m.threes||0;s.knocks+=m.stats.knocks||0;
+ if(s.days.length||s.crown||s.clean>=3||s.threes>=5||s.knocks>=5)s.elder=true;
+ m.invited=!was&&s.elder;
+ saveLane();
+ if(laneXP(hero))writeOK=Road.save(hero,laneStore)
+}
+
 function laneFirst(){
  if(!hero){hero=Road.make(draft.name,draft.num,draft.root,draft.look);persist()}
  start(-1,0)
@@ -9881,63 +10002,91 @@ function laneSetup(m){
  if(m instanceof LastBall)return;
  const opener=m.stage?.index===0&&hero?.rank===0&&m.apprentice;
  lanePlay(m,opener,laneNight()||m.laneId===7||m.laneId!==undefined&&laneHour()>=18);
- m.tape=new LaneTape();m.tape.sample(m);m.day=laneDay();
+ m.inkBall=wearGoldBall();m.tape=new LaneTape();m.tape.sample(m);m.day=laneDay();
  if(m.laneId!==undefined){
   m.ranked=laneLive&&m.laneId===laneToday(m.day);
   $('roadTag').hidden=false;
-  $('roadTag').textContent=laneCards[m.laneId][0]+'　·　'+m.goal+' 分制'
+  $('roadTag').textContent=laneCards[m.laneId].hud
  }
-}
-function laneRecord(m,won){
- if(!laneLive||m.practice>=0||m instanceof LastBall||m.laneId!==undefined&&!m.ranked&&m.laneId!==7)return;
- const s=laneLog,was=s.elder||m.laneId===7;
- if(m.laneId!==undefined&&m.ranked){
-  if(s.day!==m.day){s.best=[];s.day=m.day}
-  s.best.push([won?1:0,m.score[0]-m.score[1],m.score[0],m.score[1],Math.round(m.elapsed*10)]);
-  s.best.sort((a,b)=>b[0]-a[0]||b[1]-a[1]||b[2]-a[2]||a[4]-b[4]);s.best.length=Math.min(s.best.length,3)
- }
- if(won){s.wins++;if(m.score[1]===0)s.clean++;if(m.laneId===7)s.crown=true}
- s.threes+=m.threes||0;s.knocks+=m.stats.knocks||0;
- if(s.crown||s.clean>=3||s.threes>=5||s.knocks>=5)s.elder=true;
- m.invited=!was&&s.elder;
- try{laneStore.setItem('ledger',JSON.stringify(s));laneSaved=true}catch{laneSaved=false}
 }
 const laneButton=(k,t,c='',v=0)=>btn('night-'+k,t,c,v);
 const laneReplay=m=>m.tape?.best?laneButton('replay','精彩回放','laneReplay'):'';
-function laneDesk(title,badge,main,buttons){
- cancelAnimationFrame(film);state='laneDesk';
- show('<div class="laneDesk"><header><strong>'+title+'</strong><span>'+badge+'</span></header>'+main+'<footer>'+buttons+'</footer></div>')
+function laneHome(){
+ syncLane();
+ const ready=unlockedElder(),paid=lanePaid();
+ $('gazette').hidden=!ready;
+ $('gazette').textContent=laneLog.crown?'再战大爷':'大爷约战';
+ $('clutch').innerHTML='每日挑战<small>'+(paid?'已胜':!laneLive?'体验':ready?'首胜 +1 级':'首胜升 1 级')+'</small>'
 }
-function openDaily(i=laneToday()){
- const today=laneToday(),live=i===today,card=laneCards[i],d=new Date(laneDay()*864e5);
- const best=laneLog.day===laneDay()?laneLog.best:[];
- const rows=best.map((r,j)=>'<div><em>0'+(j+1)+'</em><b>'+r[2]+' ∶ '+r[3]+'</b><span>'+(r[4]/10).toFixed(1)+' 秒</span></div>').join('');
- laneDesk('每日挑战',stamp(d.getUTCMonth()+1)+' 月 '+stamp(d.getUTCDate())+' 日　·　北京时间零点换题',
- '<section><article><small>'+(live?'今日擂台':'自由练习　·　不计成绩')+'　/　'+card[3]+' 秒</small><h3>'+card[0]+'</h3><p>'+card[1]+'</p><nav>'+laneButton('pick','‹','',(i+6)%7)+'<span>'+stamp(i+1)+'　/　07</span>'+laneButton('pick','›','',(i+1)%7)+'</nav></article>'+
- '<aside><strong>今日最佳　·　本机</strong>'+(rows||'<p>还没上场<br>先来打一局吧。</p>')+'<small>'+(laneSaved&&laneLive?'胜场优先，按净胜分排名':'本次临时试玩')+'</small></aside></section>',
- btn('home','‹ 大厅')+(live?laneButton('menu','大院奇遇'):laneButton('today','回到今天'))+laneButton('play',live?'上场挑战  〉':'练一局  〉','gold',i))
+function lanePortrait(actor,pic){
+ const s=new Warmup(actor,'lobby',pic,0);
+ if(laneChoice===7&&pic!==7)s.uniform[1]=elderKit;
+ s.lit=laneChoice===7||laneHour()>=18||laneHour()<5;
+ s.poster=true;s.yaw=.26;s.inkBall=wearGoldBall();s.warm(0);
+ return s
 }
-function openNightMenu(){
- const s=laneLog,ok=unlockedElder();
- laneDesk('大院奇遇',laneLive&&laneSaved?'独立试玩　·　本机存档':'临时试玩　·　不存档',
- '<section><article><small>球场传闻　/　隐藏对手</small><h3>'+(ok?'扫地大爷':'夜里还有人练球')+'</h3><p>'+(s.crown?'大爷把扫帚往墙边一靠。<br>“上回让你的，再打一场？”':ok?laneCards[7][1]:'零封 3 场、投进 5 记三分或击倒 5 次，达成任一项即可。')+'</p><small>北京时间 22 点到次日 5 点也能约战</small></article><aside><strong>大院战绩</strong>'+
- [['零封',s.clean,3],['三分',s.threes,5],['击倒',s.knocks,5]].map(([k,n,l])=>'<div><span>'+k+'</span><b>'+Math.min(n,l)+' / '+l+'</b></div>').join('')+'</aside></section>',
- btn('home','‹ 大厅')+btn('metrics','运行数据')+btn('showFilm','短片')+(ok?laneButton('play','上场过招','gold',7):laneButton('today','每日挑战','gold')))
+// One visual prize per match. No separate claim action or task catalogue.
+const laneMedal='<svg class="prizeMark" viewBox="0 0 100 100" aria-hidden="true">'+
+ '<defs><radialGradient id="nightInk" cx=".33" cy=".25" r=".75"><stop stop-color="#497776"/><stop offset=".43" stop-color="#1b3538"/><stop offset=".82" stop-color="#08151d"/><stop offset="1" stop-color="#27383a"/></radialGradient><linearGradient id="nightEdge" x2=".3" y2="1"><stop stop-color="#ffedb4"/><stop offset=".58" stop-color="#fabc56"/><stop offset="1" stop-color="#b5681a"/></linearGradient></defs>'+
+ '<g fill="none" stroke="url(#nightEdge)" stroke-width="3" transform="rotate(-32 50 50)"><circle cx="50" cy="50" r="43" fill="url(#nightInk)"/><path d="M50 7v86M7 50h86M22 18Q49 50 22 82M78 18Q51 50 78 82"/></g><path fill="#ffefad" d="m81 3 2 10 10 2-10 2-2 10-2-10-10-2 10-2z"/></svg>';
+const laneCrest='<svg class="prizeMark" viewBox="0 0 100 100" aria-hidden="true"><path fill="#be3e18" stroke="#f6ba56" stroke-width="3" d="M14 14l36-7 36 7-6 52-30 25-30-25Z"/><path fill="#ffdf8f" d="M50 23l8 16 18 2-13 13 3 18-16-9-16 9 3-18-13-13 18-2Z"/></svg>';
+function laneGift(elder,m){
+ const days=laneLog.days.length,done=hasGoldBall();
+ const earned=!!m?.prize||lanePaid();
+ let line,sub;
+ if(elder){
+  line=laneLog.crown?(m?.newTitle?'获得称号「扫地传人」':'已获称号「扫地传人」'):'赢下称号「扫地传人」';
+  sub=laneLog.crown?'称号已显示在大厅昵称下方':'打赢大爷，称号就挂在你的名字下'
+ }else{
+  line=m?.prize?'已到账<i></i>生涯升 1 级 · 修炼点 +2':earned?'今日首胜奖励已领':'首胜<i></i>生涯升 1 级 · 修炼点 +2';
+  sub=done?(m?.unwrapped?'新球「墨金」已上场':wearGoldBall()?'已装备「墨金」篮球':'已解锁「墨金」篮球'):
+   '累计赢 3 天送「墨金」篮球<span class="dayMarks" aria-label="已赢 '+days+' 天">'+[0,1,2].map(j=>'<i class="'+(j<days?'stamped':'')+'"></i>').join('')+'</span>'
+ }
+ if(!laneLive)line=elder?'赢下称号「扫地传人」':'生涯升 1 级 · 修炼点 +2';
+ if(!laneSaved||!writeOK)sub='存档暂时不可用，进度仅本次有效';
+ if(!laneLive)sub='展示模式 · 不保存奖励';
+ return '<div class="laneGift">'+(elder?laneCrest:laneMedal)+'<div><strong>'+line+'</strong><div>'+sub+'</div></div></div>'
 }
-function laneEnd(m,won){
- restoreTrial();
- const title=m.invited?'大爷约你打一场':won?m.laneId===7?'大爷服了':'挑战成功':'惜败';
- laneDesk(title,laneCards[m.laneId][0]+(m.ranked&&laneSaved?'　·　已记入本机榜':m.laneId===7?'　·　大院奇遇':'　·　练习'),
- '<section><article><small>本场比分</small><h3>'+m.score[0]+' ∶ '+m.score[1]+'</h3><p>'+recap(m)+'</p></article><aside><strong>场边话</strong><p>'+(m.invited?'我扫了这么多年地，今天想跟你过两招。':won?'下场见，可别手软！':Road.cast[laneCards[m.laneId][4]].tip)+'</p></aside></section>',
- btn('home','大厅')+laneButton(m.laneId===7?'menu':'today',m.laneId===7?'奇遇':'看榜')+laneReplay(m)+(m.invited?laneButton('menu','去赴约','gold'):laneButton('play','再战一场','gold',m.laneId)))
+function laneBill(i,m=null,won=false){
+ const elder=i===7,rival=laneRival(i),b=laneCards[i],paid=lanePaid();
+ const invite=m?.invited&&won&&!elder;
+ const label=elder?'大院奇遇':'每日挑战';
+ const mark=m?b.title:elder?'夜场单挑':paid?'今日已胜':'每天 0 点换一场';
+ const title=m?(won?elder?'大爷服了':'挑战成功':'惜败'):elder?'夜场之约':b.title;
+ const tip=m?(invite?'扫地大爷在大厅等你过招。':won?(elder?'“扫帚给你，明儿你来扫。”':m.unwrapped?'去裁缝铺，随时换回经典球。':m.prize?'修炼点能提升投篮、突破等属性。':laneLive?'今天的奖励已领，明天再来。':'这局打得漂亮！'):b.hint):b.hint;
+ const objective=m?'<span class="laneScore">'+m.score[0]+' <i>∶</i> '+m.score[1]+'</span>':b.objective;
+ const stamp=won?'本场赢家':elder?'夜场高手':i===0?'对手领队':'今日对手';
+ const name=won?(hero||draft).name:elder?'扫地大爷':rival.name;
+ const clean=String(name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const caption=won?'胜':elder?'约':'战';
+ const action=won&&m.prize?'train':won&&elder?'home':'play';
+ const text=action==='home'?'回大厅':action==='train'?'去修炼':m?'再战一场':elder?'应战':paid?'再战一场':'开始挑战';
+ const primary=action==='home'?btn('home',text+arrow,'gold laneStart'):laneButton(action,text+arrow,'gold laneStart',i);
+ const left='<div class="chapterHead">'+(action==='home'?'':btn('home',backIcon+'大厅'))+(m?laneReplay(m):'')+'</div>'+
+ '<div class="laneSignature"><span>'+caption+'</span><div><small>'+stamp+'</small><strong>'+clean+(i===0&&!won?'等三人':'')+'</strong></div></div>';
+ const bill='<div class="laneCopy"><div class="laneKicker"><strong>'+label+'</strong>'+mark+'</div>'+
+ '<div class="laneHeadline">'+title+'</div><div class="laneObjective">'+objective+'</div><div class="laneTip">'+tip+'</div>'+
+ laneGift(elder,m)+primary+'</div>';
+ laneChoice=i;
+ scenePage('brief laneBill',won?7:b.rival,left+bill)
 }
+function openDaily(){syncLane();laneBill(laneToday())}
+function openNightMenu(){syncLane();if(unlockedElder())laneBill(7);else goHome()}
+function laneEnd(m,won){restoreTrial();laneBill(m.laneId,m,won)}
 function nightAction(act,i){
  if(act==='night-replay')return playLaneFilm();
- if(act==='night-menu')return openNightMenu();
- if(act==='night-today')return openDaily();
- if(act==='night-pick')return openDaily(i);
- if(act==='night-play'&&laneCards[i]&&(i!==7||unlockedElder()||trialParams.has('master'))){
-  laneChoice=i;start(-8)
+ if(act==='night-ball'&&card==='clothes'&&hasGoldBall()){
+  laneLog.classic=!laneLog.classic;saveLane();return clothes(detail)
+ }
+ if(state!=='story'||card!=='brief laneBill'||laneChoice!==i)return;
+ if(act==='night-train'&&match?.prize){
+  if(!hero){hero=Road.make(draft.name,draft.num,draft.root,draft.look);persist()}
+  return profile()
+ }
+ if(act==='night-play'){
+  if(i!==7&&i!==laneToday())return openDaily();
+  if(i===7&&!unlockedElder())return goHome();
+  start(-8)
  }
 }
 
@@ -10068,10 +10217,7 @@ function endLast(m,won){
  const text=won?'我和阿炳约好，赢了比赛，就给大院装两盏灯。<br>这样天黑了，大家也能接着打。':'先变向，再从格斗键往下滑。<br>挡住这一拳，点格斗就能扣篮。';
  show('<div class="lastScore">'+m.score[0]+' <i>∶</i> '+m.score[1]+'</div><div class="lastTitle">'+headline+'</div><div class="lastText">'+text+'</div><footer>'+btn('home','回大厅')+btn('tryBall','再来一球')+btn('firstCourt',hero?'继续生涯':'故事从头说起','gold')+'</footer>')
 }
-function reportView(){
- const mark=key=>Math.round(performance.getEntriesByName?.('court:'+key)?.[0]?.startTime||0);
- show('<h2>本次试玩</h2><p>首帧 '+mark('first-render')+' ms　·　可操作 '+mark('interactive')+' ms</p><p>开赛 '+report.starts+'　完赛 '+report.finishes+'　首次得分 '+(report.first?report.first.toFixed(1)+' 秒':'—')+'</p><p>决胜球 '+report.trial+'　跳过 '+report.skips+'　进入生涯 '+report.story+'</p><p>比赛帧 '+report.frames+'　超过 50 ms 的帧 '+report.stalls+'</p><small>只在本页统计，刷新清零。独立存档不影响正式生涯。</small><footer>'+btn('home','回大厅','gold')+'</footer>')
-}
+
 if(isTrialPage){
  on('clutch',()=>openDaily());
  on('skipLast',()=>{report.skips++;goHome()});
@@ -10561,7 +10707,7 @@ document.onkeydown=e=>{
   return
  }
  if(code==='Escape'&&platformPage)return closeLeague();
- if(state==='story'&&code==='Escape'){hero&&card!=='quickPick'?enterYard():goHome();return}
+ if(state==='story'&&code==='Escape'){hero&&card!=='quickPick'&&card!=='brief laneBill'?enterYard():goHome();return}
  if(code==='Escape'){if(state==='play')pause();else if(state==='pause')resume();else goHome();return}
  if(state!=='play'||(!direction&&!cmd))return;
  usingKeys=true;
@@ -10851,7 +10997,7 @@ gallery.onpointerup=gallery.onlostpointercapture=gallery.onpointercancel=e=>{
 };
 // Local career hub. Test previews never touch a user's save or collection.
 let warnedStore=false,hero=null,writeOK=true,draft={name:Road.defaultName(),num:1,root:0,look:Looks.preset()},yard=null,card='',pending=-1,detail=0;
-try{if(laneLive)hero=Road.load(laneStore);else if(!rehearsal)hero=Road.load(saves)}catch{}
+try{if(laneLive){hero=Road.load(laneStore);syncLane()}else if(!rehearsal)hero=Road.load(saves)}catch{}
 let toastTimer,platformPage='',resumeAt='home',nameTyped=false;
 const crest=i=>'<i class="crest" style="--mx:'+i%3*50+'%;--my:'+Math.floor(i/3)*50+'%"></i>';
 function flash(message,id=-1){
@@ -10875,11 +11021,11 @@ function honor(m){
 // save here. Stop the loop while any menu, demo, or real game owns the screen.
 let lobbyScene=null,lobbyDrag=null,lobbyAt=0,lobbyFacing=.19;
 function refreshHome(){
- const player=hero||{...draft,xp:0,color:0},rank=hero?.rank||0;
+ if(isTrialPage)laneHome();const player=hero||{...draft,xp:100*laneLog.days.length,color:0},rank=hero?.rank||0;
  $('playerKit').innerHTML=shirt(outfit(player));
  $('lobbyName').textContent=player.name;
- $('lobbyTitle').textContent=hero?Road.badges(hero):'无名小卒';
- $('lobbyLv').textContent='Lv.'+(hero?Road.level(hero):1);
+ $('lobbyTitle').textContent=laneLog.crown?'扫地传人':hero?Road.badges(hero):'无名小卒';
+ $('lobbyLv').textContent='Lv.'+Road.level(player);
  $('xpBar').style.width=player.xp%100+'%';
  $('lobbyXP').textContent=player.xp%100+' / 100 XP';
  $('journey').setAttribute?.('aria-label',titleTag());
@@ -11045,7 +11191,7 @@ saves.onStatus(status=>{
 const titleTag=()=>hero?'继续生涯':'江湖生涯';
 function persist(completed){
  const previous=writeOK;
- if(laneLive){writeOK=Road.save(hero,laneStore);if(!writeOK)laneSaved=false}
+ if(laneLive){laneXP(hero);writeOK=Road.save(hero,laneStore);if(!writeOK)laneSaved=false}
  if(!rehearsal)try{writeOK=Road.save(hero,saves)}catch{writeOK=false}
  honor(completed);
  if(previous&&!writeOK)flash('存档失败，请勿关闭游戏')
@@ -11206,7 +11352,8 @@ function scenePage(name,pic,markup,venue=0,stage=-1){
  const wearer=hero||{...draft,color:0};
  const actor=name==='fitting'?{...wearer,look:fitting}:wearer;
  if(name==='fitting'&&!hero&&!nameTyped)actor.name=Road.defaultName(fitting);
- if(name==='quickPick'){
+ if(name==='brief laneBill')sceneCard=lanePortrait(actor,pic);
+ else if(name==='quickPick'){
   if(!keep||sceneCard.school!==prefs.school)sceneCard=new SchoolPreview(actor,prefs.school)
  }else if(name==='brief originFilm')sceneCard=new OriginScene(actor,stage);
  else if(name==='brief reel dojo')sceneCard=new Sparring(actor,pic);
@@ -11216,7 +11363,7 @@ function scenePage(name,pic,markup,venue=0,stage=-1){
  }
  else if(!keep)sceneCard=new Warmup(actor,name,pic,venue);
  else sceneCard.uniform[0]=outfit(actor);
- show('<div class="chapter '+name+'">'+markup+'</div>');
+ sceneCard.inkBall=wearGoldBall();show('<div class="chapter '+name+'">'+markup+'</div>');
  if(stage>=0&&review&&name==='brief'){
   for(const [cls,label] of [['prevClip','上一战'],['nextClip','下一战']])panel.querySelector('.'+cls)?.setAttribute('aria-label',label)
  }
@@ -11324,7 +11471,7 @@ function enterYard(){
  if(!hero)return goHome();
  clear();cancelAnimationFrame(film);
  try{view??=createView($('court'));view.resize()}catch{goHome();show('<h2>需要 WebGL 2</h2>'+btn('home','返回'));return}
- yard??=new Yard(hero,ballCue);yard.apply(hero);yard.path=-1;yard.arrival=null;
+ yard??=new Yard(hero,ballCue);yard.apply(hero);yard.inkBall=wearGoldBall();yard.path=-1;yard.arrival=null;
  match=yard;card='';state='yard';pending=-1;
  home.hidden=overlay.hidden=$('showcase').hidden=$('sound').hidden=true;
  hud.classList.toggle('walking',true);hud.hidden=$('neighborhood').hidden=false;
@@ -11507,7 +11654,7 @@ function clothes(index=hero.wear){
  const owned=Road.gift(hero,index),it=items[C[index]?.gift];
  const desc=it?it.name+'　'+(owned?it.desc:'击败'+C[index].name+'后永久解锁。'):'战胜对手永久解锁信物，可在这里随时换选。';
  sheet('clothes',7,'裁缝铺　#'+Road.jerseyNo(hero.num),ribbon('出战行装',cb('looks','改造型　›',0,'restyle')),
-  '<div class="tabs">'+tab+'</div><p class="scout">通关第 4、9、16 战解锁新配色</p>'+
+  '<div class="tabs">'+tab+'</div><p class="scout">'+(hasGoldBall()?laneButton('ball','篮球 · '+(wearGoldBall()?'墨金':'经典')+'　切换 ⇄','changeBall'):'通关第 4、9、16 战解锁新配色')+'</p>'+
   '<div class="allies gifts">'+list+'</div><p class="clue">'+desc+'</p><p>生涯开场带一件　'+(items[C[hero.wear]?.gift]?.name||'无')+'　·　徒手赛除外</p>',
   foot(cb('wear','卸下信物',-1),owned?cb('wear','装备信物',index,'gold'):cb('yard','回大院',0,'gold')));
  detail=index
@@ -11584,7 +11731,7 @@ function seasonResult(){
  if(m.tape?.best)extra+=laneReplay(m);
  if(extra&&saves.status()==='pending')extra=extra.replace('<button ','<button hidden data-waiting ');
  const line=s.team?m.players.filter(p=>!p.team).map(p=>m.uniform[p.i].name.slice(0,3)+' '+m.scorers[p.i]).join('　'):'';
- const hint=m.invited?'扫地大爷在大厅等你。去「大院奇遇」赴约。':m.firstMagic&&r.won?'阿炳递来一张招帖。「咱俩要是拿了冠军，奖金够给大院装两盏灯！」':r.won?s.after:s.index===0&&!m.stats.hits?
+ const hint=m.invited?'扫地大爷在大厅等你。点「大爷约战」赴约。':m.firstMagic&&r.won?'阿炳递来一张招帖。「咱俩要是拿了冠军，奖金够给大院装两盏灯！」':r.won?s.after:s.index===0&&!m.stats.hits?
   (usingKeys?'先按 '+keyLabels().move+' 突破，靠近篮筐按 '+keyLabels().shot+'。':fixed()?'先点「变向」，靠近篮筐再点「投篮」。':'先点「突破」，靠近篮筐再点「投篮」。'):C[s.rival].tip;
  const message='<div class="closingLine">'+hint+'</div>';
  const detail=r.joined?C[s.join].name+'入队　·　'+Arts.styles[s.join].name:line||'挑战　'+Road.missions[s.feat][0]+(r.feat?'　已完成':'　未完成');
@@ -11663,7 +11810,7 @@ const litPreview=rehearsal&&window.location.search.split(/[?&]/).includes('light
 const review=S[requested-1]?requested:litPreview?S.length:0;
 function lobbyPlayerScene(){
  const lobby=new Warmup(hero||{...draft,color:0},'lobby',7,0);
- if(isTrialPage){lobby.lit=laneNight();home.classList.toggle('litLane',lobby.lit)}
+ if(isTrialPage){lobby.lit=laneNight();lobby.inkBall=wearGoldBall();home.classList.toggle('litLane',lobby.lit)}
  lobby.emit=(_text,id,strength)=>sound(id,strength*.36);
  return lobby
 }
@@ -11736,6 +11883,7 @@ if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);
  if(isTrialPage){
   if(trialParams.has('first'))laneFirst();
+  else if(trialParams.has('elder'))openNightMenu();
   else if(trialParams.has('daily'))openDaily();
   else if(trialParams.has('master')){laneChoice=7;start(-8)}
   else if(trialParams.has('last'))start(-9);
