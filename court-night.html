@@ -1418,10 +1418,8 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #panel.result footer .laneReplay{flex:1.3}
 #game[data-trial] #trialBar button{white-space:nowrap}
 /* The opposite half of the live court holds a single pre-game challenge. */
-#game[data-trial] #trialBar #gazette[hidden]{display:none}
 #game[data-trial] #clutch{gap:.64em;font-size:1.14em;letter-spacing:.06em;background:var(--red)}
 #game[data-trial] #clutch small{margin:0;color:#ffe097;font-size:.78em;letter-spacing:.02em}
-#game[data-trial] #gazette{font-size:1.02em}
 #panel .laneBill{
  overflow:hidden;isolation:isolate;
  background:linear-gradient(0deg,#031411f7,transparent 32%,transparent 80%,#07151070),
@@ -1471,13 +1469,34 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  .laneObjective{font-size:1.37em}
  .laneTip{font-size:1.08em}
  #game[data-trial] #clutch{gap:.29em;font-size:1.04em}
- #game[data-trial] #gazette{font-size:.94em}
 }
 @media (prefers-reduced-motion:no-preference){
  .laneHeadline{animation:inkSweep .28s ease-out both}
  .laneSignature{animation:laneSign .34s ease-out both}
  @keyframes inkSweep{from{opacity:0;transform:skew(-13deg) translateX(.7em)}}
  @keyframes laneSign{from{opacity:0;transform:rotate(-8deg) translateX(-1.2em)}}
+}
+#neighborhood #stop5{
+ position:absolute;top:0;left:0;display:flex;gap:.4em;align-items:center;white-space:nowrap;
+ font:850 1.17em/1.4 var(--print);letter-spacing:.07em;padding:.33em .86em .61em .59em;
+ color:#ffe8ac;background:linear-gradient(103deg,#071914ed,#12352d);
+ clip-path:polygon(0 0,100% 0,100% 66%,93% 83%,56% 83%,50% 100%,45% 83%,0 83%);border-top:2px solid #f4c16b;
+ pointer-events:auto;touch-action:manipulation
+}
+#neighborhood #stop5[hidden]{display:none}
+#neighborhood #stop5 i{background:#ffdc8d;color:#342114;font:900 .67em/1.16 system-ui;border-radius:.37em;padding:0 .34em;letter-spacing:.06em}
+#panel .monkTalk{background:linear-gradient(0deg,#071a17c9,transparent 25%),linear-gradient(100deg,transparent 23%,#061a1650 38%,#051813e8 57%,#051612f2)}
+.monkCopy{position:absolute;left:47.5%;right:calc(4% + var(--pad));top:21%;bottom:15%;display:grid;align-items:center;grid-template-rows:22% 37% 19% 22%;color:#fff2d2;text-shadow:0 .15em .3em #03120e}
+.monkName{font:900 2.9em/1.14 var(--print);letter-spacing:.1em;color:#ffe6a3;transform:skew(-6deg)}
+.monkName:before{content:"";display:inline-block;width:.2em;height:.85em;margin-right:.43em;transform:skew(-9deg);background:var(--red)}
+.monkLine{font:680 1.46em/1.62 system-ui;max-width:16em;text-wrap:balance}
+.monkRule{display:flex;align-items:center;gap:1.1em;color:#e5e7d7;font:700 1.12em/1.4 system-ui;border-top:1px solid #eec97840;padding-top:.6em;align-self:start}
+.monkRule b{color:#ffcf7a;font-weight:750}
+.monkReply{display:grid;grid-template-columns:39fr 61fr;gap:.96em;height:95%;padding-top:.4em}
+#panel .monkReply button{min-height:0;height:100%;font:900 1.32em/1 var(--print);letter-spacing:.13em;clip-path:var(--cut);padding:0}
+#panel .monkReply button:not(.gold){background:#254239aa;color:#ffe3a3;border-block:1px solid #cabb8773}
+@media(max-aspect-ratio: 8/5) and (orientation:landscape),(min-aspect-ratio: 5/8) and (orientation:portrait){
+ .monkCopy{left:44%;right:var(--pad);font-size:.88em}
 }
 </style>
 <section id="identityCover" role="alertdialog" aria-modal="true" aria-labelledby="identityTitle" hidden>
@@ -1521,7 +1540,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
    <button id="stop2">济生堂<small>拜师</small></button><button id="stop3">茶摊<small>搭档</small></button><button id="stop4">裁缝铺<small>换装</small></button>
   </nav>
   <nav id="shortcuts" hidden><button id="atlas">江湖路</button><button id="restyle">改造型</button><button id="exitRoad">返回封面</button></nav>
-  <button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
+  <button id="stop5" hidden aria-label="与扫地僧交谈"><i>•••</i>扫地僧</button><button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
   <button id="trip"></button><small id="roadSave"></small>
  </div>
  <div id="pad"></div><div id="stick"><div></div></div>
@@ -1530,7 +1549,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
   <small>A</small></button><button id="guard"><span>格挡</span><small>Shift</small></button><button id="shot"><span>投篮</span><small>S</small></button><button id="move"><span>变向</span><small>D</small></button><div id="easyPreview" hidden></div><div id="burstCue" hidden>点格斗放大招</div><button id="pass"><span>传球</span><small>W</small></button><button id="super"><span>绝技</span><small>空格</small></button></div>
 </section>
 <section id="home" aria-label="功夫篮球">
- <div id="trialBar"><button id="clutch">每日挑战 〉</button><button id="gazette">大院奇遇</button></div><div id="courtSun" aria-hidden="true"></div>
+ <div id="trialBar"><button id="clutch">每日挑战 〉</button></div><div id="courtSun" aria-hidden="true"></div>
  <div id="spinLobby" aria-label="左右拖动旋转球员">
   <svg viewBox="0 0 300 45" aria-hidden="true" fill="none" stroke="currentColor"><path d="M8 9Q32 33 120 36m60 0q88-3 112-27" stroke-width="1.6"/><path d="m3 4 17 6-8 3-3 7zm294 0-17 6 8 3 3 7z" fill="currentColor" stroke="none"/></svg>
  </div>
@@ -4492,9 +4511,9 @@ class Yard extends Arena{
 
 // Trial-only rules. Existing match, combat and career resolution remain authoritative.
 function laneMatch(id,player,emit){
- const {goal,seconds,rival}=laneCards[id],m=new QuickGame(id===0?2:1,0,id>=6,emit,-1,player.root);
- m.laneId=id;m.goal=goal;m.time=seconds;m.energy=id===4?84:60;
- m.uniform=[outfit(player),laneRival(id)];Arts.set(m,m.players[1],rival);
+ const {goal,seconds,rival}=id===7?monkMatch:laneCards[id],m=new QuickGame(id===0?2:1,0,id>=6,emit,-1,player.root);
+ m.laneId=id;m.monkDuel=id===7;m.goal=goal;m.time=seconds;m.energy=id===4?84:60;
+ m.uniform=[outfit(player),m.monkDuel?monkKit:laneRival(id)];Arts.set(m,m.players[1],rival);
  m.drops=[];m.nextDunk=Infinity;m.nextScroll=[Infinity,Infinity];m.supply=()=>{};
  if(id===0){
   // One playable side, no pass cursor. The extra two defenders cut off the wings.
@@ -4559,13 +4578,13 @@ function lanePlay(m,opener,lit){
   const first=this.opener&&!this.crossed;
   const ambush=q.predicted===side&&q.readTo>this.elapsed;
   const sold=q.vx*side<-.95||q.predicted===-side&&q.readTo>this.elapsed;
-  q.predicted=side;q.readTo=this.elapsed+(this.laneId===7?18:8);
+  q.predicted=side;q.readTo=this.elapsed+(this.monkDuel?18:8);
   if(first||sold&&!ambush&&!(q.braced>this.elapsed)){
    q.stun=first?1.12:.43;q.pushX=-side*(first?4.4:3);q.contact=q.contactDuration=.32;q.braced=this.elapsed+3;
    q.windup=null;q.waitAI=Math.max(q.waitAI,q.stun+.26);
    if(first){this.crossed=true;this.magicReady=true;this.say('绝技初醒','power')}
    else{this.gain(8);this.say('晃开了！','dash')}
-  }else if(ambush&&(this.laneId===7||this.hard||q.art?.id===1)){
+  }else if(ambush&&(this.monkDuel||this.hard||q.art?.id===1)){
    q.pushX=side*2.4;q.braced=this.elapsed+.62;
    call(this.uniform[q.i]?.name||'对手','又走这边？')
   }
@@ -4610,7 +4629,7 @@ function lanePlay(m,opener,lit){
     const dx=o.x+(p.i===2?-1:1)*1.04-p.x,dz=o.z*.63-p.z,l=Math.max(1,Math.hypot(dx,dz));
     return [dx*3.7/l,dz*3.7/l]
    }
-   if(this.laneId===7&&o.punch&&!o.punch.landed&&gap<1.65&&!(p.readFist>this.age)){
+   if(this.monkDuel&&o.punch&&!o.punch.landed&&gap<1.65&&!(p.readFist>this.age)){
     p.redirectUntil=this.age+.25;p.readFist=this.age+3.6;call('扫地大爷','着急了，小朋友。')
    }
    if(this.opener&&!this.crossed&&this.elapsed<3.2&&gap>1.33)return [0,0];
@@ -4677,11 +4696,11 @@ const laneCards=[
  [6,65,3,'扣篮决胜','只有扣篮算分，先拿 6 分。','冲到篮下，按住「投篮」起扣。','只算扣篮 · 先拿 6 分'],
  [9,70,5,'真气沸腾','三倍集气，先拿 9 分。','真气满了，点「格斗」放绝技。','三倍真气 · 先拿 9 分'],
  [7,55,4,'五秒快攻','每次进攻只有 5 秒，先拿 7 分。','接球就走，超时会丢球。','5 秒出手 · 先拿 7 分'],
- [9,75,6,'巷口擂台','单挑卫冕球王，先拿 9 分。','他会预判，试试换一边突破。','高手单挑 · 先拿 9 分'],
- [7,80,1,'扫地大爷','单挑，谁先拿 7 分谁赢。','“球场我扫的，哪儿好走我最清楚。”','扫地大爷 · 先拿 7 分']
+ [9,75,6,'巷口擂台','单挑卫冕球王，先拿 9 分。','他会预判，试试换一边突破。','高手单挑 · 先拿 9 分']
 ].map(([goal,seconds,rival,title,objective,hint,hud])=>({goal,seconds,rival,title,objective,hint,hud}));
-const elderKit={...Road.cast[1],name:'扫地大爷',no:'00',color:0x495c73,...Looks.wear(Looks.preset(4,4,182,1))};
-const laneRival=i=>i===7?elderKit:Road.cast[laneCards[i].rival];
+const monkMatch={goal:7,seconds:80,rival:1,hud:'扫地僧 · 先拿 7 分'};
+const monkKit={...Road.cast[1],name:'扫地僧',monk:true,no:'00',color:0x495c73,...Looks.wear(Looks.preset(4,4,182,1))};
+const laneRival=i=>Road.cast[laneCards[i].rival];
 
 </script><script>window.courtBoot?.stage(27,"正在读取生涯")</script>
 <script>'use strict';
@@ -5846,7 +5865,7 @@ function createView(canvas,art=createCourtArt()){
   camera.position.set(x*.79,4.62+z*.098,11.48+Math.max(0,z-4.4)*.91);
   camera.lookAt(x*.61,1.22,2.35+z*.37);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   circle.position.set(x,.044,z);circle.scale.setScalar(.89);
-  if(marker)marker.hidden=true
+  if(marker)marker.hidden=true;monkPin(m)
  }
  // Models belong to people, while tactics, possession and jerseys use court slots.
  const actors=[];
@@ -5855,10 +5874,10 @@ function createView(canvas,art=createCourtArt()){
   for(const p of m.players){
    if(p.out||m.walkOn&&!m.duel&&!m.photo&&p.i!==m.focus)continue;
    const u=m.uniform?.[p.i],idx=u?.model??p.i,cut=u?.cut??[5,1,2,3][p.i],frame=u?.body??1;
-   const key=idx*64+cut*4+frame;
+   const key=idx*64+cut*4+frame+(u?.monk?2048:0);
    if(actors[p.i]?.key===key)continue;
    const old=actors[p.i];
-   actors[p.i]=makeActor(idx,cut,frame);
+   actors[p.i]=makeActor(idx,cut,frame,!!u?.monk);
    actors[p.i].key=key;
    old?.dispose()
   }
@@ -6040,7 +6059,7 @@ function createView(canvas,art=createCourtArt()){
   const nodes=[],xyz=[],normal=[],indices=[],colors=[],weights=[],bones=[],dye=[];
   const main=new T.Color(cloth),side=new T.Color(0x54ceef);
   root.traverse(o=>{
-   if(!o.isMesh||o.material.map||o.material.transparent)return;
+   if(!o.isMesh||o.userData.skipKit||o.material.map||o.material.transparent)return;
    const g=o.geometry,a=g.attributes,offset=xyz.length/3;
    for(let j=0;j<a.position.count;j++){
     const n=V().fromBufferAttribute(a.normal,j),pt=V().fromBufferAttribute(a.position,j);
@@ -6732,7 +6751,7 @@ function createView(canvas,art=createCourtArt()){
    return offsets
   }
  }
- function makeActor(i,cut,frame){
+ function makeActor(i,cut,frame,monk=false){
   const foe=i%2,female=i>=8;
   const skin=[0xe8a881,0xd08c64,0xd79b73,0xa96d4a,0xb77d5a,0xd69a76,0xac6947,0xc98b64,0xf8bd97,0xf0b490,0xe2a681,0xf3bda0][i],cloth=foe?0xd2211c:0xffb800,trim=foe?0x501216:0x141c29,edge=0xfff0ca;
   const root=group(scene),body=group(root),head=group(body,0,.704,.031),shade=shadow(1.32);
@@ -7137,8 +7156,9 @@ function createView(canvas,art=createCourtArt()){
    arms.push({s,shoulder,wrist,band,elbow:group(root),hand:group(root),normal:V(),tangent:V(),control:0})
   }
   for(let piece of [head,body,...tails,...legs.map(l=>l.foot)])batchDetails(piece);
+  const vest=monk?monkCloth(root,body,head,legs,arms):null;
   const kit=skinActor(root,cloth,foe),rig=bindHuman(root,body,head,arms,legs,skin,i,frame);
-  const gear=dress(root,body,legs,arms);
+  const gear=dress(root,body,legs,arms),broom=monk?makeBroom(root):null;
   // Analytic two-link IK. Project the previous bend onto the new limb
   // plane near singularities. Preserve the target for a ball grip or a
   // planted ankle even when the original animation exceeds natural reach.
@@ -8037,6 +8057,7 @@ function createView(canvas,art=createCourtArt()){
     l.hand.quaternion.setFromUnitVectors(up,b.clone().sub(mid).normalize());
     span(l.wrist,mid.clone().lerp(b,.626),b);span(l.band,mid.clone().lerp(b,.66),mid.clone().lerp(b,.74))
    }
+   if(monk){vest(broom,p.cue);rig(p,m,fightPose,blend?delta:0);gear.pose(p,m,t,ext);return}
    const slot=p.i,uniform=m.uniform?.[slot],small=mobile&&slot>0&&!m.walkOn&&!m.demo&&!m.portrait;
    const label=(small?'small':'large')+(uniform?(m.photo||m.teamShot?'team':'')+slot+uniform.name+uniform.no+uniform.color+(uniform.club||''):'');
    if(label!==printed){
@@ -8137,9 +8158,9 @@ function createView(canvas,art=createCourtArt()){
   }
   if(m.poster){
    const k=m.scale(m.owner),{x,z}=m.owner;
-   camera.fov=34+Math.max(0,1.65-aspect)*6;
+   camera.fov=(m.monkScene?38:34)+Math.max(0,1.91-aspect)*13;
    camera.position.set(x+.07*lean,1.11*k,z+2.93*k);
-   camera.lookAt(x,1.105*k,z);camera.setViewOffset(W,H,W*.245,0,W,H);
+   camera.lookAt(x,1.105*k,z);camera.setViewOffset(W,H,W*(.245+Math.min(.045,Math.max(0,1.86-aspect)*.19)),0,W,H);
    camera.updateProjectionMatrix();return
   }
   if(m.walkOn==='lobby'){
@@ -8250,6 +8271,109 @@ function createView(canvas,art=createCourtArt()){
    buf.needsUpdate=true
   }
  }
+ // One resident, independent of the four playable slots. No new downloads.
+ let sweeper;
+ function showMonk(m){
+  const p=m.resident;
+  if(!sweeper&&p)sweeper=makeActor(monkKit.model,monkKit.cut,monkKit.body,true);
+  if(!sweeper)return;
+  sweeper.root.visible=sweeper.shade.visible=!!p;
+  if(p){
+   const swing=Math.sin(m.elapsed*1.97),bend=Math.cos(m.elapsed*3.94);
+   p.cue={sweep:true,fists:true,hip:.905-.009*bend,lean:.26+.04*bend,turn:.15*swing,
+    shift:.035*swing,gaze:.14*swing,nod:.27,spread:.206,stagger:.09,
+    right:[-.127+.049*swing,1.309,.405],left:[.023+.144*swing,1.008,.472+.017*bend]};
+   sweeper.pose(p,m)
+  }
+  sweeper.gear.bar.visible=false
+ }
+ function monkPin(m){
+  if(!m.resident||!marker)return;
+  const pin=document.getElementById('stop5');
+  if(!pin)return;
+  const a=V(m.resident.x,1.918,m.resident.z).project(camera);
+  pin.hidden=!!(m.action||m.charge!==null||m.path>=0||!document.getElementById('shortcuts').hidden||!document.getElementById('routeList').hidden);
+  if(pin.hidden)return;
+  const x=cap((1+a.x)*W*.5,Math.min(78,W*.13),W-Math.min(78,W*.13));
+  const y=cap((1-a.y)*H*.5,H*.28,H*.73);
+  pin.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) translate(-50%,-100%)'
+ }
+ function makeBroom(root){
+  const tool=group(root);
+  tube(tool,0x946030,V(0,.21,0),V(0,1.675,0),.018,.015);
+  for(let h of [.35,.61,.89,1.13,1.46,1.66])tube(tool,0xd6a562,V(0,h,0),V(0,h+.015,0),.019);
+  for(let j=-14;j<=14;j++){
+   const u=j/14,z=.026*Math.sin(j*2.4);
+   tube(tool,[0xbd883a,0xffd682,0xbc8141,0xddaf57][(j+16)%4],
+    V(.158*u,Math.abs(u)*.018,z),V(.026*u,.342,z*.46),.013,.006)
+  }
+  for(let h of [.209,.245,.294])oval(tool,0x68371b,0,h,0,.176-.435*h,.013,.039);
+  batchDetails(tool);return tool
+ }
+ function monkCloth(root,body,head,legs,arms){
+  // Keep the shared skin, joint targets and shoes. Replace the kit on this rig only.
+  root.traverse(o=>{
+   if(o.isMesh&&!legs.some(l=>o.parent===l.foot)){o.visible=false;o.userData.skipKit=true}
+  });
+  const robe=group(body),chin=group(head),slate=0x73838a,trim=0x323f49,hemp=0xc89a60;
+  form(robe,slate,[[-.233,.299,.208],[-.205,.296,.216],[-.018,.239,.178],[.09,.208,.17],[.145,.221,.17],[.36,.248,.177],[.449,.23,.163],[.491,.199,.146],[.536,.107,.104],[.55,.077,.083]],40,(point,a,j)=>{
+   const drape=1+.027*Math.sin(a*16+point.y*4)*(j<3?1:.46);
+   point.x*=drape;point.z*=drape
+  });
+  form(robe,trim,[[.016,.246,.189],[.06,.241,.185],[.12,.225,.181],[.127,.218,.172]],32);
+  form(robe,hemp,[[.061,.245,.189],[.074,.244,.189]],32);
+  const piping=(c,r,...pts)=>{for(let i=1;i<pts.length;i++)tube(robe,c,V(...pts[i-1]),V(...pts[i]),r)};
+  piping(trim,.023,[-.095,.527,.072],[-.075,.431,.16],[.089,.259,.167],[.181,.122,.096]);
+  piping(0xd1c5a3,.026,[.091,.52,.079],[.052,.429,.162],[-.133,.24,.145],[-.186,.123,.087]);
+  piping(trim,.016,[.112,.518,.092],[.075,.429,.17],[-.114,.23,.163],[-.162,.123,.116]);
+  for(let j=0;j<=20;j++){
+   const angle=j*PI/20;
+   oval(robe,j%5?0x522b19:0xb07135,.151*Math.cos(angle),.508-.24*Math.sin(angle),.097+.115*Math.sin(angle),.021)
+  }
+  oval(robe,hemp,0,.23,.207,.018,.029,.015);
+  form(chin,0xd9d5c2,[[-.238,.006,.009,.135],[-.183,.032,.024,.116],[-.134,.051,.032,.092],[-.097,.065,.036,.066],[-.076,.056,.023,.067]],22);
+  for(let s of [-1,1]){
+   const strand=oval(chin,0xe5dfcd,s*.025,-.08,.109,.035,.011,.012);strand.rotation.z=-s*.26;
+   tube(chin,0xf9eed7,V(.019*s,-.118,.113),V(.011*s,-.209,.141),.008,.002)
+  }
+  batchDetails(chin);batchDetails(robe);
+  const parts=[];
+  const cover=(from,to,c,a,b,start=0,end=1)=>{
+   const o=tube(root,c,V(),up,a,b),u=V(),v=V();
+   parts.push(()=>span(o,u.lerpVectors(from,to,start),v.lerpVectors(from,to,end)))
+  };
+  for(const l of legs){
+   const k=l.knee.position,f=l.foot.position;
+   cover(l.hip,k,trim,.149,.119);oval(l.knee,trim,0,0,0,.12);
+   cover(k,f,trim,.119,.076,0,.76);
+   cover(k,f,0xaba68b,.077,.057,.61,1);
+   for(let v of [.64,.76,.88])cover(k,f,0x555857,.081-(v-.64)*.063,.08-(v-.64)*.063,v,v+.042)
+  }
+  for(const a of arms){
+   const s=a.shoulder.position,e=a.elbow.position,h=a.hand.position;
+   oval(a.shoulder,slate,0,0,0,.114,.116,.115);
+   cover(s,e,slate,.114,.095);oval(a.elbow,slate,0,0,0,.096);
+   cover(e,h,slate,.095,.082,0,.77);cover(e,h,trim,.086,.085,.70,.82);
+   cover(e,h,hemp,.087,.086,.715,.74)
+  }
+  const axis=V();
+  return (tool,cue)=>{
+   for(const set of parts)set();
+   tool.visible=!!cue?.sweep;
+   if(!tool.visible)return;
+   const top=arms[0].hand.position,lower=arms[1].hand.position;
+   if(cue.fists){
+    axis.subVectors(top,lower).normalize();
+    tool.position.copy(lower).addScaledVector(axis,-(lower.y-.036)/Math.max(.1,axis.y));
+    tool.position.z+=.055
+   }else{
+    axis.set(.051,1,-.063).normalize();
+    tool.position.copy(top).addScaledVector(axis,-(top.y-.031)/axis.y);
+    tool.position.z+=.046
+   }
+   tool.quaternion.setFromUnitVectors(up,axis)
+  }
+ }
 
  function render(m,dt){
   brush?.reset();
@@ -8289,7 +8413,7 @@ function createView(canvas,art=createCourtArt()){
   tell(m);
   if(prev!==m||m.grace>.57&&driveView>.2){prev=m;pulse=0;trigger=false;camX=m.size===2?0:-.84;camZ=1.77;close=driveView=sideView=0;trail.forEach(o=>o.visible=false)}
   if(m.full)broadcast(m,dt);
-  callPlayers(m);
+  showMonk(m);callPlayers(m);
   actors.forEach((o,i)=>{
    const shown=!!m.players[i]&&!m.players[i].out&&(!m.walkOn||m.duel||m.photo||i===m.focus)&&(m.demo===6?m.user.i===i:!m.demo||!i||m.demo===2||m.demoGuard&&i===1||m.demo===7&&i===2);
    o.root.visible=o.shade.visible=shown;
@@ -9733,7 +9857,7 @@ function locker(page='main'){
  let inner;
  if(page==='main'){
   const team=(name,score)=>'<div class="club"><strong>'+score+'</strong><span>'+name+'</span></div>';
-  inner='<header>'+btn(match.stage?'c-yard':'home',leave+'退出')+'<span>'+heading+'</span>'+btn('options',tune+'设置')+'</header>'+
+  inner='<header>'+btn(match.stage||match.monkDuel?'c-yard':'home',leave+'退出')+'<span>'+heading+'</span>'+btn('options',tune+'设置')+'</header>'+
    '<div class="scoreline">'+team(match.stage?'我方':'龙门',match.score[0])+'<time>'+time+'</time>'+team(match.stage?.team?opponent(match.stage):match.stage?C[match.stage.rival].name:'虎门',match.score[1])+'</div>'+resume+
    '<nav>'+btn('bag',icon(1)+'本局道具'+(count?'<sup>'+count+'</sup>':''))+btn('inspect',face+'球员')+btn('guide',icon(0)+'招式')+btn('book',icon(5)+'道具图鉴')+'</nav>'
  }else{
@@ -9927,21 +10051,20 @@ const laneLive=isTrialPage&&!/[?&](stage|opening|archive|female|rules|skills|lig
 const laneDay=()=>Math.floor((Date.now()+28800000)/86400000);
 const laneToday=(day=laneDay())=>((day+1)%7+7)%7;
 const laneHour=()=>new Date(Date.now()+28800000).getUTCHours();
-const laneLog={best:[],day:0,wins:0,clean:0,threes:0,knocks:0,elder:false,crown:false,days:[],classic:false};
+const laneLog={best:[],day:0,crown:false,days:[],classic:false};
 let laneChoice=0,laneSaved=true;
 function readLane(){
  if(!laneLive)return;
  try{
   const raw=JSON.parse(laneStore.getItem('ledger')||'null');
   if(!raw)return;
-  for(const k of ['day','wins','clean','threes','knocks'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)laneLog[k]=raw[k];
-  for(const k of ['elder','crown','classic'])laneLog[k]=raw[k]===true;
+  if(Number.isSafeInteger(raw.day)&&raw.day>0)laneLog.day=raw.day;
+  for(const k of ['crown','classic'])laneLog[k]=raw[k]===true;
   if(Array.isArray(raw.best))laneLog.best=raw.best.filter(r=>Array.isArray(r)&&r.length===5&&r.every(Number.isFinite)).slice(0,3);
   const days=Array.isArray(raw.days)?raw.days.filter(day=>Number.isSafeInteger(day)&&day>0):[];
   // A first win already recorded on the old page still counts.
   if(!raw.days&&laneLog.day>0&&laneLog.day<=laneDay()&&laneLog.best.some(r=>r[0]===1))days.push(raw.day);
   laneLog.days=[...new Set([...laneLog.days,...days])];
-  if(laneLog.days.length)laneLog.elder=true;
   if(!raw.days&&days.length)saveLane()
  }catch{laneSaved=false}
 }
@@ -9962,14 +10085,17 @@ function syncLane(){
  if(hero&&laneXP(hero))writeOK=Road.save(hero,laneStore)
 }
 function laneNight(){return trialParams.has('night')||!!(hero&&(hero.history.length||hero.rank===Road.stages.length))}
-function unlockedElder(){return trialParams?.has('elder')||trialParams?.has('master')||laneLog.elder||laneLog.clean>=3||laneLog.threes>=5||laneLog.knocks>=5||laneHour()>=22||laneHour()<5}
 const hasGoldBall=()=>trialParams?.has('gold')||laneLog.days.length>=3;
 const wearGoldBall=()=>hasGoldBall()&&!laneLog.classic;
 const lanePaid=()=>laneLog.days.includes(laneDay());
 function laneRecord(m,won){
- if(!laneLive||!m.finished||m.counted||m.practice>=0||m instanceof LastBall||m.laneId!==undefined&&!m.ranked&&m.laneId!==7)return;
+ if(!laneLive||!m.finished||m.counted||m.practice>=0||m instanceof LastBall||!m.ranked&&!m.monkDuel)return;
  m.counted=true;syncLane();
- const s=laneLog,was=s.elder||m.laneId===7;
+ const s=laneLog;
+ if(m.monkDuel){
+  if(won){m.newTitle=!s.crown;s.crown=true;saveLane()}
+  return
+ }
  if(m.ranked){
   if(s.day!==m.day){s.best=[];s.day=m.day}
   s.best.push([won?1:0,m.score[0]-m.score[1],m.score[0],m.score[1],Math.round(m.elapsed*10)]);
@@ -9979,10 +10105,6 @@ function laneRecord(m,won){
    if(m.unwrapped)s.classic=false
   }
  }
- if(won){s.wins++;if(m.score[1]===0)s.clean++;if(m.laneId===7){m.newTitle=!s.crown;s.crown=true}}
- s.threes+=m.threes||0;s.knocks+=m.stats.knocks||0;
- if(s.days.length||s.crown||s.clean>=3||s.threes>=5||s.knocks>=5)s.elder=true;
- m.invited=!was&&s.elder;
  saveLane();
  if(laneXP(hero))writeOK=Road.save(hero,laneStore)
 }
@@ -10001,27 +10123,24 @@ function laneCoach(m,p){
 function laneSetup(m){
  if(m instanceof LastBall)return;
  const opener=m.stage?.index===0&&hero?.rank===0&&m.apprentice;
- lanePlay(m,opener,laneNight()||m.laneId===7||m.laneId!==undefined&&laneHour()>=18);
+ lanePlay(m,opener,laneNight()||m.monkDuel||m.laneId!==undefined&&laneHour()>=18);
  m.inkBall=wearGoldBall();m.tape=new LaneTape();m.tape.sample(m);m.day=laneDay();
  if(m.laneId!==undefined){
-  m.ranked=laneLive&&m.laneId===laneToday(m.day);
+  m.ranked=laneLive&&!m.monkDuel&&m.laneId===laneToday(m.day);
   $('roadTag').hidden=false;
-  $('roadTag').textContent=laneCards[m.laneId].hud
+  $('roadTag').textContent=(m.monkDuel?monkMatch:laneCards[m.laneId]).hud
  }
 }
 const laneButton=(k,t,c='',v=0)=>btn('night-'+k,t,c,v);
 const laneReplay=m=>m.tape?.best?laneButton('replay','精彩回放','laneReplay'):'';
 function laneHome(){
  syncLane();
- const ready=unlockedElder(),paid=lanePaid();
- $('gazette').hidden=!ready;
- $('gazette').textContent=laneLog.crown?'再战大爷':'大爷约战';
- $('clutch').innerHTML='每日挑战<small>'+(paid?'已胜':!laneLive?'体验':ready?'首胜 +1 级':'首胜升 1 级')+'</small>'
+ const paid=lanePaid();
+ $('clutch').innerHTML='每日挑战<small>'+(paid?'已胜':!laneLive?'体验':'首胜升 1 级')+'</small>'
 }
 function lanePortrait(actor,pic){
  const s=new Warmup(actor,'lobby',pic,0);
- if(laneChoice===7&&pic!==7)s.uniform[1]=elderKit;
- s.lit=laneChoice===7||laneHour()>=18||laneHour()<5;
+ s.lit=laneHour()>=18||laneHour()<5;
  s.poster=true;s.yaw=.26;s.inkBall=wearGoldBall();s.warm(0);
  return s
 }
@@ -10029,51 +10148,48 @@ function lanePortrait(actor,pic){
 const laneMedal='<svg class="prizeMark" viewBox="0 0 100 100" aria-hidden="true">'+
  '<defs><radialGradient id="nightInk" cx=".33" cy=".25" r=".75"><stop stop-color="#497776"/><stop offset=".43" stop-color="#1b3538"/><stop offset=".82" stop-color="#08151d"/><stop offset="1" stop-color="#27383a"/></radialGradient><linearGradient id="nightEdge" x2=".3" y2="1"><stop stop-color="#ffedb4"/><stop offset=".58" stop-color="#fabc56"/><stop offset="1" stop-color="#b5681a"/></linearGradient></defs>'+
  '<g fill="none" stroke="url(#nightEdge)" stroke-width="3" transform="rotate(-32 50 50)"><circle cx="50" cy="50" r="43" fill="url(#nightInk)"/><path d="M50 7v86M7 50h86M22 18Q49 50 22 82M78 18Q51 50 78 82"/></g><path fill="#ffefad" d="m81 3 2 10 10 2-10 2-2 10-2-10-10-2 10-2z"/></svg>';
-const laneCrest='<svg class="prizeMark" viewBox="0 0 100 100" aria-hidden="true"><path fill="#be3e18" stroke="#f6ba56" stroke-width="3" d="M14 14l36-7 36 7-6 52-30 25-30-25Z"/><path fill="#ffdf8f" d="M50 23l8 16 18 2-13 13 3 18-16-9-16 9 3-18-13-13 18-2Z"/></svg>';
-function laneGift(elder,m){
+function laneGift(m){
  const days=laneLog.days.length,done=hasGoldBall();
  const earned=!!m?.prize||lanePaid();
  let line,sub;
- if(elder){
-  line=laneLog.crown?(m?.newTitle?'获得称号「扫地传人」':'已获称号「扫地传人」'):'赢下称号「扫地传人」';
-  sub=laneLog.crown?'称号已显示在大厅昵称下方':'打赢大爷，称号就挂在你的名字下'
- }else{
+ {
   line=m?.prize?'已到账<i></i>生涯升 1 级 · 修炼点 +2':earned?'今日首胜奖励已领':'首胜<i></i>生涯升 1 级 · 修炼点 +2';
   sub=done?(m?.unwrapped?'新球「墨金」已上场':wearGoldBall()?'已装备「墨金」篮球':'已解锁「墨金」篮球'):
    '累计赢 3 天送「墨金」篮球<span class="dayMarks" aria-label="已赢 '+days+' 天">'+[0,1,2].map(j=>'<i class="'+(j<days?'stamped':'')+'"></i>').join('')+'</span>'
  }
- if(!laneLive)line=elder?'赢下称号「扫地传人」':'生涯升 1 级 · 修炼点 +2';
+ if(!laneLive)line='生涯升 1 级 · 修炼点 +2';
  if(!laneSaved||!writeOK)sub='存档暂时不可用，进度仅本次有效';
  if(!laneLive)sub='展示模式 · 不保存奖励';
- return '<div class="laneGift">'+(elder?laneCrest:laneMedal)+'<div><strong>'+line+'</strong><div>'+sub+'</div></div></div>'
+ return '<div class="laneGift">'+laneMedal+'<div><strong>'+line+'</strong><div>'+sub+'</div></div></div>'
 }
 function laneBill(i,m=null,won=false){
- const elder=i===7,rival=laneRival(i),b=laneCards[i],paid=lanePaid();
- const invite=m?.invited&&won&&!elder;
- const label=elder?'大院奇遇':'每日挑战';
- const mark=m?b.title:elder?'夜场单挑':paid?'今日已胜':'每天 0 点换一场';
- const title=m?(won?elder?'大爷服了':'挑战成功':'惜败'):elder?'夜场之约':b.title;
- const tip=m?(invite?'扫地大爷在大厅等你过招。':won?(elder?'“扫帚给你，明儿你来扫。”':m.unwrapped?'去裁缝铺，随时换回经典球。':m.prize?'修炼点能提升投篮、突破等属性。':laneLive?'今天的奖励已领，明天再来。':'这局打得漂亮！'):b.hint):b.hint;
+ const rival=laneRival(i),b=laneCards[i],paid=lanePaid();
+ const label='每日挑战';
+ const mark=m?b.title:paid?'今日已胜':'每天 0 点换一场';
+ const title=m?(won?'挑战成功':'惜败'):b.title;
+ const tip=m?(won?(m.unwrapped?'去裁缝铺，随时换回经典球。':m.prize?'修炼点能提升投篮、突破等属性。':laneLive?'今天的奖励已领，明天再来。':'这局打得漂亮！'):b.hint):b.hint;
  const objective=m?'<span class="laneScore">'+m.score[0]+' <i>∶</i> '+m.score[1]+'</span>':b.objective;
- const stamp=won?'本场赢家':elder?'夜场高手':i===0?'对手领队':'今日对手';
- const name=won?(hero||draft).name:elder?'扫地大爷':rival.name;
+ const stamp=won?'本场赢家':i===0?'对手领队':'今日对手';
+ const name=won?(hero||draft).name:rival.name;
  const clean=String(name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
- const caption=won?'胜':elder?'约':'战';
- const action=won&&m.prize?'train':won&&elder?'home':'play';
- const text=action==='home'?'回大厅':action==='train'?'去修炼':m?'再战一场':elder?'应战':paid?'再战一场':'开始挑战';
- const primary=action==='home'?btn('home',text+arrow,'gold laneStart'):laneButton(action,text+arrow,'gold laneStart',i);
- const left='<div class="chapterHead">'+(action==='home'?'':btn('home',backIcon+'大厅'))+(m?laneReplay(m):'')+'</div>'+
+ const caption=won?'胜':'战';
+ const action=won&&m.prize?'train':'play';
+ const text=action==='train'?'去修炼':m?'再战一场':paid?'再战一场':'开始挑战';
+ const primary=laneButton(action,text+arrow,'gold laneStart',i);
+ const left='<div class="chapterHead">'+btn('home',backIcon+'大厅')+(m?laneReplay(m):'')+'</div>'+
  '<div class="laneSignature"><span>'+caption+'</span><div><small>'+stamp+'</small><strong>'+clean+(i===0&&!won?'等三人':'')+'</strong></div></div>';
  const bill='<div class="laneCopy"><div class="laneKicker"><strong>'+label+'</strong>'+mark+'</div>'+
  '<div class="laneHeadline">'+title+'</div><div class="laneObjective">'+objective+'</div><div class="laneTip">'+tip+'</div>'+
- laneGift(elder,m)+primary+'</div>';
+ laneGift(m)+primary+'</div>';
  laneChoice=i;
  scenePage('brief laneBill',won?7:b.rival,left+bill)
 }
 function openDaily(){syncLane();laneBill(laneToday())}
-function openNightMenu(){syncLane();if(unlockedElder())laneBill(7);else goHome()}
-function laneEnd(m,won){restoreTrial();laneBill(m.laneId,m,won)}
+function laneEnd(m,won){restoreTrial();if(m.monkDuel)return talkMonk(m,won);laneBill(m.laneId,m,won)}
 function nightAction(act,i){
+ if(act==='night-duel'&&state==='story'&&card==='brief monkTalk'&&yard){
+  laneChoice=7;return start(-8)
+ }
  if(act==='night-replay')return playLaneFilm();
  if(act==='night-ball'&&card==='clothes'&&hasGoldBall()){
   laneLog.classic=!laneLog.classic;saveLane();return clothes(detail)
@@ -10084,10 +10200,40 @@ function nightAction(act,i){
   return profile()
  }
  if(act==='night-play'){
-  if(i!==7&&i!==laneToday())return openDaily();
-  if(i===7&&!unlockedElder())return goHome();
+  if(i!==laneToday())return openDaily();
   start(-8)
  }
+}
+
+// The approach point is in front of the resident, outside the other five stops.
+if(isTrialPage)stops.push({label:'扫地僧',action:'交谈',x:3.14,z:3.83});
+function placeMonk(y){
+ y.uniform[4]=monkKit;
+ // A spectator must never be selected by the passing, combat or team AI.
+ y.resident??={...y.players[1],i:4,x:3.72,z:3.2,angle:-.73,vx:0,vz:0}
+}
+function visitYard(){
+ if(!hero)hero=Road.make(draft.name,draft.num,draft.root,draft.look);
+ enterYard()
+}
+function monkPortrait(actor){
+ const scene=new Warmup(actor,'lobby',1,0);
+ scene.uniform[1]=monkKit;scene.lit=yard.lit;
+ scene.monkScene=scene.hideBall=scene.poster=true;
+ scene.owner.cue={hip:.938,lean:.065,nod:.023,spread:.154,stagger:.055,
+  right:[-.305,1.23,.24],left:[.11,1.248,.32],sweep:true};
+ scene.yaw=.235;scene.warm(0);return scene
+}
+function talkMonk(result=null,won=false){
+ if(!yard||!hero)return;
+ closeMenus();$('neighborhood').hidden=true;
+ const line=!result?laneLog.crown?'徒弟，今天先扫地，还是先过两招？':'我扫了半辈子地，还没碰上过不落地的球。':
+  won?'好身手！这把扫帚，后继有人了。':'眼睛盯着篮筐，脚下的路才好走。';
+ const rule=!result?'单挑，先拿 7 分。':(won?'你赢了':'你输了')+'　'+result.score.join(' ∶ ');
+ const prize=!laneLive?'试玩演示 · 不存档':!laneSaved?'本次未能存档':result?.newTitle?'获得称号「扫地传人」':laneLog.crown?'已获称号「扫地传人」':'赢得称号「扫地传人」';
+ const leave=cb('yard',result?'回大院':'先不打',0,won?'gold':'');
+ const play=laneButton('duel',result?'再来一场':'请赐教',won?'':'gold');
+ scenePage('brief monkTalk',1,'<div class="monkCopy"><div class="monkName">扫地僧</div><div class="monkLine">'+line+'</div><div class="monkRule">'+rule+'<b>'+prize+'</b></div><div class="monkReply">'+(won?play+leave:leave+play)+'</div></div>')
 }
 
 // Sample only animation state. No per-frame canvas readback, storage or live game rewind.
@@ -10221,7 +10367,7 @@ function endLast(m,won){
 if(isTrialPage){
  on('clutch',()=>openDaily());
  on('skipLast',()=>{report.skips++;goHome()});
- on('gazette',openNightMenu)
+
 }
 
 function start(trial=-1,stage=-1){
@@ -10701,7 +10847,7 @@ document.onkeydown=e=>{
    if(!$('routeList').hidden||!$('shortcuts').hidden)return closeMenus();
    return goHome()
   }
-  if(code==='Enter')return nextGame();
+  if(code==='Enter')return yard.resident&&!$('visit').hidden&&+$('visit').value===5?travel(5):nextGame();
   if(cmd==='shot')shootAround(true);
   if(cmd==='shot'||direction)keys[code]=true;
   return
@@ -11355,7 +11501,7 @@ function scenePage(name,pic,markup,venue=0,stage=-1){
  if(name==='brief laneBill')sceneCard=lanePortrait(actor,pic);
  else if(name==='quickPick'){
   if(!keep||sceneCard.school!==prefs.school)sceneCard=new SchoolPreview(actor,prefs.school)
- }else if(name==='brief originFilm')sceneCard=new OriginScene(actor,stage);
+ }else if(name==='brief monkTalk')sceneCard=monkPortrait(actor);else if(name==='brief originFilm')sceneCard=new OriginScene(actor,stage);
  else if(name==='brief reel dojo')sceneCard=new Sparring(actor,pic);
  else if(name==='squad'||name==='champion')sceneCard=new TeamPhoto(hero,name,swapSeat,name==='squad'?S[pending]:null);
  else if(stage>=0){
@@ -11471,7 +11617,7 @@ function enterYard(){
  if(!hero)return goHome();
  clear();cancelAnimationFrame(film);
  try{view??=createView($('court'));view.resize()}catch{goHome();show('<h2>需要 WebGL 2</h2>'+btn('home','返回'));return}
- yard??=new Yard(hero,ballCue);yard.apply(hero);yard.inkBall=wearGoldBall();yard.path=-1;yard.arrival=null;
+ yard??=new Yard(hero,ballCue);yard.apply(hero);if(isTrialPage)placeMonk(yard);yard.inkBall=wearGoldBall();yard.path=-1;yard.arrival=null;
  match=yard;card='';state='yard';pending=-1;
  home.hidden=overlay.hidden=$('showcase').hidden=$('sound').hidden=true;
  hud.classList.toggle('walking',true);hud.hidden=$('neighborhood').hidden=false;
@@ -11502,6 +11648,7 @@ function travel(i){
  else{yard.path=i;yard.arrival=null;sound('tick')}
 }
 function visit(i){
+ if(i===5&&isTrialPage)return talkMonk();
  if(i===0)chart();if(i===1)nextGame();if(i===2)master();if(i===3)friends();if(i===4)clothes()
 }
 function walk(t){
@@ -11518,7 +11665,7 @@ function walk(t){
   persist()
  }
  if(yard.arrival!=null){const i=yard.arrival;yard.arrival=null;visit(i);return}
- const near=stops.findIndex(o=>dist(yard.user,o)<1.36);
+ const near=yard.resident&&dist(yard.user,yard.resident)<1.6?5:stops.findIndex((o,i)=>i<5&&dist(yard.user,o)<1.36);
  const free=$('shortcuts').hidden&&$('routeList').hidden;
  $('visit').hidden=near<0||!free||yard.path>=0;$('visit').value=near;
  if(near>=0){
@@ -11731,7 +11878,7 @@ function seasonResult(){
  if(m.tape?.best)extra+=laneReplay(m);
  if(extra&&saves.status()==='pending')extra=extra.replace('<button ','<button hidden data-waiting ');
  const line=s.team?m.players.filter(p=>!p.team).map(p=>m.uniform[p.i].name.slice(0,3)+' '+m.scorers[p.i]).join('　'):'';
- const hint=m.invited?'扫地大爷在大厅等你。点「大爷约战」赴约。':m.firstMagic&&r.won?'阿炳递来一张招帖。「咱俩要是拿了冠军，奖金够给大院装两盏灯！」':r.won?s.after:s.index===0&&!m.stats.hits?
+ const hint=m.firstMagic&&r.won?'阿炳递来一张招帖。「咱俩要是拿了冠军，奖金够给大院装两盏灯！」':r.won?s.after:s.index===0&&!m.stats.hits?
   (usingKeys?'先按 '+keyLabels().move+' 突破，靠近篮筐按 '+keyLabels().shot+'。':fixed()?'先点「变向」，靠近篮筐再点「投篮」。':'先点「突破」，靠近篮筐再点「投篮」。'):C[s.rival].tip;
  const message='<div class="closingLine">'+hint+'</div>';
  const detail=r.joined?C[s.join].name+'入队　·　'+Arts.styles[s.join].name:line||'挑战　'+Road.missions[s.feat][0]+(r.feat?'　已完成':'　未完成');
@@ -11883,9 +12030,8 @@ if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);
  if(isTrialPage){
   if(trialParams.has('first'))laneFirst();
-  else if(trialParams.has('elder'))openNightMenu();
+  else if(['yard','elder','master'].some(q=>trialParams.has(q)))visitYard();
   else if(trialParams.has('daily'))openDaily();
-  else if(trialParams.has('master')){laneChoice=7;start(-8)}
   else if(trialParams.has('last'))start(-9);
   else if(trialParams.has('film')||trialParams.has('shots'))openCourtTrailer();
   else if(trialParams.has('quick'))start()
