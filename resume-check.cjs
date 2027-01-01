@@ -133,7 +133,7 @@ async function bootTest(){
   const document={getElementById:id=>els[id],createElement:el,addEventListener(){}};
   const spy=()=>flags.push('unexpected consent, nickname, or sync');
   const window={document,location:{search,pathname:'/dist/index.html',hash:''},addEventListener(){},
-   tap:{...tap,requirePrivacyAuthorize:spy,getLeaderboardManager:spy,createAchievementManager:spy,getUserInfo:spy}};
+   tap:{...tap,requirePrivacyAuthorize:spy,getLeaderboardManager:()=>({loadCurrentPlayerLeaderboardScore:({callback})=>callback.onSuccess({currentUserScore:{user:{openid:'resume'}}}),submitScores:spy}),createAchievementManager:spy,getUserInfo:spy}};
   const ctx=vm.createContext({window,document,performance:{now:()=>0},localStorage:db(),console,atob,setTimeout,clearTimeout,requestAnimationFrame(){},cancelAnimationFrame(){},innerWidth:844,innerHeight:390});
   script.runInContext(ctx);
   for(let n=0;n<60&&!els.lobbyName.textContent;n++)await new Promise(r=>setTimeout(r,4));
@@ -141,7 +141,8 @@ async function bootTest(){
   return els
  }
  let els=await boot(host(m));assert.equal(els.beginText.textContent,'江湖生涯');assert.equal(m.size,0);
- let s=await start(host(m));assert(Road.save(old,s));
+ const owner=vm.runInNewContext(read('account.js')+';CourtAccount.key("resume")');
+ const s=fresh().createCourtSaves(host(m),()=>db(),'',false,owner);await s.open();assert(Road.save(old,s));
  els=await boot(slow(m,12),'?preview=1');
  assert.equal(els.lobbyName.textContent,'阿琳');assert.equal(els.beginText.textContent,'继续生涯');assert(els.beginStage.textContent.includes('04'));
  console.log('Real game wiring in new VM: first visit no dialog, delayed restore before lobby, #17 阿琳 stage 04 passed')

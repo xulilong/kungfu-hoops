@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 let rng=1024;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
 function clearLane(){for(const p of active.players)if(p.team)p.stun=2.5}
-const html=fs.readFileSync('功夫篮球-v3.7.7.html','utf8');
+const html=fs.readFileSync('功夫篮球-v3.7.9.html','utf8');
 for(const page of ['index.html','court360.html'])assert.equal(fs.readFileSync(page,'utf8')===html,true,page+' is stale');
 let els={},handlers={},next=null,now=0;
 function elem(){
@@ -14,7 +14,12 @@ for(let m of html.matchAll(/ id="([a-zA-Z0-9]+)"/g))els[m[1]]=elem();
 global.document={createElement:elem,getElementById:n=>els[n],addEventListener(){}};
 global.window={addEventListener:(k,f)=>handlers[k]=f};global.innerWidth=800;global.innerHeight=400;
 global.performance={now:()=>now};global.requestAnimationFrame=fn=>next=fn;global.cancelAnimationFrame=()=>next=null;
-for(let m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1].replace('function axis(){','globalThis.readAxis=axis;function axis(){'));
+// Only this synchronous gameplay fixture injects the late ad / UI mock.
+// account-check.cjs runs the native package with no script substitutions.
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){
+ const js=m[1].replace('function platform(){return session?.active()?window.tap:null}','function platform(){return window.tap}');
+ vm.runInThisContext(js.replace('function axis(){','globalThis.readAxis=axis;function axis(){'))
+}
 let active;
 global.createView=()=>({resize(){},render(m){active=m},portrait(){},toggle(){}});
 function step(n){for(let i=0;i<n;i++){now+=1000/60;if(next)next(now)}}

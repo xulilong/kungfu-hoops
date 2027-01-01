@@ -12,7 +12,7 @@ async function launch(device,mode){
  const events={},web=new Map(),els={};let next,now=0,active;
  const unexpected=()=>assert.fail('unexpected platform request');
  const tap={onHide:f=>events.hide=f,onShow:f=>events.show=f,getUserInfo:unexpected,
-  requirePrivacyAuthorize:unexpected,getLeaderboardManager:unexpected,createAchievementManager:unexpected};
+  requirePrivacyAuthorize:unexpected,getLeaderboardManager:()=>({loadCurrentPlayerLeaderboardScore:({callback})=>callback.onSuccess({currentUserScore:{user:{openid:'restart'}}}),submitScores:unexpected}),createAchievementManager:unexpected};
  if(mode==='cache')Object.assign(tap,{getStorageSync:k=>device.get(k)||'',setStorageSync:(k,v)=>device.set(k,v)});
  if(mode==='files')tap.getFileSystemManager=()=>({
   readFileSync(k){if(!device.has(k))throw {errno:1300002};return device.get(k)},
@@ -55,7 +55,7 @@ async function run(mode){
  const device=new Map();
  let ui=await launch(device,mode);
  assert.equal(ui.els.beginText.textContent,'江湖生涯');
- ui.events.show();ui.events.hide();ui.events.show();assert.equal(device.size,0);
+ ui.events.show();ui.events.hide();ui.events.show();await ui.settle();assert.equal(device.size,0);
  assert(!ui.els.glory.innerHTML);
  ui.els.journey.onclick();ui.step();ui.click('sex',1);ui.click('acceptLook');
  ui.els.heroName={value:'阿琳'};ui.els.heroNum={value:'17'};ui.click('make');
