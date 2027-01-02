@@ -1554,21 +1554,6 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 @media(max-aspect-ratio: 8/5) and (orientation:landscape),(min-aspect-ratio: 5/8) and (orientation:portrait){
  .monkCopy{left:44%;right:var(--pad);font-size:.86em}
 }
-
-#panel .yardCup .duelCopy{left:48%;grid-template-rows:11% 24% 14% 11% 23% 17%}
-#panel .yardCup .laneObjective{font-size:1.31em;line-height:1.36;text-wrap:balance}
-#panel .yardCup .laneTip{font-size:1.08em;line-height:1.4;padding:0;color:#cddece}
-#panel .yardCup .duelTabs{display:flex;align-items:center;align-self:stretch;justify-self:stretch;gap:1.8%}
-#panel .duelTabs button{padding:0;min-height:0;flex:1;clip-path:var(--cut);height:72%;display:flex;justify-content:center;align-items:center;gap:.45em;font:800 1.05em/1.2 var(--print);color:#ebd8ae;background:#ffffff0e;border:1px solid #ffd37f36}
-#panel .duelTabs button i{font:italic 900 .98em var(--num);color:#ffce79}
-#panel .duelTabs button.picked{background:linear-gradient(104deg,#98230f,#d64422);color:#fff4d3;border-color:#fe8955}
-#game[data-trial] #trialBar #duelEnter{flex:1.48;font:900 1.17em var(--print);background:linear-gradient(105deg,#d3983e,#ffe4a0);color:#241609}
-#game[data-trial] #trialBar #clutch{flex:1.1;font-size:1.1em}
-#trialBar #clutch small{display:none}
-@media(max-aspect-ratio:3/2),(min-aspect-ratio:2/3) and (orientation:portrait){
- #panel .yardCup .duelCopy{font-size:.9em}
- #panel .duelTabs button i{display:none}
-}
 </style>
 <section id="identityCover" role="alertdialog" aria-modal="true" aria-labelledby="identityTitle" hidden>
  <div><strong id="identityTitle"></strong><p id="identityDetail"></p>
@@ -1666,7 +1651,7 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
   <small>A</small></button><button id="guard"><span>格挡</span><small>Shift</small></button><button id="shot"><span>投篮</span><small>S</small></button><button id="move"><span>变向</span><small>D</small></button><div id="easyPreview" hidden></div><div id="burstCue" hidden>点格斗放大招</div><button id="pass"><span>传球</span><small>W</small></button><button id="super"><span>绝技</span><small>空格</small></button></div>
 </section>
 <section id="home" aria-label="功夫篮球">
- <div id="trialBar"><button id="duelEnter">江湖大会</button><button id="clutch">每日挑战 〉</button></div><div id="courtSun" aria-hidden="true"></div>
+ <div id="trialBar"><button id="clutch">每日挑战 〉</button></div><div id="courtSun" aria-hidden="true"></div>
  <div id="spinLobby" aria-label="左右拖动旋转球员">
   <svg viewBox="0 0 300 45" aria-hidden="true" fill="none" stroke="currentColor"><path d="M8 9Q32 33 120 36m60 0q88-3 112-27" stroke-width="1.6"/><path d="m3 4 17 6-8 3-3 7zm294 0-17 6 8 3 3 7z" fill="currentColor" stroke="none"/></svg>
  </div>
@@ -4464,7 +4449,7 @@ class CourtGame extends MartialGame{
   }
   super.basket(f);
   if(!f.from.team&&(this.rule==='breakaway'&&f.quick||this.rule==='relay'&&f.relay))this.say((this.rule==='relay'?'连续传切':'快攻')+'  +'+f.points,null);
-  else if(f.afterPass||f.points>3)this.say((f.from.team?'对方':f.afterPass?'妙传得分':'远射')+'  +'+f.points,null)
+  else if(!['alley','glass','tipIn'].includes(f.style)&&(f.afterPass||f.points>3))this.say((f.from.team?'对方':f.afterPass?'妙传得分':'远射')+'  +'+f.points,null)
  }
  fall(p,q){
   if(this.rule==='iron'){p.poise=82;return false}
@@ -4659,6 +4644,7 @@ function laneMatch(id,player,emit){
  m.hand();return m
 }
 function lanePlay(m,opener,lit){
+ installAirPlay(m);
  m.night=true;m.opener=opener;m.lit=lit&&!(m.venue||m.full);m.scare=-20;
  const call=(who,text,force=false)=>{
   if(!force&&m.street?.end>m.elapsed)return;
@@ -4798,7 +4784,7 @@ function lanePlay(m,opener,lit){
   if(f.arc||f.points===3&&!f.dunk&&!f.layup&&f.arc===undefined)this.threes=(this.threes||0)+1;
   const winner=this.score[0]>this.score[1]&&(this.score[0]>=(this.goal||21)||this.golden||this.time<=2);
   const title=f.ult&&this.firstMagic?'绝技初醒':dunkNames[f.style]||(f.dunk?'飞身暴扣':f.points===3?'三分命中':f.layup?'突破上篮':'空心入网');
-  this.tape?.mark((winner?75:0)+(f.style==='poster'?80:f.ult?73:f.dunk?65:f.points===3?42:f.layup?27:18),(winner?'制胜 · ':'')+title,this);
+  this.tape?.mark((winner?75:0)+(['alley','glass','tipIn'].includes(f.style)?90:f.style==='poster'?80:f.ult?73:f.dunk?65:f.points===3?42:f.layup?27:18),(winner?'制胜 · ':'')+title,this);
   if(this.firstMagic&&f.ult)call('阿炳','等会儿……咱俩说好打篮球吧？',true);
   else if(this.opener&&this.stats.hits===1)call('阿炳','行啊！这球算你的。',true);
   if(f.dunk){this.scare=this.elapsed;this.laneImpact={t:this.elapsed,x:f.from.x,z:f.from.z,power:winner?3:f.style==='poster'||f.ult?2:1}}
@@ -4819,88 +4805,126 @@ const monkMatch={goal:7,seconds:80,rival:1,hud:'扫地僧 · 先拿 7 分'};
 const monkKit={...Road.cast[1],name:'扫地僧',monk:true,no:'00',color:0x495c73,...Looks.wear(Looks.preset(4,4,182,1))};
 const laneRival=i=>Road.cast[laneCards[i].rival];
 
-// Exhibition matches only. No career bookkeeping and no changes to the stock roster.
-const duelRules=[
- {name:'空接暴扣',goal:5,mode:'2V2',line:'队友切进篮下，脚下亮金圈时点传球。',tip:'被贴防时会改传普通球。'},
- {name:'打板自扣',goal:5,mode:'1V1',line:'正面冲向篮筐，亮金圈时按住投篮。',tip:'轻点还是上篮。球弹回来之前，小心被盖。'},
- {name:'狮吼惊院',goal:7,mode:'1V1',line:'真气满时点格斗，震开扫地僧。',tip:'落布会绊脚。用变向冲过红圈，借力滑步。'}
-];
+// Installed by lanePlay for regulation games. Never reset the match or replace a team's lineup.
 Object.assign(dunkNames,{alley:'空接暴扣',glass:'打板自扣',tipIn:'空中补扣'});
-function duelMatch(bout,player,emit){
- const m=new QuickGame(bout===0?2:1,0,bout===2,emit,-1,player.root);
- Object.assign(m,{yardCup:true,bout,monkDuel:bout===2,goal:duelRules[bout].goal,time:75,
-  uniform:[outfit(player),bout===2?monkKit:Road.cast[bout===0?5:3]],drops:[],nextDunk:Infinity,nextScroll:[Infinity,Infinity],supply(){}});
- if(!bout)m.uniform.push({...Road.cast[2],color:0xffc12d},Road.cast[0]);
- Arts.set(m,m.players[1],[5,3,1][bout]);
- return m
+function airFree(p){
+ return p&&!p.down&&!p.stun&&!p.guard&&!p.dash&&!p.footwork&&!p.punch&&!p.shoot&&!p.jump&&p.windup===null
 }
-function duelFree(q){
- return q&&!q.down&&!q.stun&&!q.guard&&!q.dash&&!q.footwork&&!q.punch&&!q.shoot&&!q.jump&&q.windup===null
-}
-function duelLine(a,b,u,seconds=0){
+function airLine(a,b,u,seconds=0){
  return {x:interpolate(a.x,b.x,u),z:interpolate(a.z,b.z,u),y:interpolate(a.y,b.y,u)+4.905*seconds*seconds*u*(1-u)}
 }
-function duelArc(a,u){
+function airArc(a,u){
  const v=a.leave,c=a.catchAt;
- if(u<v)return duelLine(a.source,a.out,smooth01(u/v));
+ if(u<v)return airLine(a.source,a.out,smooth01(u/v));
  if(a.air==='glass'){
-  if(u<.51)return duelLine(a.out,a.board,(u-v)/(.51-v),(.51-v)*a.len);
-  return duelLine(a.board,a.meet,(u-.51)/(c-.51),(c-.51)*a.len)
+  if(u<.51)return airLine(a.out,a.board,(u-v)/(.51-v),(.51-v)*a.len);
+  return airLine(a.board,a.meet,(u-.51)/(c-.51),(c-.51)*a.len)
  }
- return duelLine(a.out,a.meet,(u-v)/(c-v),(c-v)*a.len)
+ return airLine(a.out,a.meet,(u-v)/(c-v),(c-v)*a.len)
 }
-function setupDuel(m){
- const {reset,ai,tick,throwTo,beginFinish,chooseFinish,poseShot,rimBlocker,release,basket,input,techniqueHit,grabBoard}=m;
- m.assisted=true;m.lit=m.bout===2;m.energy=100;m.duelStats={alley:0,glass:0,tipIn:0,roars:0};
+function installAirPlay(m){
+ if(m.airPlay)return;
+ m.airPlay=true;
+ const {reset,ai,tick,throwTo,beginFinish,chooseFinish,poseShot,rimBlocker,release,basket,input,techniqueHit,grabBoard,mate,own}=m;
+ const yard=!m.full&&!m.venue;
+ m.airStats={alley:0,glass:0,tipIn:0,roars:0};
+ m.own=function(p){
+  own.call(this,p);
+  this.cutAt=this.elapsed;this.cutter=null
+ };
  m.reset=function(team){
   reset.call(this,team);
-  this.windWave=null;this.sheetSpent=false;this.cutStart=this.elapsed;this.nextSweep=this.elapsed+2.4;this.buffer=null;
-  const mirror=this.score[0]%4>=2?-1:1;
-  const spots=this.bout===0?[[-1.7,4.6],[-1.2,2.94],[2.39,2.03],[3.47,3.88]]:
-   this.bout===1?[[1.16,2.76],[-2.45,2.42]]:[[-.8,4.56],[-.36,2.78]];
-  for(const p of this.players){
-   p.duelCut=false;p.outlet=0;
-   if(!team){p.x=spots[p.i][0]*mirror;p.z=spots[p.i][1];p.angle=p.team?0:Math.atan2(-p.x,-p.z)}
+  this.windWave=null;this.sheetSpent=false;this.boardHit=-1
+ };
+ m.cutAt=m.elapsed;
+ // Send just one player through the weak side. The other players keep their
+ // existing roles (shooter, screen, trailer). Release the lane for a drive.
+ function cut(g){
+  const p=g.user;
+  if(g.size<2||g.owner!==p||g.dead||g.finished||g.fly||g.action||g.charge!==null||
+     p.down||p.stun||p.shoot||p.jump||rimDistance(p)<2.68||p.z<1.1||p.z>(g.full?12:9.8)){
+   g.cutter=null;g.cutAt=g.elapsed;return
   }
-  if(!team&&this.size===2)this.players[2].duelCut=true;
-  this.hand()
+  const elapsed=g.elapsed-g.cutAt;
+  if(g.elapsed<(g.lobRecoverUntil||0)){g.cutAt=g.elapsed;return}
+  if(elapsed<(g.size===2?.24:.13))return;
+  if(elapsed>=2.65){
+   g.cutter=null;
+   if(elapsed>4.35)g.cutAt=g.elapsed;
+   return
+  }
+  if(g.cutter&&airFree(g.cutter))return;
+  g.cutter=null;
+  const side=p.x>.25?-1:1;
+  let best=-Infinity;
+  for(const q of g.players){
+   if(q.team||q===p||!airFree(q)||rimDistance(q)>8.8)continue;
+   const role=g.fixture?.team?q.styleId:q.i===2?g.partner:null;
+   const rank=(q.x*side>0?1.3:0)+Math.min(dist(q,g.enemy(q)),2.2)-rimDistance(q)*.45+
+     (role===4||role===0?1.6:role===2?-2:0);
+   if(rank>best){g.cutter=q;best=rank;g.cutSide=Math.abs(q.x)>.59?Math.sign(q.x):side;g.flare=g.size>=3&&Math.abs(q.x)>2&&q.z>2.25}
+  }
+ }
+ function canLob(g,q){
+  const p=g.user;
+  if(!q||q!==g.cutter||p===q||p!==g.owner||g.action||g.fly||g.dead||g.finished||g.charge!==null||
+     !airFree(p)||!airFree(q)||p.outlet>g.elapsed||q.z<.24||q.z>p.z-.35||dist(p,q)<1.95||dist(p,q)>9.4||
+     rimDistance(p)<2.68||rimDistance(q)>(q.styleId===4||g.partner===4?3.55:3.16))return false;
+  return !g.players.some(d=>d.team&&!d.down&&!d.stun&&
+   (dist(q,d)<.94||d.z>-.2&&d.z<1.27&&Math.abs(d.x)<.72&&d.jump))
+ }
+ // A directed pass always uses the existing target algorithm, even when
+ // the opposite wing has a clear lob. Defensive switching is untouched.
+ m.mate=function(p){
+  if(p===this.user&&(!this.aimPass||Math.hypot(this.aimPass.x,this.aimPass.z)<=.24)&&canLob(this,this.cutter))return this.cutter;
+  return mate.call(this,p)
  };
- m.reset(0);
- m.duelReady=function(){
+ m.canLob=function(q){return canLob(this,q)};
+ function bankBlocked(g,p,gap){
+  // In full-court games the help defender attacks the opposite basket.
+  return g.players.some(q=>q.team&&!q.stun&&!q.down&&!q.out&&
+   (dist(p,q)<gap||Math.hypot(q.x,q.z)<1.35&&q.z>-.22&&Math.abs(q.x*p.z-q.z*p.x)<.61*rimDistance(p)))
+ }
+ m.canBank=function(){
   const p=this.user;
-  if(this.dead||this.finished||this.owner!==p||this.action||this.charge!==null||!duelFree(p))return '';
-  if(this.size===1)return p.z>1.05&&rimDistance(p)>=1.56&&rimDistance(p)<3.21&&Math.abs(p.x)<1.96?'glass':'';
-  const q=this.mate(p);
-  if(!duelFree(q)||!q.duelCut||q.z<.35||rimDistance(q)>3.32||rimDistance(p)<2.3||dist(p,q)<1.72)return '';
-  if(this.players.some(d=>d.team&&!d.stun&&!d.down&&dist(q,d)<.98))return '';
-  return 'alley'
+  if(!this.assisted||this.dead||this.finished||this.action||this.fly||this.owner!==p||this.charge!==null||
+     !airFree(p)||this.buff(p,'giant')||p.z<1.48||Math.abs(p.x)>1.64||p.vz>1.1)return false;
+  const d=rimDistance(p);
+  return d>=2.06&&d<3.22&&Math.abs(p.x)<=d*.64&&!bankBlocked(this,p,1.39)
  };
- // The cutter shows a target on the weak side, then clears the lane for the next drive.
  m.ai=function(p,dt){
   const a=this.action;
   if(a?.air){
-   if(!p.team||p.stun||p.down||p.jump||p.shoot||p.punch)return [0,0];
+   if(p===a.p||p.i===a.fromIndex)return [0,0];
+   if(!p.team)return ai.call(this,p,dt);
+   if(!airFree(p))return [0,0];
    const u=a.t/a.len,d=dist(p,a.meet);
-   if(!this.duelShow&&u>.36&&u<.61&&d<1.13&&!p.guard&&p.windup===null){p.jump=.68;return [0,0]}
-   const v=(this.duelShow?.48:1.63)/Math.max(1,d);
-   return [(a.meet.x-p.x)*v,(a.meet.z-p.z)*v]
+   if(d>2.9)return ai.call(this,p,dt);
+   // Defenders in position can jump for a block. Late help contests a finish.
+   if(!p.cd&&u>.38&&u<.55&&d<(this.hard?1.17:.88)&&!p.waitAI){
+    p.waitAI=.8;
+    if(Math.random()<(this.hard?.62:.34)){p.jump=.68;p.cd=1.1;return [0,0]}
+   }
+   const speed=(this.hard?2.6:1.85)/Math.max(1,d);
+   return [(a.meet.x-p.x)*speed,(a.meet.z-p.z)*speed]
   }
-  if(!p.team&&this.owner===this.user&&!a&&this.size===2&&!p.stun&&!p.down){
-   const beat=(this.elapsed-this.cutStart)%4.25;
-   p.duelCut=beat<2.24;
-   const side=Math.abs(this.user.x)>.5?-Math.sign(this.user.x):Math.sign(p.x)||1;
-   const x=(p.duelCut?1.08:3.82)*side-p.x,z=(p.duelCut?.94:3.12)-p.z;
-   const v=Math.min(3.15,3.95/Math.max(.1,Math.hypot(x,z)));
+  // Ball-side pressure pulls weak-side help off the cutter. Plant, then
+  // recover as the cutter turns the corner. A set, near-side marker stays put.
+  if(this.size>=3&&this.cutter&&this.owner===this.user&&p.team&&this.assignment(p)===this.cutter&&
+     airFree(p)&&this.user.z<9.6&&this.cutter.x*this.user.x<=.1&&Math.abs(this.cutter.x)>1.45&&
+     this.elapsed-this.cutAt<1.19&&this.cutter.z>1.13&&dist(this.user,this.enemy(this.user))<2.16){
+   const x=this.user.x*.36-p.x,z=this.user.z*.62-p.z;
+   const v=(this.hard?2.5:3.2)/Math.max(.68,Math.hypot(x,z));
    return [x*v,z*v]
   }
-  if(this.monkDuel&&p.team&&this.owner===this.user&&!a&&!this.duelShow&&this.elapsed>=this.nextSweep&&dist(p,this.user)<3.4&&duelFree(p)){
-   if(this.technique(p,'lion',true)){
-    Object.assign(p.punch,{delay:.79,len:1.19,reach:3.5,power:.78,force:1.38});
-    this.nextSweep=this.elapsed+8;this.say('扫地僧蓄力 · 拉开距离','power');
-    return [0,0]
-   }
+  if(this.owner===this.user&&p===this.cutter&&airFree(p)){
+   // Beat a ball-watching defender on the baseline instead of trying
+   // to run through their chest. Accelerate as the cut turns inside.
+   if(p.z<1.8||this.elapsed-this.cutAt>1.18)this.flare=false;
+   const x=this.cutSide*(this.flare?3.93:1.03)-p.x,z=(this.flare?.45:.79)-p.z;
+   const speed=(p.styleId===0||this.partner===0||p.styleId===4?5.64:4.82)/Math.max(.47,Math.hypot(x,z));
+   return [x*speed,z*speed]
   }
-  if(p.team&&!this.team&&!a&&this.elapsed-this.cutStart<1.65&&!this.score[1]&&!this.score[0]&&dist(p,this.user)>1.32)return [0,0];
   return ai.call(this,p,dt)
  };
  // Use the match shot clock, block check, rim contest, rebound and scoring code.
@@ -4918,39 +4942,47 @@ function setupDuel(m){
   }
   const meet={x:end.x*1.44+hand*dz*.145*k,z:end.z*1.44-hand*dx*.145*k,y:glass?3.17:3.04};
   Object.assign(a,{air:type,fromIndex:from.i,source:{...g.ball},out,end,meet,board:{x:side*.48,z:-.265,y:3.59},
-   leave:tip?0:.15,catchAt:tip?0:glass?.78:.737,len,t:0,pressure:0,protected:false,inside:true,
-   startLift:p.lift,style:null,guard:null,rimHeld:null,touch:null,jelly:false,dunk:true,layup:false,points:2});
+   leave:tip?0:.15,catchAt:tip?0:glass?.78:.737,len,t:0,pressure:a.pressure||0,inside:true,
+   startLift:p.lift,style:null,guard:null,rimHeld:null,touch:null,jelly:false,dunk:true,layup:false});
   Object.assign(f,{style:null,type:'dunk',dir,hand,peak:3.33-2.025*k,descent:.46,jelly:false,fade:0});
   p.shoot=len+f.descent;p.dunking=true;p.outlet=0;p.catchTime=p.jump=p.landing=0;
-  g.doubleDrive=g.buffer=null;g.owner=tip?p:null;
+  g.cutter=null;g.doubleDrive=g.buffer=null;g.owner=tip?p:null;
+  if(!glass&&!tip)g.lobRecoverUntil=g.elapsed+6.8;
   if(!tip){from.pass=glass?0:.38;from.footwork=null;g.emit('','pass')}
   if(!glass&&!tip){from.angle=Math.atan2(meet.x-from.x,meet.z-from.z);a.out.x=from.x+.43*Math.sin(from.angle);a.out.z=from.z+.43*Math.cos(from.angle)}
  }
  m.throwTo=function(p){
-  if(p!==this.user||this.duelReady()!=='alley')return throwTo.call(this,p);
-  this.shoot(this.mate(p),false,.7,'dunk');
-  loft(this,this.action,'alley',p)
+  const q=p===this.user&&this.size>1?this.mate(p):null;
+  if(!canLob(this,q))return throwTo.call(this,p);
+  // Do not award a pass or switch control before the actual catch.
+  this.shoot(q,false,.7,'dunk');
+  const a=this.action;
+  if(!a||a.p!==q)return throwTo.call(this,p);
+  loft(this,a,'alley',p)
  };
  m.beginFinish=function(p){
-  if(p!==this.user||this.duelReady()!=='glass')return beginFinish.call(this,p);
-  this.shoot(p,false,.7,'layup');this.action.rimHeld='glass'
+  const glass=p===this.user&&this.canBank();
+  beginFinish.call(this,p);
+  if(glass&&this.action?.layup&&!this.action.touch&&!this.action.jelly)this.action.rimHeld='glass'
  };
  m.chooseFinish=function(a,strong){
   if(a.rimHeld!=='glass')return chooseFinish.call(this,a,strong);
-  a.rimHeld=null;
-  if(strong){
-   const p=a.p;a.x=p.x;a.z=p.z;a.origin=p.angle;a.turn=Math.atan2(Math.sin(p.finish.dir-p.angle),Math.cos(p.finish.dir-p.angle));
-   loft(this,a,'glass',p)
+  const p=a.p;
+  if(!strong){a.rimHeld=null;return}
+  if(bankBlocked(this,p,1.12)){
+   a.rimHeld='dunk';return chooseFinish.call(this,a,true)
   }
+  a.x=p.x;a.z=p.z;a.origin=p.angle;a.turn=Math.atan2(Math.sin(p.finish.dir-p.angle),Math.cos(p.finish.dir-p.angle));
+  loft(this,a,'glass',p)
  };
- // A timed, uncontested board above the restricted area can be tipped in mid-flight.
  m.grabBoard=function(){
-  const alive=this.fly?.boardPlay,previous=this.stats.timedBoards;
+  const attack=this.fly?.boardPlay&&this.team===0,previous=this.stats.timedBoards;
   grabBoard.call(this);
   const p=this.user;
-  if(alive&&this.stats.timedBoards>previous&&this.owner===p&&p.lift>.54&&rimDistance(p)<1.23&&p.z>-.12&&
-    !p.guard&&dist(p,this.enemy(p))>.78){
-   this.shoot(p,false,.7,'dunk');loft(this,this.action,'tipIn',p)
+  if(attack&&this.stats.timedBoards>previous&&this.owner===p&&p.lift>.54&&rimDistance(p)<1.23&&
+     p.z>-.12&&!p.guard&&!p.dash&&dist(p,this.ball)<1.3&&dist(p,this.enemy(p))>.78){
+   this.shoot(p,false,.7,'dunk');
+   if(this.action?.p===p)loft(this,this.action,'tipIn',p)
   }
  };
  m.poseShot=function(a,u){
@@ -4962,15 +4994,29 @@ function setupDuel(m){
   p.x=interpolate(a.x,a.end.x,run);p.z=interpolate(a.z,a.end.z,run);
   p.angle=a.origin+a.turn*smooth01(u/.48);
   p.lift=interpolate(a.startLift,f.peak,rise*(2-rise));
-  if(!tip&&a.air==='glass'&&u>=.51&&!a.banked){
-   a.banked=true;this.emit('','board',.86);this.boardHit=this.elapsed
+  if(a.air==='glass'&&u>=.51&&!a.banked){
+   a.banked=true;this.emit('','rim',.56);this.boardHit=this.elapsed
   }
   if(u<a.catchAt){
-   Object.assign(this.ball,duelArc(a,u))
+   Object.assign(this.ball,airArc(a,u))
   }else{
-   if(this.owner!==p){this.user=this.owner=p;this.passed=a.air==='alley';this.emit('','pass',.72)}
+   if(this.owner!==p){
+    this.user=this.owner=p;
+    if(a.air==='alley'){
+     if(this.fixture&&(this.fixture.team?this.five[p.i/2-1]===0:p.i===2&&this.partner===0))p.cd*=.48;
+     this.passed=true;this.gain(5);
+     if(this.fixture){
+      if(this.fixture.team)this.passes++;
+      this.passUntil=this.age+2.4;
+      if(this.rule==='pair'&&!a.afterPass||this.rule==='relay'&&!a.relay&&this.passes>=2)a.points++;
+      a.afterPass=true;a.relay=this.passes>=2;
+      a.linked=a.linked||this.linkUntil>=this.age
+     }
+    }
+    this.emit('','pass',.72)
+   }
    const t=(u-a.catchAt)/(1-a.catchAt);
-   const b=duelLine(tip?a.source:a.meet,{x:0,y:3.31,z:0},smooth01(t));
+   const b=airLine(tip?a.source:a.meet,{x:0,y:3.31,z:0},smooth01(t));
    b.y+=Math.sin(Math.PI*t)*(tip?.29:.24);
    Object.assign(this.ball,b)
   }
@@ -4994,43 +5040,41 @@ function setupDuel(m){
  m.basket=function(f){
   basket.call(this,f);
   if(!f.from.team&&['alley','glass','tipIn'].includes(f.style)){
-   this.duelStats[f.style]++;this.tape?.mark(165+(this.score[0]>=this.goal?45:0),dunkNames[f.style],this)
+   this.airStats[f.style]++
   }
  };
  m.input=function(k,down,...args){
-  if(this.action?.air)return;
+  if(this.action?.air&&down)return;
   return input.call(this,k,down,...args)
- };
- m.burst=function(p){
-  if(this.energy<100||!this.owner||this.action||this.fly||this.charge!==null||!duelFree(p)||!this.technique(p,'lion',true))return false;
-  p.punch.reach=4.45;p.punch.force=1.6;p.punch.power=.91;
-  this.energy=0;this.stats.specials=(this.stats.specials||0)+1;return true
  };
  m.techniqueHit=function(p,a){
   if(a.tech==='lion'){
+   if(a.burst){a.reach=Math.max(3.3,a.reach);a.force=Math.max(1.32,a.force)}
    const q=this.enemy(p);
    const tx=cap(q.x+q.vx*.22,-5.25,5.25),tz=cap(q.z+q.vz*.22,.45,6.2);
    this.windWave={t:this.elapsed,x:p.x,z:p.z,side:Math.sign(tx)||1,tx,tz,reach:a.reach,team:p.team};
-   this.sheetSpent=false;this.scare=this.elapsed;this.shake=.19;
-   if(!p.team)this.duelStats.roars++
+   this.sheetSpent=!yard;this.scare=this.elapsed;this.shake=.19;
+   if(!p.team)this.airStats.roars++
   }
   return techniqueHit.call(this,p,a)
  };
  m.tick=function(dt,x=0,z=0){
+  if(this.finished)return;
+  cut(this);
   tick.call(this,dt,x,z);
   const a=this.action;
-  if(a?.air&&a.t/a.len>.21&&a.t/a.len<=.56){
+  if(a?.air&&!a.protected&&a.t/a.len>.21&&a.t/a.len<=.56){
    const def=intercept(this);if(def)this.block(def)
   }
   const w=this.windWave;
-  if(w&&!w.team&&this.elapsed-w.t>=1.05&&this.elapsed-w.t<1.1)this.tape?.mark(52,'狮吼惊院',this);
+  if(w&&!w.team&&this.elapsed-w.t>=1.05&&this.elapsed-dt-w.t<1.05)this.tape?.mark(52,yard?'狮吼惊院':'狮子吼',this);
   if(!w||this.sheetSpent||this.dead||this.finished)return;
   const t=this.elapsed-w.t;
   if(t>3.25){this.sheetSpent=true;return}
   if(t<1.05)return;
   // A fallen sheet is slippery once. Dashing, guarding and jumping clear it.
   for(const q of this.players){
-   if(q.stun||q.down||q.jump||q.shoot||q.guard||q.inv||q.lift>.06||Math.hypot(q.x-w.tx,q.z-w.tz)>.96)continue;
+   if(q.stun||q.down||q.jump||q.shoot||q.guard||q.inv||q.lift>.06&&!q.footwork||Math.hypot(q.x-w.tx,q.z-w.tz)>.96)continue;
    if(q.dash||q.footwork){
     if(q!==this.owner)continue;
     const dx=q.dx??0,dz=q.dz??0;
@@ -8624,7 +8668,7 @@ function createView(canvas,art=createCourtArt()){
     cat.position.set(3.65+Math.sin(t*.45)*1.09+1.94*flee,.016+(.017+flee*.09)*Math.abs(Math.sin(t*11)),.26+.2*Math.cos(.51*t));
     cat.rotation.y=(flee>.01?alarm<2:Math.cos(t*.45)>0)?0:PI
    }
-   if(!wash&&(!modest||m.yardCup)){
+   if(!wash&&(!modest||m.airPlay)){
     wash=group(scene);
     for(const s of [-1,1])for(const f of [.13,.245,.42]){
      const hanger=group(wash,s*(4+6*f),5.15-.46*Math.sin(f*PI),-3.42+f*5.3);
@@ -8756,7 +8800,7 @@ function createView(canvas,art=createCourtArt()){
   }
  }
 
-  // One small shared effect pool, created only while the exhibition is visible.
+  // One small shared effect pool, created only when a game needs the effect.
  let yardFX;
  function makeYardFX(){
   const root=group(scene);
@@ -8772,13 +8816,14 @@ function createView(canvas,art=createCourtArt()){
   const ribbon=Array.from({length:8},(_,i)=>mesh(root,sphere,ink(i<3?0xffecad:0xff982c)));
   return {root,sun,inner,wave,wake,cloth,floor,warning,ribbon,slap}
  }
- function drawDuel(m){
+ function drawAirPlay(m){
   if(wash)for(const h of wash.children)h.visible=true;
-  if(!m.yardCup){if(yardFX)yardFX.root.visible=false;return}
+  if(!m.airPlay){if(yardFX)yardFX.root.visible=false;return}
   const fx=yardFX??=makeYardFX(),{root,sun,inner,wave,wake,cloth,floor,warning,ribbon,slap}=fx;
   root.visible=true;
-  const t=m.elapsed,ready=m.duelReady(),to=ready==='alley'?m.mate(m.user):m.user;
-  sun.visible=inner.visible=!!ready&&!m.duelShow;
+  const t=m.elapsed,target=m.fixture?.team?m.passTarget:m.size===2?m.mate(m.user):null;
+  const lob=m.canLob(target),to=lob?target:m.user;
+  sun.visible=inner.visible=lob||m.canBank();
   if(sun.visible){
    sun.position.set(to.x,.064,to.z);inner.position.copy(sun.position);
    sun.scale.setScalar(1.08+.13*Math.sin(t*8));
@@ -8795,7 +8840,7 @@ function createView(canvas,art=createCourtArt()){
    const o=ribbon[j],u=a?.air?(a.t-.017*(j+1))/a.len:0;
    o.visible=!!a?.air&&u>a.leave&&u<a.catchAt&&a.t/a.len<a.catchAt+.035&&!m.soft;
    if(o.visible){
-    const b=duelArc(a,u);o.position.set(b.x,b.y,b.z);o.scale.setScalar(.088-j*.008);
+    const b=airArc(a,u);o.position.set(b.x,b.y,b.z);o.scale.setScalar(.088-j*.008);
     o.material.opacity=.63-j*.069
    }
   }
@@ -8808,7 +8853,7 @@ function createView(canvas,art=createCourtArt()){
    wave.material.opacity=1-u;wake.material.opacity=.75*(1-u)
   }
   cloth.visible=warning.visible=floor.visible=live&&!m.sheetSpent;
-  if(wash&&live){
+  if(wash&&wash.visible&&live){
    wash.children.forEach((h,i)=>{
     h.visible=i!==(w.side<0?0:3);
     h.rotation.x+=Math.sin(d*11-i*.24)*1.26*Math.exp(-1.43*d)
@@ -8831,14 +8876,14 @@ function createView(canvas,art=createCourtArt()){
   location(m);studio(m.demo===6);
   const framing=!!(m.origin||m.walkOn==='fitting'||m.walkOn==='lobby');
   if(framing!==actorFocus){actorFocus=framing;resize()}
-  portraitLight(m);laneScenery(m);drawDuel(m);
+  portraitLight(m);laneScenery(m);drawAirPlay(m);
   if(m.walkOn==='champion')prize??=trophy();
   if(prize)prize.visible=m.walkOn==='champion';
   if(cue)cue.hidden=true;
   const delivery=m.fly?.type==='pass'?m.fly:null;
   const marked=delivery?.target||(m.owner===m.user&&!m.action&&!m.dead&&!m.walkOn&&!m.yard&&
    (m.fixture?.team?m.passTarget:m.size===2&&(!m.demo||m.demo===7)?m.mate(m.user):null));
-  const passColor=delivery?.from.team?0xffb658:0x69ffdc;
+  const passColor=m.airPlay&&m.canLob(marked)?0xffd468:delivery?.from.team?0xffb658:0x69ffdc;
   targetRing.visible=!!(marked&&!marked.down&&!marked.stun&&!marked.shoot);
   if(targetRing.visible){
    targetRing.position.set(marked.x,.046,marked.z);
@@ -9011,20 +9056,6 @@ function createView(canvas,art=createCourtArt()){
     camera.fov-=push*(fx.kind==='poster'?5:2.25);camera.updateProjectionMatrix()
    }
   }
-    if(m.duelShow){
-   if(marker)marker.hidden=true;
-   circle.visible=targetRing.visible=false;
-   for(const actor of actors)actor.gear.bar.visible=false;
-   const closeup=m.bout===2;
-   camera.clearViewOffset();
-   camera.position.set(closeup?5.4:7.34,closeup?1.41:2.34,closeup?5.32:6.5);
-   camera.lookAt(0,closeup?1.22:1.76,closeup?3.02:1.54);
-   camera.fov=(closeup?38:35)+Math.max(0,1.88-camera.aspect)*17;
-   camera.setViewOffset(W,H,W*.274,0,W,H);camera.updateProjectionMatrix()
-  }else if(m.yardCup&&m.duelReady()){
-   targetRing.visible=false
-  }
-
   renderer.render(scene,camera)
  }
  resize();
@@ -10109,7 +10140,6 @@ function show(html){
  hud.hidden=true;overlay.hidden=false;panel.classList.toggle('result',html.startsWith('<div class="victory'));overlay.classList.toggle('showKit',html.startsWith('<div class="locker'));overlay.classList.toggle('inspect',html.startsWith('<div class="inspection'));panel.innerHTML=html;
  panel.querySelectorAll('button').forEach(el=>{el.onclick=()=>{const act=el.dataset.do;
  if(isTrialPage){
-  if(act.startsWith('duel-'))return duelAct(act,+el.value);
   if(act.startsWith('night-'))return nightAction(act,+el.value);
   if(act==='tryBall')return start(-9);
   if(act==='firstCourt'){
@@ -10232,8 +10262,8 @@ function playbook(){
    entries[i]=[heading,question,a,b,c,label,entries[i][6]]
   };
   place(1,'变向','怎么过人？','左手选空位，点一下'+cut+'。','不推方向时，球员会自己找空当。','正面被堵住，先往侧面拉开。',touch?'变向':hot.move);
-  place(2,'上篮扣篮','怎么选择上篮和扣篮？','禁区内轻点'+shot+'上篮，不用看绿区。','贴筐按住就扣，禁区边缘自动抛投。','避开正面防守，修炼抗干扰也能投得更稳。',touch?'投篮':hot.shot);
-  place(3,'传球','怎么传给队友？',solo?'单挑没有队友，组队赛才有传球。':'青圈标出准备接球的队友。','持球时点'+pass+'，接球后接管队友。','多人赛可用方向选择接球人。',touch?'传球':hot.pass);
+  place(2,'上篮扣篮','怎么选择上篮和扣篮？','禁区内轻点'+shot+'上篮，不用看绿区。','贴筐按住扣篮，正面空位可打板自扣。','避开正面防守，修炼抗干扰也能投得更稳。',touch?'投篮':hot.shot);
+  place(3,'传球','怎么传给队友？',solo?'单挑没有队友，组队赛才有传球。':'青圈是接球人，金色双圈可空接。','持球时点'+pass+'，接球后接管队友。','指方向选人，松开方向优先找空切。',touch?'传球':hot.pass);
   place(4,'贴防抢断','怎么挡住带球人？',stick+'，站到对手和篮筐之间。','跟着对手横移，正面挡住突破。','贴身点'+steal+'，不必松开'+(touch?'摇杆。':'方向键。'),touch?'抢断':hot.move);
   place(5,'盖帽','怎么拦住投篮？','先用脚步挡住进攻路线。','等对方抬手，点'+button('盖帽',hot.shot)+'。','球弹框后，同一个键可跳起抢板。',touch?'盖帽':hot.shot);
   place(6,'格挡反抢','怎么挡拳？',guardKey,'对方出拳前一刻挡住，能震住对手。','松手，贴身点'+steal+'夺球。',touch?'↓ 格挡':hot.guard);
@@ -10242,7 +10272,8 @@ function playbook(){
   place(10,'随机大招','真气满了怎么放？',pause&&match.apprentice?'先打完第三战，再去拜师。':'格斗外圈亮满，等球落到人手里。','轻点'+hit+'，随机使出一招。','能用时，门派绝技「'+skill+'」也会入选。',touch?'格斗':hot.fight);
   place(12,'花式过人','怎么做花式运球？','迎着防守人点一下'+cut+'。','贴身时背运或转身，留空时可拜佛。','只选路线，动作由球员自己接。',touch?'变向':hot.move);
   place(13,'巧投背传','怎么躲开封盖？','中近距离轻点'+shot+'抛投。','近筐侧面被贴防，自动勾手或打板。','队友在身后，点'+pass+'自动背传。',touch?'投篮':hot.shot);
-  place(14,'抢篮板','怎么抢到高点？','出手后，站在对手和篮筐之间。','按住'+box+'卡位，靠近落点。',touch?'圈变金时松手起跳。':'圈变金时按 '+hot.shot+' 起跳。',box);
+  place(15,'拆招','如何借场地过人？',touch?'松开摇杆，快速右滑「格斗」使狮子吼。':'松开方向，按 '+hot.guard+' ＋ '+hot.fight+' 使狮子吼。','大院红圈会落布，持球点'+cut+'滑过。','朝篮筐使掌法，打中再点'+hit+'追击。',touch?'右滑格斗':hot.guard+' + '+hot.fight);
+  place(14,'抢篮板','怎么抢到高点？','出手后，站在对手和篮筐之间。','按住'+box+'卡位，篮下高点摘前场板可补扣。',touch?'圈变金时松手起跳。':'圈变金时按 '+hot.shot+' 起跳。',box);
  }
  const row=entries[lesson],group=Math.floor(lesson/4);
  const choice=(id,name,j,selected)=>btn(id,name,selected?'picked':'',j);
@@ -10412,7 +10443,6 @@ function goHome(){
  clear();save();drawPrefs();state='home';hud.hidden=overlay.hidden=true;home.hidden=$('sound').hidden=false;cancelAnimationFrame(film);startLobby()
 }
 function pause(page){
- if(match?.yardCup&&state==='play')return duelPause();
  if(!['play','pause'].includes(state))return;
  if(isTrialPage&&match instanceof LastBall){
   state='pause';hideCoach();clear();cancelAnimationFrame(film);
@@ -10445,8 +10475,30 @@ function showMeter(power,charging){
  if(charging)bar.lastElementChild.style.left=100*power+'%';
  bar.classList.toggle('inZone',charging&&power>=.58&&power<=.82)
 }
+// Reuse the small first-play caption. Never replace a button, stop the
+// match, or cover a tutorial or a scoring notice.
+function airHint(m,p){
+ if(!fixed()||m.opener&&!m.stats.hits||grip||m.elapsed<notice||m.dead||m.finished||!airFree(p)||m.action||m.fly||m.charge!==null)return false;
+ const target=m.fixture?.team?m.passTarget:m.size===2?m.mate(p):null;
+ const w=m.windWave;
+ const cloth=w&&!m.sheetSpent&&m.owner===p&&!p.cd&&m.elapsed-w.t>.66&&Math.hypot(p.x-w.tx,p.z-w.tz)<3;
+ const type=cloth?'cloth':m.canLob(target)?'alley':m.canBank()?'glass':'';
+ if(!type)return false;
+ const key=type==='alley'?'pass':type==='glass'?'shot':'move';
+ const tips=m.airTips??={};
+ const tip=tips[type]??={count:0,end:-1};
+ if(tip.end<m.elapsed){
+  if(tip.count>=2||tip.end+5>m.elapsed&&tip.count)return false;
+  tip.count++;tip.end=m.elapsed+1.6
+ }
+ const label=usingKeys?keyLabels()[key]:{move:'变向',shot:'投篮',pass:'传球'}[key];
+ const line=type==='glass'?'按住'+label+'打板自扣':(usingKeys?'按':'点')+label+(type==='alley'?'空接':'滑过落布');
+ const node=$('firstPlay');node.hidden=false;if(node.textContent!==line)node.textContent=line;
+ highlight(key);return true
+}
+
 function firstPlay(m,p,moving){
- if(m.yardCup)return duelHint(m,p);
+ if(m.airPlay&&airHint(m,p))return;
  if(isTrialPage&&m instanceof LastBall)return lastHudPrompt(m);
  if(m.opener&&laneCoach(m,p))return;
  const ui=$('firstPlay');
@@ -10515,7 +10567,7 @@ const laneStore={
  getItem(k){return window.localStorage.getItem('kh.lane.1.'+k)},
  setItem(k,v){window.localStorage.setItem('kh.lane.1.'+k,v)}
 };
-const laneLive=false;
+const laneLive=isTrialPage&&!/[?&](stage|opening|archive|female|rules|skills|lights|zhang|half|final|shooting|master|elder|gold|exhibit|night|first|last|shots|film)=/.test(window.location.search)&&!window.location.hash;
 const laneDay=()=>Math.floor((Date.now()+28800000)/86400000);
 const laneToday=(day=laneDay())=>((day+1)%7+7)%7;
 const laneHour=()=>new Date(Date.now()+28800000).getUTCHours();
@@ -10592,7 +10644,6 @@ function laneSetup(m){
  if(m instanceof LastBall)return;
  const opener=m.stage?.index===0&&hero?.rank===0&&m.apprentice;
  lanePlay(m,opener,laneNight()||m.monkDuel||m.laneId!==undefined&&laneHour()>=18);
- if(m.yardCup){m.oldLayout=prefs.touchLayout;prefs.touchLayout='fixed';setupDuel(m);$('roadTag').hidden=false;$('roadTag').textContent='江湖大会　·　'+m.goal+' 分制'}
  m.inkBall=wearGoldBall();m.tape=new LaneTape();m.tape.sample(m);m.day=laneDay();
  if(m.laneId!==undefined){
   m.ranked=laneLive&&!m.monkDuel&&m.laneId===laneToday(m.day);
@@ -10717,7 +10768,7 @@ class LaneTape{
    teams:m.teams.map(t=>({...t,gear:t.gear.slice(),buff:snap(t.buff)})),drops:m.drops.map(snap),traps:m.traps.map(snap),
    elapsed:m.elapsed,time:m.time,age:m.age,clock:m.clock,user:m.user,owner:m.owner,team:m.team,passTarget:m.passTarget,score:m.score.slice(),grace:m.grace,
    ball:snap(m.ball),action:snap(m.action),fly:snap(m.fly),impact:m.impact,accent:m.accent,traces:m.traces?.slice(),
-   windWave:m.windWave,sheetSpent:m.sheetSpent,boardHit:m.boardHit,laneImpact:m.laneImpact,scare:m.scare,charge:m.charge,dead:m.dead,net:m.net,shake:m.shake,energy:m.energy};
+   windWave:m.windWave,sheetSpent:m.sheetSpent,boardHit:m.boardHit,cutter:m.cutter,laneImpact:m.laneImpact,scare:m.scare,charge:m.charge,dead:m.dead,net:m.net,shake:m.shake,energy:m.energy};
   this.ring.push(frame);
   while(this.ring[0].elapsed<m.elapsed-4.2)this.ring.shift();
   if(this.best&&m.elapsed-this.best.t<.79)this.best.shots.push(frame)
@@ -10737,7 +10788,7 @@ class LaneTape{
      p.angle=u.angle+Math.atan2(Math.sin(v.angle-u.angle),Math.cos(v.angle-u.angle))*f
     }
    }
-   Object.assign(clone,a,{players:actors,user:ref(a.user),owner:ref(a.owner),passTarget:ref(a.passTarget),ball:{...a.ball},elapsed:at,finished:false});
+   Object.assign(clone,a,{players:actors,user:ref(a.user),owner:ref(a.owner),passTarget:ref(a.passTarget),cutter:ref(a.cutter),ball:{...a.ball},elapsed:at,finished:false});
    for(const k of ['x','y','z'])mix(clone.ball,a.ball,b.ball,k,f);
    if(a.action)clone.action={...a.action,p:ref(a.action.p),guard:ref(a.action.guard)};
    if(a.fly)clone.fly={...a.fly,from:ref(a.fly.from),target:ref(a.fly.target)};
@@ -10808,69 +10859,6 @@ function playLaneFilm(){
  again()
 }
 
-let duelRound=0;
-function duelShowcase(actor){
- const m=duelMatch(duelRound,actor,()=>{});
- lanePlay(m,false,duelRound===2);setupDuel(m);m.duelShow=true;
- // Run real possessions, using the same 120 Hz step as live play. No HUD, rewards or tape.
- let time=0,pressed=false;
- m.warm=function(dt){
-  if(time>2.65){
-   this.score.fill(0);this.finished=false;this.time=75;this.energy=100;this.reset(0);
-   time=0;pressed=false
-  }
-  const frames=Math.round(dt*120*(time>.69&&time<2?.54:1));
-  for(let i=0;i<frames;i++){
-   if(time>=.31&&!pressed){this.input(['pass','shot','burst'][this.bout],true);pressed=true}
-   this.tick(1/120);time+=1/120
-  }
- };
- // Keep a useful still for reduced-motion players.
- m.warm(still?1.47:.17);return m
-}
-function duelIntro(i=0,m=null,won=false){
- duelRound=i;
- const r=duelRules[i],next=won?(i+1)%3:i;
- const left='<div class="chapterHead">'+btn('home',backIcon+'大厅')+(m?laneReplay(m):'')+'</div>'+
- '<div class="laneSignature"><span>武</span><div><small>长乐里大院</small><strong>江湖大会</strong></div></div>';
- const choices=duelRules.map((v,j)=>btn('duel-show','<i>0'+(j+1)+'</i>'+v.name,j===i?'picked':'',j)).join('');
- const record=m?Object.entries(m.duelStats).filter(([,n])=>n).map(([key,n])=>(dunkNames[key]||'狮子吼')+' × '+n).join('　'):'';
- const title=m?(won?(i===2?'力克高僧':'拿下这场'):'再来一球'):r.name;
- const desc=m?(m.score[0]+' ∶ '+m.score[1]+'　'+r.name):r.line;
- const tip=m?(record||(won?'好球！':'试试真气满时点格斗，先震开防守。')):r.tip;
- const cta=m?(won?(i===2?'回到首场':'下一场　'+duelRules[next].name):'再战一场'):'上场试试';
- const right='<div class="laneCopy duelCopy"><div class="laneKicker"><strong>第'+['一','二','三'][i]+'场</strong>'+r.mode+'　先得 '+r.goal+' 分</div>'+
- '<div class="laneHeadline">'+title+'</div><div class="laneObjective">'+desc+'</div><div class="laneTip">'+tip+'</div>'+
- '<div class="duelTabs">'+choices+'</div>'+btn('duel-play',cta+arrow,'gold laneStart',next)+'</div>';
- scenePage('brief laneBill yardCup',7,left+right)
-}
-function duelAct(act,i){
- if(!duelRules[i])return;
- if(act==='duel-show'){restoreTrial();return duelIntro(i)}
- if(act==='duel-play'){duelRound=i;return start(-10)}
-}
-function duelPause(){
- state='pause';hideCoach();clear();cancelAnimationFrame(film);
- const i=match.bout;
- show('<h2>江湖大会</h2><p>'+duelRules[i].line+'</p><footer>'+btn('duel-show','选场', '',i)+btn('duel-play','重新开始','',i)+btn('resume','继续','gold')+'</footer>')
-}
-function duelHint(m,p){
- if(m.dead||m.finished||m.action||m.fly||p.stun||p.down||p.jump||p.shoot||p.guard||p.punch||p.dash||m.elapsed<notice||m.charge!==null)return hideCoach();
- const ready=m.duelReady(),keys=keyLabels(),full=m.energy>=100;
- let hint=ready==='alley'?'pass':ready==='glass'?'shot':full?'fight':'';
- let line='';
- if(m.players[1].punch?.tech==='lion'&&!m.players[1].punch.landed){line=usingKeys?'拉开距离或按 Shift 格挡':'拉开距离或下滑格斗格挡';hint='fight'}
- else if(m.windWave&&!m.sheetSpent&&!m.team&&m.elapsed-m.windWave.t<3.12&&m.elapsed-m.windWave.t>.7&&!p.cd){
-  line=(usingKeys?'按 '+keys.move:'用变向')+' 冲过落布 · 借力滑步';hint='move'
- }
- else if(ready==='alley')line='空接！'+(usingKeys?'按 '+keys.pass:'点传球');
- else if(ready==='glass')line='打板自扣 · 按住'+(usingKeys?keys.shot:'投篮');
- else if(full&&m.owner)line='狮子吼 · '+(usingKeys?'按 '+keys.fight:'点格斗');
- else if(!m.team&&m.size===1&&rimDistance(p)>3.2&&m.elapsed<8)line='向篮下突破，找打板机会';
- if(!line)return hideCoach();
- const node=$('firstPlay');node.hidden=false;if(node.textContent!==line)node.textContent=line;highlight(hint)
-}
-
 function setupTrial(m){
  const last=m instanceof LastBall;
  if(last){
@@ -10894,7 +10882,7 @@ function endLast(m,won){
 }
 
 if(isTrialPage){
- on('duelEnter',()=>duelIntro());on('clutch',()=>openDaily());
+ on('clutch',()=>openDaily());
  on('skipLast',()=>{report.skips++;goHome()});
 
 }
@@ -10913,8 +10901,7 @@ function start(trial=-1,stage=-1){
    }sound(id,strength)
  };
  const player=hero||{...draft,color:0};
- if(isTrialPage&&trial===-10)match=duelMatch(duelRound,player,notify);
- else if(isTrialPage&&trial===-9){match=new LastBall(notify);match.uniform=[outfit(player)]}
+ if(isTrialPage&&trial===-9){match=new LastBall(notify);match.uniform=[outfit(player)]}
  else if(isTrialPage&&trial===-8)match=laneMatch(laneChoice,player,notify);
  else if(stage>=0)match=new SeasonGame(hero,stage,notify);
  else if(prefs.size>=3)match=new QuickTeamGame(player,prefs.size,prefs.school,prefs.hard,notify,trial);
@@ -10939,7 +10926,7 @@ function start(trial=-1,stage=-1){
 }
 function finish(){
  let m=match,won=m.score[0]>m.score[1];state='end';clear();
- if(isTrialPage){report.finishes++;if(m.yardCup){restoreTrial();return duelIntro(m.bout,m,won)}laneRecord(m,won);if(m.laneId!==undefined)return laneEnd(m,won);if(m instanceof LastBall)return endLast(m,won)}
+ if(isTrialPage){report.finishes++;laneRecord(m,won);if(m.laneId!==undefined)return laneEnd(m,won);if(m instanceof LastBall)return endLast(m,won)}
  if(m.stage){Road.settle(hero,m);persist(m);seasonResult();return}
  if(m.practice<0){prefs.played++;if(won)prefs.win++;honor(m);save()}
  result()
@@ -10977,7 +10964,7 @@ function update(){
  $('score').classList.toggle('defending',!off);
  txt($('possession'),Math.max(0,Math.ceil(m.clock)));$('possession').hidden=m.clock>5||!m.owner||!!m.action;
  const available=fixed()?!!m.canAwaken?.()||!m.apprentice&&m.energy>=100:special(m);
- $('burstCue').hidden=!!m.yardCup||!!m.canAwaken?.()||!fixed()||!available||!m.owner||!!m.action||!!grip||!!m.dead||!!p.down||!!p.stun||!!p.punch||!!p.dash||!!p.footwork||!!p.guard||!!p.jump||!!p.shoot||m.charge!==null;
+ $('burstCue').hidden=!!m.canAwaken?.()||!fixed()||!available||!m.owner||!!m.action||!!grip||!!m.dead||!!p.down||!!p.stun||!!p.punch||!!p.dash||!!p.footwork||!!p.guard||!!p.jump||!!p.shoot||m.charge!==null;
  $('actions').style.setProperty('--charge',Math.floor(m.canAwaken?.()?100:m.energy)+'%');
  $('actions').classList.toggle('charged',available);
  $('actions').classList.toggle('guarding',!!p.guard);
@@ -12032,7 +12019,7 @@ function scenePage(name,pic,markup,venue=0,stage=-1){
  const wearer=hero||{...draft,color:0};
  const actor=name==='fitting'?{...wearer,look:fitting}:wearer;
  if(name==='fitting'&&!hero&&!nameTyped)actor.name=Road.defaultName(fitting);
- if(name==='brief laneBill yardCup')sceneCard=duelShowcase(actor);else if(name==='brief laneBill')sceneCard=lanePortrait(actor,pic);
+ if(name==='brief laneBill')sceneCard=lanePortrait(actor,pic);
  else if(name==='quickPick'){
   if(!keep||sceneCard.school!==prefs.school)sceneCard=new SchoolPreview(actor,prefs.school)
  }else if(name==='brief monkTalk')sceneCard=monkPortrait(actor);else if(name==='brief originFilm')sceneCard=new OriginScene(actor,stage);
@@ -12581,8 +12568,7 @@ if(window.location?.hash==='#shot')demo(2);
 if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);
  if(isTrialPage){
-  if(!trialParams.has('home'))duelIntro(cap((Number(trialParams.get('round'))||1)|0,1,3)-1);
-  else if(trialParams.has('first'))laneFirst();
+  if(trialParams.has('first'))laneFirst();
   else if(['yard','elder','master'].some(q=>trialParams.has(q))){visitYard();if(trialParams.has('map')&&state==='yard')closeMenus('map')}
   else if(trialParams.has('daily'))openDaily();
   else if(trialParams.has('last'))start(-9);
