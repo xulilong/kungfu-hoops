@@ -1404,6 +1404,70 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
 #cinema #reelTools.recording button:not(#backReel){display:none}
 #trialBar #clutch{display:flex;align-items:center;justify-content:center}
 
+/* In map view, the live courtyard is the map. Only this layer accepts taps. */
+#hud.walking.atlasOpen :is(#stick,#pad,#meter),
+#neighborhood.atlasOpen :is(#account,#moreKey,#practiceShot,#visit,#roadSave,#trip){display:none}
+#neighborhood.atlasOpen header{z-index:3;justify-content:flex-end}
+#neighborhood.atlasOpen #mapKey{background:#071c18ed;color:#ffde93;width:max(42px,3.65em);height:auto;aspect-ratio:1}
+#neighborhood.atlasOpen #mapKey svg{display:none}
+#neighborhood.atlasOpen #mapKey:after,#neighborhood.atlasOpen #mapKey:before{content:"";grid-area:1/1;width:46%;height:2px;transform:rotate(45deg);background:currentColor}
+#neighborhood.atlasOpen #mapKey:after{transform:rotate(-45deg)}
+#neighborhood #routeList{
+ inset:0;display:block;overflow:hidden;clip-path:none;padding:0;border:none;box-shadow:none;
+ background:linear-gradient(180deg,#041711b0,transparent 26%,transparent 74%,#061a16b5),radial-gradient(ellipse at center,#0c171309 30%,#04171254 87%,#02100ed9);
+ --label:clamp(9px,min(3.15vmin,2vmax),25px)
+}
+.yardAtlasTitle,.yardAtlasHint{position:absolute;display:flex;align-items:center;pointer-events:none;text-shadow:0 .12em .25em #07140f}
+.yardAtlasTitle{left:var(--pad);top:4%;height:11%;font:900 1.93em/1 var(--print);letter-spacing:.095em;gap:.4em;color:#fff0ce}
+.yardAtlasTitle svg{width:1.38em;fill:none;stroke:#ffe7a9;stroke-width:2.1;stroke-linejoin:round;padding:.15em;background:var(--red);clip-path:var(--seal);transform:rotate(-5deg)}
+.yardAtlasHint{left:50%;bottom:4%;transform:translateX(-50%);white-space:nowrap;justify-content:center;gap:.8em;font:600 max(12px,1.05em)/1.4 system-ui;letter-spacing:.13em;color:#fff1d3}
+.yardAtlasHint:before,.yardAtlasHint:after{content:"";height:1px;width:3em;background:linear-gradient(90deg,transparent,#f4cb79)}
+.yardAtlasHint:after{transform:rotate(180deg)}
+#neighborhood #routeList .yardPlace{
+ position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);isolation:isolate;
+ display:flex;align-items:center;justify-content:center;gap:.62em;width:9.4em;height:max(4.55em,44px);
+ font-size:var(--label);border:none;white-space:nowrap;filter:drop-shadow(0 .22em .16em #040d0bd9);
+ color:#fff4cf;overflow:visible
+}
+#routeList .yardPlace:before,#routeList .yardPlace:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+#routeList .yardPlace:before{
+ inset:0;
+ background:linear-gradient(108deg,#15372ff5,#0b211cf9 65%,#061915f2);
+ clip-path:polygon(2% 8%,13% 9%,7% 5%,88% 1%,86% 4%,100% 3%,97% 20%,99% 19%,96% 83%,100% 82%,93% 95%,71% 95%,80% 98%,8% 100%,11% 95%,0 96%,3% 74%,1% 77%,4% 21%,0 24%);
+ box-shadow:inset 0 .31em #e6bb6c,inset 0 -.31em #b08a4a
+}
+#routeList .yardPlace:after{
+ left:50%;top:calc(100% - .16em);height:var(--stem,1.72em);width:1.06em;transform:translateX(-50%);
+ background:linear-gradient(90deg,transparent 43%,#ffe9ac 43% 57%,transparent 57%) top center/100% calc(100% - .58em) no-repeat,
+ linear-gradient(45deg,transparent 25%,#e6a944 25%,#ffefab 66%,#fffbd6 75%,transparent 75%) bottom center/.78em .78em no-repeat;
+ clip-path:polygon(40% 0,60% 0,60% calc(100% - .88em),100% calc(100% - .49em),50% 100%,0 calc(100% - .49em),40% calc(100% - .88em))
+}
+#routeList .yardPlace:nth-of-type(n+4):after{top:auto;bottom:calc(100% - .16em);transform:translateX(-50%) rotate(180deg)}
+#routeList .yardPlace svg{width:2.82em;height:2.82em;stroke:#ffdd8a;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#routeList .yardPlace .tint{fill:#d8993747}
+#routeList .yardPlace .ruby{stroke:none;fill:#ff673c}
+#routeList .yardPlace span{display:grid;gap:.25em;text-align:left;min-width:2.85em;font:900 1.43em/1 var(--print);letter-spacing:.06em}
+#neighborhood #routeList .yardPlace small{font:650 max(.69em,11px)/1.1 system-ui;color:#ffda89;letter-spacing:.16em}
+#routeList .yardPlace:is(:active,:focus-visible):before{background:var(--red)}
+@media(hover:hover){#routeList .yardPlace:hover:before{background:var(--red)}}
+@media(prefers-reduced-motion:no-preference){
+ #routeList .yardPlace{animation:yardMark .24s ease-out both}
+ @keyframes yardMark{0%,36%{opacity:0}100%{opacity:1}}
+}
+/* Positions in the fixed overhead shot. Offset the lower markers to leave bodies clear. */
+#routeList .yardPlace:nth-of-type(1){--x:21%;--y:23%}
+#routeList .yardPlace:nth-of-type(2){--x:50%;--y:35%}
+#routeList .yardPlace:nth-of-type(3){--x:79%;--y:23%}
+#routeList .yardPlace:nth-of-type(4){--x:15%;--y:74%}
+#routeList .yardPlace:nth-of-type(5){--x:85%;--y:74%}
+#routeList .yardPlace:nth-of-type(6){--x:63%;--y:68%}
+@media (max-aspect-ratio:1.6) and (orientation:landscape),(min-aspect-ratio:.625) and (orientation:portrait){
+ #routeList .yardPlace:nth-of-type(1),#routeList .yardPlace:nth-of-type(3){--y:27%}
+ #routeList .yardPlace:nth-of-type(2){--y:36%}
+ #routeList .yardPlace:nth-of-type(4),#routeList .yardPlace:nth-of-type(5){--y:73%}
+ #routeList .yardPlace:nth-of-type(6){--x:62%;--y:65%}
+}
+
 #panel .settledScore .laneReplay{color:#ffe1a0;background:#18352fee;border:.08em solid #d7b474;clip-path:var(--cut);font:700 .98em system-ui;padding:.55em 1em;margin-left:1em}
 #game .litLane #courtSun{display:none}
 #laneFilm{position:absolute;inset:0;z-index:180;background:#020d0a;display:grid;grid-template-rows:1fr 12%;place-items:center}
@@ -1477,9 +1541,6 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  @keyframes inkSweep{from{opacity:0;transform:skew(-13deg) translateX(.7em)}}
  @keyframes laneSign{from{opacity:0;transform:rotate(-8deg) translateX(-1.2em)}}
 }
-/* Six destinations share one row, even when the phone is rotated. */
-#neighborhood #routeList{width:min(47.64em,calc(100% - var(--pad) - var(--pad)));box-sizing:border-box}
-#neighborhood #routeList button{flex:1 1 0;min-width:0;white-space:nowrap}
 #panel .monkTalk{background:linear-gradient(0deg,#071a17c9,transparent 25%),linear-gradient(100deg,transparent 23%,#061a1650 38%,#051813e8 57%,#051612f2)}
 .monkCopy{position:absolute;left:47.5%;right:calc(4% + var(--pad));top:21%;bottom:15%;display:grid;align-items:center;grid-template-rows:22% 37% 19% 22%;color:#fff2d2;text-shadow:0 .15em .3em #03120e}
 .monkName{font:900 2.9em/1.14 var(--print);letter-spacing:.1em;color:#ffe6a3;transform:skew(-6deg)}
@@ -1527,13 +1588,59 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  <div id="firstPlay" hidden></div>
  <div id="neighborhood" hidden>
   <header><button id="account"></button>
-   <button id="mapKey" aria-label="大院地图"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg></button>
+   <button id="mapKey" aria-controls="routeList" aria-expanded="false" aria-label="大院地图"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg></button>
    <button id="moreKey" aria-label="生涯菜单"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
   </header>
-  <nav id="routeList" hidden>
-   <button id="stop0">街口<small>赛程</small></button><button id="stop1">球场<small>约战</small></button>
-   <button id="stop2">济生堂<small>拜师</small></button><button id="stop3">茶摊<small>搭档</small></button><button id="stop4">裁缝铺<small>换装</small></button><button id="stop5">扫地僧<small>交谈</small></button>
-  </nav>
+  <nav id="routeList" hidden aria-label="大院地点">
+ <div class="yardAtlasTitle" aria-hidden="true">
+  <svg viewBox="0 0 32 32"><path d="m4 7 8-3 8 3 8-3v21l-8 3-8-3-8 3zM12 4v21M20 7v21"/></svg>大院地图
+ </div>
+ <button id="stop0" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <path class="tint" d="M7 7h24v24H8q4-8 2-19Z"/>
+   <path d="M9 8q4 9-1 23m23-20q4 13-1 22c-1 3-7 3-7-2H5q4 4 4 4h17M6 5h24a3 3 0 0 1 0 6H6m0-6a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM15 16h11m-11 5h9m-10 5h5"/><path class="ruby" d="M23 24h5v5h-5z"/>
+  </svg>
+  <span>街口<small>赛程</small></span>
+ </button>
+ <button id="stop1" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <circle class="tint" cx="20" cy="20" r="16"/>
+   <path d="M8 9q16 5 23 23M8 31Q16 16 32 10M19 4c-3 11 3 20 17 17M4 19c12-1 17 7 16 17"/>
+  </svg>
+  <span>球场<small>约战</small></span>
+ </button>
+ <button id="stop2" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <path class="tint" d="M15 18C8 13 15 8 18 6V3h5v3c2 2 10 7 2 12 15 10 2 19-5 19S0 28 15 18Z"/>
+   <path d="M15 3h10M13 18h13m-9-7-1 2m-3 12q-3 6 3 8m9-14c7 2 10-7 11-2s-7 5-11 2Z"/><path class="ruby" d="M24 19q11 3 13 10l-4-1-1 3q-1-7-8-12M14 16h12v4H14z"/>
+  </svg>
+  <span>济生堂<small>拜师</small></span>
+ </button>
+ <button id="stop3" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <path class="tint" d="M11 19h19l1 5 5-6h3l-6 12-5 4H14q-7-5-3-15Z"/>
+   <path d="M10 23C0 15-2 32 12 31m-1-12q8-9 19 0M8 19h24M19 14h4v-2h-4zM15 36h12M16 24v3M14 10c-4-3 2-4 0-7m12 7c-4-3 2-4 0-7"/>
+  </svg>
+  <span>茶摊<small>搭档</small></span>
+ </button>
+ <button id="stop4" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <path class="tint" d="m7 7 8-3c0 9 10 9 10 0l8 3q-5 10 0 14l-3 1v14H10V22l-3-1q5-4 0-14Z"/>
+   <path d="M12 6c0 13 16 13 16 0M10 32h20M17 21l4-3v10"/>
+  </svg>
+  <span>裁缝铺<small>换装</small></span>
+ </button>
+ <button id="stop5" class="yardPlace">
+  <svg aria-hidden="true" viewBox="0 0 40 40">
+   <path d="M17 19 32 3q3-2 4 2L21 22"/><path class="tint" d="m14 17 10 8-6 12Q8 35 2 25Z"/>
+   <path d="m9 31 7-7m-2 10 5-8"/><path class="ruby" d="m14 15 12 10-3 3-12-10z"/>
+   <path d="M27 33q5-1 8-6m-4 9 5-3"/>
+  </svg>
+  <span>扫地僧<small>交谈</small></span>
+ </button>
+ <div class="yardAtlasHint" aria-hidden="true">点选地点，自动前往</div>
+</nav>
+
   <nav id="shortcuts" hidden><button id="atlas">江湖路</button><button id="restyle">改造型</button><button id="exitRoad">返回封面</button></nav>
   <button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
   <button id="trip"></button><small id="roadSave"></small>
@@ -5854,14 +5961,21 @@ function createView(canvas,art=createCourtArt()){
   backdrop.value=story?1.88:key==='fitting'?1.49:key==='lobby'?.57:0;
   lighting=key
  }
+ // Keep both stalls and the far baseline in frame, even when opening from a sideline.
  function courtWalk(m){
-  const x=m.user.x,z=m.user.z;
-  camera.clearViewOffset();camera.fov=44+Math.max(0,1.86-camera.aspect)*23;
-  camera.position.set(x*.79,4.62+z*.098,11.48+Math.max(0,z-4.4)*.91);
-  camera.lookAt(x*.61,1.22,2.35+z*.37);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  const x=m.user.x,z=m.user.z,aspect=camera.aspect;
+  const u=smooth01(m.mapBlend||0);
+  const normal=44+Math.max(0,1.86-aspect)*23;
+  const fit=360/PI*Math.atan(12.95/cap(aspect,1.21,1.94)/Math.hypot(11.8,11.35));
+  camera.clearViewOffset();
+  camera.fov=interpolate(normal,fit,u);
+  camera.position.set(x*.79*(1-u),interpolate(4.62+z*.098,11.8,u),interpolate(11.48+Math.max(0,z-4.4)*.91,14,u));
+  camera.lookAt(x*.61*(1-u),1.22*(1-u),interpolate(2.35+z*.37,2.65,u));
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
   circle.position.set(x,.044,z);circle.scale.setScalar(.89);
   if(marker)marker.hidden=true
  }
+
  // Models belong to people, while tactics, possession and jerseys use court slots.
  const actors=[];
  function callPlayers(m){
@@ -10834,6 +10948,10 @@ document.onkeydown=e=>{
    if(!$('routeList').hidden||!$('shortcuts').hidden)return closeMenus();
    return goHome()
   }
+  if(yard.mapOpen){
+   if(direction)closeMenus();
+   else return
+  }
   if(code==='Enter')return yard.resident&&!$('visit').hidden&&+$('visit').value===5?travel(5):nextGame();
   if(cmd==='shot')shootAround(true);
   if(cmd==='shot'||direction)keys[code]=true;
@@ -11609,7 +11727,7 @@ function enterYard(){
  home.hidden=overlay.hidden=$('showcase').hidden=$('sound').hidden=true;
  hud.classList.toggle('walking',true);hud.hidden=$('neighborhood').hidden=false;
  $('roadTag').hidden=true;
- closeMenus();updateAccount();
+ yard.mapBlend=0;closeMenus();updateAccount();
  $('roadSave').textContent=caption();
  $('trip').innerHTML=(hero.rank===S.length?'冠军堂':'<span><small>第 '+stamp(hero.rank+1)+' 战</small>'+S[hero.rank].title+'</span>')+arrow;
  $('roadSave').textContent=rehearsal||!writeOK||saves.status()!=='ok'?caption():'';
@@ -11621,7 +11739,23 @@ function updateAccount(){
  const points=Road.points(hero);
  $('account').innerHTML=shirt(outfit(hero))+'<span>'+hero.name+' <small>Lv.'+Road.level(hero)+'</small></span>'+(points?'<b>+'+points+'</b>':'')
 }
+function setYardMap(open){
+ if(!isTrialPage||!yard)return;
+ yard.mapOpen=open;
+ if(open){
+  yard.path=-1;yard.arrival=null;
+  clear()
+ }
+ if(reduceFX)yard.mapBlend=+open;
+ hud.classList.toggle('atlasOpen',open);
+ $('neighborhood').classList.toggle('atlasOpen',open);
+ $('mapKey').setAttribute('aria-expanded',String(open));
+ $('mapKey').setAttribute('aria-label',open?'关闭大院地图':'大院地图')
+}
+on('routeList',e=>{if(e.target===$('routeList'))closeMenus()});
+
 function closeMenus(open=''){
+ setYardMap(open==='map');
  $('routeList').hidden=open!=='map';$('shortcuts').hidden=open!=='more';
  $('mapKey').classList.toggle('lit',open==='map');$('moreKey').classList.toggle('lit',open==='more')
 }
@@ -11643,6 +11777,8 @@ function walk(t){
  if(document.hidden){last=t;film=requestAnimationFrame(walk);return}
  const dt=cap((t-last)/1000,0,.09);last=t;
  const [x,z]=axis();round+=dt;
+ const goal=yard.mapOpen?1:0;
+ yard.mapBlend+=cap(goal-yard.mapBlend,-dt*6,dt*5);
  const hits=yard.stats.hits;
  while(round>=1/120){yard.tick(1/120,x,z);round-=1/120}
  if(hits!==yard.stats.hits&&hero.training<3){
@@ -12017,7 +12153,7 @@ if(window.location?.hash==='#player')demo(5);
 startLobby(!!lobbyScene);
  if(isTrialPage){
   if(trialParams.has('first'))laneFirst();
-  else if(['yard','elder','master'].some(q=>trialParams.has(q)))visitYard();
+  else if(['yard','elder','master'].some(q=>trialParams.has(q))){visitYard();if(trialParams.has('map')&&state==='yard')closeMenus('map')}
   else if(trialParams.has('daily'))openDaily();
   else if(trialParams.has('last'))start(-9);
   else if(trialParams.has('film')||trialParams.has('shots'))openCourtTrailer();
