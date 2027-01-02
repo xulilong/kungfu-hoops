@@ -1477,15 +1477,9 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
  @keyframes inkSweep{from{opacity:0;transform:skew(-13deg) translateX(.7em)}}
  @keyframes laneSign{from{opacity:0;transform:rotate(-8deg) translateX(-1.2em)}}
 }
-#neighborhood #stop5{
- position:absolute;top:0;left:0;display:flex;gap:.4em;align-items:center;white-space:nowrap;
- font:850 1.17em/1.4 var(--print);letter-spacing:.07em;padding:.33em .86em .61em .59em;
- color:#ffe8ac;background:linear-gradient(103deg,#071914ed,#12352d);
- clip-path:polygon(0 0,100% 0,100% 66%,93% 83%,56% 83%,50% 100%,45% 83%,0 83%);border-top:2px solid #f4c16b;
- pointer-events:auto;touch-action:manipulation
-}
-#neighborhood #stop5[hidden]{display:none}
-#neighborhood #stop5 i{background:#ffdc8d;color:#342114;font:900 .67em/1.16 system-ui;border-radius:.37em;padding:0 .34em;letter-spacing:.06em}
+/* Six destinations share one row, even when the phone is rotated. */
+#neighborhood #routeList{width:min(47.64em,calc(100% - var(--pad) - var(--pad)));box-sizing:border-box}
+#neighborhood #routeList button{flex:1 1 0;min-width:0;white-space:nowrap}
 #panel .monkTalk{background:linear-gradient(0deg,#071a17c9,transparent 25%),linear-gradient(100deg,transparent 23%,#061a1650 38%,#051813e8 57%,#051612f2)}
 .monkCopy{position:absolute;left:47.5%;right:calc(4% + var(--pad));top:21%;bottom:15%;display:grid;align-items:center;grid-template-rows:22% 37% 19% 22%;color:#fff2d2;text-shadow:0 .15em .3em #03120e}
 .monkName{font:900 2.9em/1.14 var(--print);letter-spacing:.1em;color:#ffe6a3;transform:skew(-6deg)}
@@ -1538,10 +1532,10 @@ h2,#panel .book header{margin:0 0 .55em;letter-spacing:.13em;font:900 2.05em var
   </header>
   <nav id="routeList" hidden>
    <button id="stop0">街口<small>赛程</small></button><button id="stop1">球场<small>约战</small></button>
-   <button id="stop2">济生堂<small>拜师</small></button><button id="stop3">茶摊<small>搭档</small></button><button id="stop4">裁缝铺<small>换装</small></button>
+   <button id="stop2">济生堂<small>拜师</small></button><button id="stop3">茶摊<small>搭档</small></button><button id="stop4">裁缝铺<small>换装</small></button><button id="stop5">扫地僧<small>交谈</small></button>
   </nav>
   <nav id="shortcuts" hidden><button id="atlas">江湖路</button><button id="restyle">改造型</button><button id="exitRoad">返回封面</button></nav>
-  <button id="stop5" hidden aria-label="与扫地僧交谈"><i>•••</i>扫地僧</button><button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
+  <button id="visit" hidden></button><button id="practiceShot"><span>投篮</span><small id="practiceText"></small></button>
   <button id="trip"></button><small id="roadSave"></small>
  </div>
  <div id="pad"></div><div id="stick"><div></div></div>
@@ -5866,7 +5860,7 @@ function createView(canvas,art=createCourtArt()){
   camera.position.set(x*.79,4.62+z*.098,11.48+Math.max(0,z-4.4)*.91);
   camera.lookAt(x*.61,1.22,2.35+z*.37);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   circle.position.set(x,.044,z);circle.scale.setScalar(.89);
-  if(marker)marker.hidden=true;monkPin(m)
+  if(marker)marker.hidden=true
  }
  // Models belong to people, while tactics, possession and jerseys use court slots.
  const actors=[];
@@ -8292,17 +8286,6 @@ function createView(canvas,art=createCourtArt()){
    sweeper.pose(p,m)
   }
   sweeper.gear.bar.visible=false
- }
- function monkPin(m){
-  if(!m.resident||!marker)return;
-  const pin=document.getElementById('stop5');
-  if(!pin)return;
-  const a=V(m.resident.x,1.918,m.resident.z).project(camera);
-  pin.hidden=!!(dist(m.user,m.resident)<1.6||m.action||m.charge!==null||m.path>=0||!document.getElementById('shortcuts').hidden||!document.getElementById('routeList').hidden);
-  if(pin.hidden)return;
-  const x=cap((1+a.x)*W*.5,Math.min(78,W*.13),W-Math.min(78,W*.13));
-  const y=cap((1-a.y)*H*.5,H*.28,H*.73);
-  pin.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) translate(-50%,-100%)'
  }
  function makeBroom(root){
   const tool=group(root);
